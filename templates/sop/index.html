@@ -12,6 +12,10 @@
     color: #f8fafc; background: #0f172a;
   }
   #isi { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+  #draf {
+    position: absolute; display: none; padding: 3px 14px; border-radius: 8px; background: #fbbf24; color: #0f172a;
+    font-size: 16px; line-height: 20px; font-weight: 800; letter-spacing: 3px;
+  }
   #caption { position: absolute; display: none; text-align: center; }
   #caption span {
     display: inline-block; max-width: 1000px; padding: 8px 20px; border-radius: 10px;
@@ -20,7 +24,7 @@
 </style>
 </head>
 <body>
-<div id="layar"><div id="isi"></div><div id="caption"><span></span></div></div>
+<div id="layar"><div id="isi"></div><div id="draf" role="note">DRAF</div><div id="caption"><span></span></div></div>
 <script src="../../scripts/runtime.js"></script>
 <script src="../../scripts/sop-alir.js"></script>
 <script>
@@ -86,7 +90,8 @@
       ["Disahkan oleh", s.disahkanOleh.jabatan + (s.disahkanOleh.nama ? ", " + s.disahkanOleh.nama : "")],
     ];
     return '<div style="position:absolute;left:' + G.x + 'px;top:150px;width:' + n2(garis) + 'px;height:8px;border-radius:4px;background:' + C.aksen + '"></div>' +
-      '<div style="position:absolute;left:' + G.x + 'px;top:178px;width:' + G.w + 'px;font-size:22px;letter-spacing:4px;color:' + C.aksen + ';' + gayaMuncul(muncul(lf, 0)) + '">STANDAR OPERASIONAL PROSEDUR</div>' +
+      '<div style="position:absolute;left:' + G.x + 'px;top:178px;width:' + G.w + 'px;font-size:22px;letter-spacing:4px;color:' + C.aksen + ';' + gayaMuncul(muncul(lf, 0)) + '">STANDAR OPERASIONAL PROSEDUR' +
+      (s.status === "draf" ? ' <span style="margin-left:14px;padding:2px 14px;border-radius:8px;background:' + C.aksen + ';color:' + C.tinta + ';font-weight:800">DRAF</span>' : "") + '</div>' +
       '<div style="position:absolute;left:' + G.x + 'px;top:222px;width:' + G.w + 'px;font-size:58px;line-height:68px;font-weight:800;' + gayaMuncul(muncul(lf, 1)) + '">' + esc(s.judul) + '</div>' +
       '<div style="position:absolute;left:' + G.x + 'px;top:400px;width:' + G.w + 'px;font-size:24px;line-height:32px">' +
       baris.map((b, i) => '<div style="display:flex;gap:20px;margin-bottom:8px;' + gayaMuncul(muncul(lf, 3 + i)) + '"><span style="width:220px;color:' + C.teks2 + '">' + esc(b[0]) + '</span><span style="flex:1">' + esc(b[1]) + '</span></div>').join("") +
@@ -215,7 +220,7 @@
       '<span style="padding:3px 12px;border-radius:12px;background:' + C.aksen + ';color:' + C.tinta + ';font-size:16px;font-weight:700">' + NAMA_JENIS[s.jenisLangkah].toUpperCase() + "</span></div>" +
       '<div style="margin-top:14px;font-size:' + fs + "px;line-height:" + Math.round(fs * 1.25) + "px;font-weight:700;" + gayaMuncul(pIn(1), 10) + '">' + esc(s.aktivitas) + "</div>" +
       baris("PELAKSANA", '<span style="display:inline-block;width:14px;height:14px;border-radius:7px;background:' + warnaLajur(idGlobal(pel.id)) + ';margin-right:10px"></span>' + esc(pel.nama), 2) +
-      baris("WAKTU", esc(s.waktu), 3) + baris("OUTPUT", esc(s.output), 4) + baris("KELENGKAPAN", esc(s.kelengkapan), 5);
+      baris("WAKTU", esc(s.waktu) + (s.waktuUsulan ? ' <span style="font-size:15px;color:' + C.teks2 + '">usulan, menunggu validasi</span>' : ""), 3) + baris("OUTPUT", esc(s.output), 4) + baris("KELENGKAPAN", esc(s.kelengkapan), 5);
     if (s.jenisLangkah === "keputusan") {
       isi += baris("CABANG", '<span style="color:' + C.aksen + ';font-weight:700">Ya</span> ke langkah ' + s.ya + '<br><span style="color:' + C.aksen + ';font-weight:700">Tidak</span> ke langkah ' + s.tidak, 6);
     }
@@ -253,6 +258,14 @@
   elCap.style.left = A.x + "px";
   elCap.style.width = A.w + "px";
   elCap.style.bottom = (H - (A.y + A.h)) + "px";
+  // status draf: lencana di sudut kanan atas (area aksi) pada setiap adegan; kartu judul menambah penanda besar
+  const DRAF = (P.identitas || {}).status === "draf";
+  if (DRAF) {
+    const elDraf = $("draf");
+    elDraf.style.display = "block";
+    elDraf.style.right = (W - (A.x + A.w)) + "px";
+    elDraf.style.top = A.y + "px";
+  }
 
   defineVideo({
     width: W, height: H, fps: FPS, durationInFrames: P.durationInFrames,

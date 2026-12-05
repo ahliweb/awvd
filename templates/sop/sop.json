@@ -1,11 +1,10 @@
 {
+  "status": "draf",
   "identitas": {
     "judul": "Layanan Permohonan Surat Keterangan Contoh",
-    "nomor": "SOP/CONTOH/001/2026",
     "unit": "Dinas Contoh Kabupaten Fiktif",
     "tanggalPembuatan": "2026-10-01",
     "tanggalRevisi": "2026-11-02",
-    "tanggalEfektif": "2026-11-07",
     "disahkanOleh": {
       "jabatan": "Kepala Dinas Contoh Kabupaten Fiktif",
       "nama": "Nama Pejabat Contoh"
@@ -96,6 +95,7 @@
           "jenis": "proses",
           "kelengkapan": "Berkas permohonan lengkap dan konsep surat",
           "waktu": "30 menit",
+          "waktuUsulan": true,
           "output": "Surat Keterangan Contoh bertanda tangan"
         },
         {
@@ -121,7 +121,6 @@
   ],
   "pengesahan": {
     "ditetapkanDi": "Kabupaten Fiktif",
-    "tanggal": "2026-11-07",
     "penandatangan": [
       { "peran": "Ditetapkan oleh", "jabatan": "Kepala Dinas Contoh Kabupaten Fiktif", "nama": "Nama Pejabat Contoh" },
       { "peran": "Diperiksa oleh", "jabatan": "Sekretaris Dinas Contoh Kabupaten Fiktif", "nama": "Nama Sekretaris Contoh" }

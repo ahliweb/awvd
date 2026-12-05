@@ -13,6 +13,11 @@
  *
  * Validasi fail-closed: data yang cacat menghentikan proses dengan kode keluar 2 dan
  * daftar galat. Kode keluar 1 untuk galat saat membuat PDF. Karya asli repo ini.
+ *
+ * Status dokumen: `status` "draf" (bawaan bila tidak ditulis) atau "disahkan". Selama draf,
+ * dokumen dan video bertanda DRAF, dan nomor, tanggal efektif, tanggal penetapan, tanda
+ * tangan, dan stempel dicetak sebagai isian kosong "[ ...... ]" (nilai di sop.json diabaikan
+ * dengan peringatan). "disahkan" wajib memuat nomor dan tanggal.
  */
 import { parseArgs } from "node:util";
 import { createRequire } from "node:module";
@@ -40,6 +45,10 @@ const { durasiBaca, pecahBaris } = runtime;
 
 // ------------------------------------------------------------------ konstanta
 export const JENIS_LANGKAH = ["mulai", "proses", "keputusan", "selesai"];
+export const STATUS_SOP = ["draf", "disahkan"];
+/** Isian kosong yang dicetak (dan dibacakan) untuk nomor, tanggal, tanda tangan, dan stempel selama draf. */
+export const KOSONG = "[ ...... ]";
+const CATATAN_USULAN = "* Nilai usulan, menunggu validasi pemilik proses.";
 const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
   "September", "Oktober", "November", "Desember"];
 const POLA_KONTROL = /[\u0000-\u001F\u007F-\u009F]/;
@@ -62,13 +71,13 @@ const MAKS_LOGO_BYTE = 256 * 1024;
 // ------------------------------------------------------------------- validasi
 const KUNCI = {
   akar: ["identitas", "dasarHukum", "kualifikasiPelaksana", "keterkaitan", "peralatan",
-    "peringatan", "pencatatan", "pelaksana", "prosedur", "pengesahan", "fiktif"],
+    "peringatan", "pencatatan", "pelaksana", "prosedur", "pengesahan", "fiktif", "status"],
   identitas: ["judul", "nomor", "unit", "logo", "tanggalPembuatan", "tanggalRevisi", "tanggalEfektif", "disahkanOleh"],
   disahkanOleh: ["jabatan", "nama", "nip", "fiktif"],
   pelaksana: ["id", "nama"],
   prosedur: ["kode", "judul", "tujuan", "langkah"],
   langkah: ["no", "aktivitas", "pelaksana", "jenis", "kelengkapan", "waktu", "output",
-    "keterangan", "ya", "tidak", "narasi"],
+    "keterangan", "ya", "tidak", "narasi", "waktuUsulan"],
   pengesahan: ["ditetapkanDi", "tanggal", "penandatangan"],
   penandatangan: ["peran", "jabatan", "nama", "nip", "fiktif"],
 };
@@ -89,6 +98,9 @@ const tanggalValid = (s) => {
   const t = new Date(Date.UTC(y, mo - 1, d));
   return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
 };
+
+/** Status dokumen: `status` bila ada, selain itu "draf" (bawaan: dokumen dianggap belum disahkan). */
+export const statusSop = (sop) => (sop && sop.status === "disahkan" ? "disahkan" : "draf");
 
 /** Mengembalikan daftar galat (string); kosong berarti valid. */
 export function validasi(sop) {
@@ -160,15 +172,26 @@ export function validasi(sop) {
     if (obj[k] !== undefined && typeof obj[k] !== "boolean") tambah(`${jalur}.${k}`, "harus true atau false");
   }
   boolOpsional(sop, "fiktif", "(akar)");
+  if (sop.status !== undefined && !STATUS_SOP.includes(sop.status)) {
+    tambah("status", `harus salah satu dari ${STATUS_SOP.join(", ")}: ${JSON.stringify(sop.status)}`);
+  }
+  const disahkan = sop.status === "disahkan";
+  // nomor, tanggal efektif, dan tanggal penetapan wajib hanya untuk dokumen yang disahkan;
+  // pada draf boleh kosong (dicetak sebagai isian kosong, bukan diisi otomatis)
+  function wajibBilaDisahkan(obj, k, jalur, jenis) {
+    if (disahkan && obj[k] === undefined) tambah(`${jalur}.${k}`, 'wajib diisi bila status "disahkan"');
+    (jenis === "tanggal" ? tanggal : teks)(obj, k, jalur, { opsional: true });
+  }
 
   const idn = objek(sop, "identitas", "");
   if (idn) {
     kunciDikenal(idn, "identitas", "identitas");
-    for (const k of ["judul", "nomor", "unit"]) teks(idn, k, "identitas");
+    for (const k of ["judul", "unit"]) teks(idn, k, "identitas");
+    wajibBilaDisahkan(idn, "nomor", "identitas", "teks");
     teks(idn, "logo", "identitas", { opsional: true });
     tanggal(idn, "tanggalPembuatan", "identitas");
     tanggal(idn, "tanggalRevisi", "identitas", { opsional: true });
-    tanggal(idn, "tanggalEfektif", "identitas");
+    wajibBilaDisahkan(idn, "tanggalEfektif", "identitas", "tanggal");
     const ds = objek(idn, "disahkanOleh", "identitas");
     if (ds) {
       kunciDikenal(ds, "disahkanOleh", "identitas.disahkanOleh");
@@ -235,6 +258,7 @@ export function validasi(sop) {
       teks(l, "output", j);
       teks(l, "keterangan", j, { opsional: true });
       teks(l, "narasi", j, { opsional: true });
+      boolOpsional(l, "waktuUsulan", j);
       if (teks(l, "pelaksana", j) && !idPelaksana.has(l.pelaksana)) {
         tambah(`${j}.pelaksana`, `"${l.pelaksana}" tidak terdaftar di pelaksana`);
       }
@@ -285,7 +309,7 @@ export function validasi(sop) {
   if (pg) {
     kunciDikenal(pg, "pengesahan", "pengesahan");
     teks(pg, "ditetapkanDi", "pengesahan");
-    tanggal(pg, "tanggal", "pengesahan");
+    wajibBilaDisahkan(pg, "tanggal", "pengesahan", "tanggal");
     const ps = larik(pg, "penandatangan", "pengesahan");
     if (ps) ps.forEach((p, i) => {
       const j = `pengesahan.penandatangan[${i}]`;
@@ -317,10 +341,22 @@ export function urutanPelaksana(langkah, registrasi) {
 /** Peringatan yang tidak menghentikan proses (data valid, tetapi tidak sesuai anjuran). */
 export function peringatanSop(sop) {
   const hasil = [];
+  if (statusSop(sop) === "draf") {
+    const id = sop.identitas;
+    const ada = [id.nomor !== undefined && "identitas.nomor", id.tanggalEfektif !== undefined && "identitas.tanggalEfektif",
+      sop.pengesahan && sop.pengesahan.tanggal !== undefined && "pengesahan.tanggal"].filter(Boolean);
+    for (const k of ada) {
+      hasil.push(`${k}: status draf${sop.status === undefined ? " (bawaan, \"status\" tidak ditulis)" : ""}; nilai diabaikan dan dicetak ${KOSONG} ` +
+        `(isi hanya bila dokumen disahkan: tulis "status": "disahkan")`);
+    }
+  }
   const namaSemua = sop.pelaksana.map((p) => p.nama.replace(/\s+/g, " ").trim().toLowerCase());
   const dipakai = new Set();
   sop.prosedur.forEach((p, pi) => p.langkah.forEach((l, li) => {
     dipakai.add(l.pelaksana);
+    if (l.waktuUsulan === true && statusSop(sop) === "disahkan") {
+      hasil.push(`prosedur[${pi}].langkah[${li}].waktuUsulan: nilai waktu masih bertanda usulan pada dokumen berstatus disahkan; validasi nilainya lalu hapus penandanya`);
+    }
     if (l.jenis === "keputusan") return;
     const a = l.aktivitas.replace(/\s+/g, " ").trim().toLowerCase();
     const subjek = namaSemua.find((n) => a === n || a.startsWith(`${n} `));
@@ -349,6 +385,24 @@ export function tanggalIndonesia(iso) {
   const [y, m, d] = iso.split("-").map(Number);
   return `${d} ${BULAN[m - 1]} ${y}`;
 }
+/**
+ * Nilai yang dicetak untuk nomor, tanggal efektif, dan tanggal penetapan. Selama draf semuanya
+ * `KOSONG`, apa pun nilai yang ada di sop.json (tidak pernah diisi otomatis).
+ */
+export function nilaiTampil(sop) {
+  const draf = statusSop(sop) === "draf";
+  const id = sop.identitas;
+  return {
+    status: statusSop(sop),
+    draf,
+    nomor: draf ? KOSONG : rapikan(id.nomor),
+    tanggalEfektif: draf ? KOSONG : tanggalIndonesia(id.tanggalEfektif),
+    tanggalPenetapan: draf || !sop.pengesahan ? KOSONG : tanggalIndonesia(sop.pengesahan.tanggal),
+  };
+}
+const adaWaktuUsulan = (langkah) => langkah.some((l) => l.waktuUsulan === true);
+const waktuTampil = (l) => rapikan(l.waktu) + (l.waktuUsulan === true ? "*" : "");
+
 function daftarKata(arr) {
   if (arr.length <= 1) return arr.join("");
   if (arr.length === 2) return `${arr[0]} dan ${arr[1]}`;
@@ -447,14 +501,18 @@ export function susunVideo(sop, { fps = 30, cps = 17, wpm = WPM_BAWAAN, jedaSegm
   const lajurProsedur = sop.prosedur.map((p) => urutanPelaksana(p.langkah, sop.pelaksana));
   const totalLangkah = semuaLangkah.length;
   const id = sop.identitas;
-  const tgl = tanggalIndonesia(id.tanggalEfektif);
+  const tampil = nilaiTampil(sop);
+  const tgl = tampil.tanggalEfektif;
+  const adaUsulan = adaWaktuUsulan(semuaLangkah);
 
   const mentah = [];
   mentah.push({
     min: MIN_ADEGAN_DETIK,
-    narasi: `${tanpaAkhir(id.judul)}. Nomor dokumen ${rapikan(id.nomor)}, ${rapikan(id.unit)}. Berlaku efektif sejak ${tgl}.`,
+    narasi: tampil.draf
+      ? `${tanpaAkhir(id.judul)}. Draf dokumen, ${rapikan(id.unit)}. Nomor dan tanggal berlaku belum ditetapkan.`
+      : `${tanpaAkhir(id.judul)}. Nomor dokumen ${tampil.nomor}, ${rapikan(id.unit)}. Berlaku efektif sejak ${tgl}.`,
     data: {
-      jenis: "judul", judul: rapikan(id.judul), nomor: rapikan(id.nomor), unit: rapikan(id.unit),
+      jenis: "judul", status: tampil.status, judul: rapikan(id.judul), nomor: tampil.nomor, unit: rapikan(id.unit),
       tanggalEfektif: tgl,
       disahkanOleh: { jabatan: rapikan(id.disahkanOleh.jabatan), ...(id.disahkanOleh.nama ? { nama: rapikan(id.disahkanOleh.nama) } : {}) },
     },
@@ -491,7 +549,8 @@ export function susunVideo(sop, { fps = 30, cps = 17, wpm = WPM_BAWAAN, jedaSegm
           jenis: "langkah", p: pi, l: li, no: l.no, jenisLangkah: l.jenis,
           segmen: si + 1, jumlahSegmen: ukuran.length,
           aktivitas: rapikan(l.aktivitas), pelaksana: l.pelaksana,
-          kelengkapan: rapikan(l.kelengkapan), waktu: rapikan(l.waktu), output: rapikan(l.output),
+          kelengkapan: rapikan(l.kelengkapan), waktu: waktuTampil(l), output: rapikan(l.output),
+          ...(l.waktuUsulan === true ? { waktuUsulan: true } : {}),
           ...(l.keterangan ? { keterangan: rapikan(l.keterangan) } : {}),
           ...(l.jenis === "keputusan" ? { ya: l.ya, tidak: l.tidak } : {}),
         },
@@ -507,9 +566,11 @@ export function susunVideo(sop, { fps = 30, cps = 17, wpm = WPM_BAWAAN, jedaSegm
     min: MIN_PENUTUP_DETIK,
     narasi: `Demikian ${tanpaAkhir(id.judul)}. Prosedur ini mencakup ${ringkasan} dengan ${pelaksanaVideo.length} pelaksana.` +
       (peringatan.length ? ` Perhatikan: ${tanpaAkhir(peringatan[0])}.` : "") +
+      (tampil.draf ? " Dokumen ini masih draf dan belum disahkan." : "") +
+      (adaUsulan ? " Nilai waktu bertanda bintang adalah usulan yang menunggu validasi pemilik proses." : "") +
       " Dokumen lengkap tersedia dalam berkas SOP.",
     data: {
-      jenis: "penutup", judul: rapikan(id.judul), jumlahLangkah: totalLangkah, jumlahPelaksana: pelaksanaVideo.length,
+      jenis: "penutup", status: tampil.status, judul: rapikan(id.judul), jumlahLangkah: totalLangkah, jumlahPelaksana: pelaksanaVideo.length,
       prosedur: sop.prosedur.map((p) => ({ kode: rapikan(p.kode), judul: rapikan(p.judul), jumlahLangkah: p.langkah.length })),
       peringatan,
     },
@@ -544,7 +605,7 @@ export function susunVideo(sop, { fps = 30, cps = 17, wpm = WPM_BAWAAN, jedaSegm
     jedaSegmen,
     durationInFrames: kursor,
     identitas: {
-      judul: rapikan(id.judul), nomor: rapikan(id.nomor), unit: rapikan(id.unit), tanggalEfektif: tgl,
+      status: tampil.status, judul: rapikan(id.judul), nomor: tampil.nomor, unit: rapikan(id.unit), tanggalEfektif: tgl,
     },
     pelaksana: pelaksanaVideo,
     prosedur: sop.prosedur.map((p, pi) => ({
@@ -618,7 +679,7 @@ function tinggiBaris(l, k) {
   const sel = [
     jumlahBaris(l.aktivitas, k.kegiatan),
     jumlahBaris(l.kelengkapan, k.kelengkapan),
-    jumlahBaris(l.waktu, k.waktu),
+    jumlahBaris(waktuTampil(l), k.waktu),
     jumlahBaris(l.output, k.output),
     (l.keterangan ? jumlahBaris(l.keterangan, k.keterangan) : 0) +
       (l.jenis === "keputusan" ? jumlahBaris(teksCabang(l), k.keterangan) : 0),
@@ -786,7 +847,7 @@ function tabelProsedur(sop, p, [awal, akhir], huruf, urut) {
     return `<tr class="baris" data-h="${f(tinggi[i])}" style="height:${f(tinggi[i])}mm">` +
       `<th scope="row" class="no">${l.no}</th><td class="kegiatan">${esc(rapikan(l.aktivitas))}</td>` +
       `<td class="lajur" colspan="${nL}">${svg}</td>` +
-      `<td>${esc(rapikan(l.kelengkapan))}</td><td>${esc(rapikan(l.waktu))}</td><td>${esc(rapikan(l.output))}</td>` +
+      `<td>${esc(rapikan(l.kelengkapan))}</td><td>${esc(waktuTampil(l))}</td><td>${esc(rapikan(l.output))}</td>` +
       `<td class="ket">${ket}</td></tr>`;
   });
   return `<table class="matriks"><colgroup>${cols}</colgroup>${kepala}<tbody>${isi.join("")}</tbody></table>`;
@@ -847,6 +908,10 @@ table { border-collapse: separate; border-spacing: 0; width: 100%; }
 .sah .ruang { height: 30mm; }
 .sah th { text-align: center; }
 .sah .peran { background: #f3f4f6; font-weight: 600; }
+.cap-draf { position: fixed; left: 0; right: 0; top: 50%; z-index: 100; margin: 0; transform: translateY(-50%) rotate(-24deg); text-align: center; font-size: 150pt; font-weight: 800; letter-spacing: .12em; line-height: 1; color: #b91c1c; opacity: .13; pointer-events: none; user-select: none; }
+.lencana-draf { display: inline-block; margin-left: 3mm; padding: 0.4mm 2.2mm; border: 0.4mm solid #b91c1c; border-radius: 1mm; color: #b91c1c; font-size: 7.5pt; font-weight: 700; letter-spacing: .06em; vertical-align: middle; white-space: nowrap; }
+.kosong { color: #b91c1c; font-weight: 600; }
+.catatan-usulan { margin: 0 0 1mm; font-size: 7pt; color: #374151; }
 `;
 
 /** Dokumen cetak lengkap sebagai string HTML. */
@@ -855,14 +920,18 @@ export function buatHtml(sop, { langkahPerHalaman = LANGKAH_PER_HALAMAN, logo = 
   const daftarOl = (arr) => `<ol>${arr.map((x) => `<li>${esc(rapikan(x))}</li>`).join("")}</ol>`;
   const unsur = (judul, arr) => `<td><h3>${esc(judul)}</h3>${daftarOl(arr)}</td>`;
   const sahBy = id.disahkanOleh;
+  const tampil = nilaiTampil(sop);
+  const draf = tampil.draf;
+  const lencana = draf ? `<span class="lencana-draf">DRAF</span>` : "";
+  const isian = (nilai) => (draf ? `<span class="kosong">${esc(nilai)}</span>` : esc(nilai));
 
   const identitas = `<section class="halaman" id="identitas">
 <table class="kop"><tbody>
-<tr><td class="kop-instansi" rowspan="6">${logo ? `<img class="logo" src="${logo}" alt="Logo ${esc(rapikan(id.unit))}"><br>` : ""}<div class="kecil">STANDAR OPERASIONAL PROSEDUR</div><div class="instansi">${esc(rapikan(id.unit))}</div></td><th scope="row">Nomor SOP</th><td>${esc(rapikan(id.nomor))}</td></tr>
+<tr><td class="kop-instansi" rowspan="6">${logo ? `<img class="logo" src="${logo}" alt="Logo ${esc(rapikan(id.unit))}"><br>` : ""}<div class="kecil">STANDAR OPERASIONAL PROSEDUR</div><div class="instansi">${esc(rapikan(id.unit))}</div></td><th scope="row">Nomor SOP</th><td>${isian(tampil.nomor)}${lencana}</td></tr>
 <tr><th scope="row">Tanggal Pembuatan</th><td>${esc(tanggalIndonesia(id.tanggalPembuatan))}</td></tr>
 <tr><th scope="row">Tanggal Revisi</th><td>${id.tanggalRevisi ? esc(tanggalIndonesia(id.tanggalRevisi)) : "-"}</td></tr>
-<tr><th scope="row">Tanggal Efektif</th><td>${esc(tanggalIndonesia(id.tanggalEfektif))}</td></tr>
-<tr><th scope="row">Disahkan oleh</th><td>${esc(rapikan(sahBy.jabatan))}<div class="ttd">(tanda tangan dan stempel)</div>${sahBy.nama ? `<strong>${esc(rapikan(sahBy.nama))}</strong>` : "(nama)"}<br>NIP. ${sahBy.nip ? esc(rapikan(sahBy.nip)) : "-"}</td></tr>
+<tr><th scope="row">Tanggal Efektif</th><td>${isian(tampil.tanggalEfektif)}</td></tr>
+<tr><th scope="row">Disahkan oleh</th><td>${esc(rapikan(sahBy.jabatan))}<div class="ttd">${draf ? `<span class="kosong">${KOSONG}</span> tanda tangan dan stempel` : "(tanda tangan dan stempel)"}</div>${sahBy.nama ? `<strong>${esc(rapikan(sahBy.nama))}</strong>` : "(nama)"}<br>NIP. ${sahBy.nip ? esc(rapikan(sahBy.nip)) : "-"}</td></tr>
 <tr><th scope="row">Nama SOP</th><td><strong>${esc(rapikan(id.judul))}</strong></td></tr>
 </tbody></table>
 <table class="unsur"><tbody>
@@ -887,19 +956,20 @@ ${sop.prosedur.map((p) => `<tr><td>${esc(rapikan(p.kode))}</td><td>${esc(rapikan
       for (const j of tujuan) if (halamanDari(i) !== halamanDari(j)) huruf[`${i}>${j}`] = hurufSambungan(n++);
     });
     return halaman.map((rentang, hi) => `<section class="halaman" id="prosedur-${pi + 1}${hi ? `-${hi + 1}` : ""}">
-<div class="prosedur-judul"><h2>${esc(rapikan(p.kode))}: ${esc(rapikan(p.judul))}${halaman.length > 1 ? ` (halaman ${hi + 1} dari ${halaman.length})` : ""}</h2>${LEGENDA}</div>
+<div class="prosedur-judul"><h2>${esc(rapikan(p.kode))}: ${esc(rapikan(p.judul))}${halaman.length > 1 ? ` (halaman ${hi + 1} dari ${halaman.length})` : ""}${lencana}</h2>${LEGENDA}</div>
 ${hi === 0 ? `<p class="tujuan"><strong>Tujuan:</strong> ${esc(rapikan(p.tujuan))}</p>` : ""}
+${adaWaktuUsulan(p.langkah.slice(rentang[0], rentang[1])) ? `<p class="catatan-usulan">${esc(CATATAN_USULAN)}</p>` : ""}
 ${tabelProsedur(sop, p, rentang, huruf, urut)}
 </section>`).join("\n");
   }).join("\n");
 
   const pg = sop.pengesahan;
   const pengesahan = `<section class="halaman" id="pengesahan">
-<h2>Lembar Penetapan dan Pengesahan</h2>
-<p class="sah-teks">Ditetapkan di ${esc(rapikan(pg.ditetapkanDi))}<br>pada tanggal ${esc(tanggalIndonesia(pg.tanggal))}</p>
+<h2>Lembar Penetapan dan Pengesahan${lencana}</h2>
+<p class="sah-teks">Ditetapkan di ${esc(rapikan(pg.ditetapkanDi))}<br>pada tanggal ${isian(tampil.tanggalPenetapan)}</p>
 <table class="sah"><tbody>
 <tr>${pg.penandatangan.map((x) => `<th class="peran" scope="col">${esc(rapikan(x.peran))}</th>`).join("")}</tr>
-<tr>${pg.penandatangan.map(() => `<td class="ruang">(tanda tangan dan cap)</td>`).join("")}</tr>
+<tr>${pg.penandatangan.map(() => `<td class="ruang">${draf ? `<span class="kosong">${KOSONG}</span><br>tanda tangan dan cap` : "(tanda tangan dan cap)"}</td>`).join("")}</tr>
 <tr>${pg.penandatangan.map((x) => `<td><strong>${esc(rapikan(x.jabatan))}</strong><br>${x.nama ? esc(rapikan(x.nama)) : "(nama)"}<br>NIP. ${x.nip ? esc(rapikan(x.nip)) : "-"}</td>`).join("")}</tr>
 </tbody></table>
 </section>`;
@@ -909,10 +979,11 @@ ${tabelProsedur(sop, p, rentang, huruf, urut)}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(rapikan(id.judul))} - ${esc(rapikan(id.nomor))}</title>
+<title>${esc(rapikan(id.judul))} - ${draf ? "DRAF" : esc(tampil.nomor)}</title>
 <style>${CSS}</style>
 </head>
 <body>
+${draf ? `<div class="cap-draf" aria-hidden="true">DRAF</div>` : ""}
 ${identitas}
 ${prosedur}
 ${pengesahan}
@@ -945,13 +1016,16 @@ export async function cetakPdf(htmlPath, pdfPath, sop, pilihanBrowser) {
       peringatan.push(`peringatan: tata letak baris langkah ${r.no} berbeda dari rencana (${(r.nyata / (96 / 25.4)).toFixed(1)} mm, rencana ${(r.harapan / (96 / 25.4)).toFixed(1)} mm); garis alir bisa meleset`);
     }
     const id = sop.identitas;
+    const tampil = nilaiTampil(sop);
     const eh = (s) => esc(rapikan(s));
     await page.pdf({
       path: pdfPath, format: "A4", landscape: true, printBackground: true, preferCSSPageSize: true,
       tagged: true, outline: true, // PDF bertag dengan outline; bukan klaim PDF/UA (belum divalidasi)
       displayHeaderFooter: true,
-      headerTemplate: "<div></div>",
-      footerTemplate: `<div style="font-size:7px;width:100%;padding:0 10mm;display:flex;justify-content:space-between;color:#374151;font-family:sans-serif"><span>${eh(id.nomor)} | ${eh(id.judul)}</span><span>Halaman <span class="pageNumber"></span> dari <span class="totalPages"></span></span></div>`,
+      headerTemplate: tampil.draf
+        ? `<div style="font-size:8px;width:100%;padding:0 10mm;display:flex;justify-content:flex-end;font-family:sans-serif"><span style="color:#b91c1c;font-weight:700;border:1px solid #b91c1c;padding:0 5px">DRAF - belum disahkan</span></div>`
+        : "<div></div>",
+      footerTemplate: `<div style="font-size:7px;width:100%;padding:0 10mm;display:flex;justify-content:space-between;color:#374151;font-family:sans-serif"><span>${tampil.draf ? "DRAF" : eh(tampil.nomor)} | ${eh(id.judul)}</span><span>Halaman <span class="pageNumber"></span> dari <span class="totalPages"></span></span></div>`,
     });
   } finally {
     await browser.close().catch(() => {});
