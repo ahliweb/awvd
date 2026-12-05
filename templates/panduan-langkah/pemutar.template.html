@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__JUDUL__</title>
+<!--
+  Pemutar video panduan langkah (generik, statis, tanpa dependensi). Dibuat oleh bangun.mjs:
+  data (bab, transkrip, cue caption) tertanam di <script id="data">, jadi halaman berfungsi
+  walau server tidak menyajikan berkas .vtt. Caption dipasang lewat addTextTrack + VTTCue.
+  Taruh video.mp4 (dan caption.vtt bila ingin tautan unduh) di folder yang sama.
+-->
+<style>
+  :root { color-scheme: light dark; --latar: #f8fafc; --teks: #0f172a; --redup: #475569; --garis: #cbd5e1; --kartu: #ffffff; --aksen: #1d4ed8; --aksen-teks: #ffffff; --aktif: #fef3c7; }
+  @media (prefers-color-scheme: dark) {
+    :root { --latar: #0b1220; --teks: #f1f5f9; --redup: #cbd5e1; --garis: #334155; --kartu: #111a2e; --aksen: #93c5fd; --aksen-teks: #0b1220; --aktif: #3a2e0a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--latar); color: var(--teks); font: 18px/1.55 system-ui, "Segoe UI", Roboto, "DejaVu Sans", sans-serif; }
+  .bungkus { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.6rem; margin: 8px 0 16px; }
+  h2 { font-size: 1.25rem; margin: 28px 0 12px; }
+  video { display: block; width: 100%; background: #000; border-radius: 8px; aspect-ratio: 16 / 9; }
+  .rantai { display: grid; gap: 24px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .rantai { grid-template-columns: 2fr 1fr; align-items: start; } }
+  nav ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  nav button, .waktu { font: inherit; color: inherit; cursor: pointer; text-align: left; }
+  nav button { width: 100%; min-height: 48px; padding: 10px 14px; border: 2px solid var(--garis); border-radius: 8px; background: var(--kartu); display: flex; justify-content: space-between; gap: 12px; }
+  nav button[aria-current="true"] { background: var(--aktif); border-color: var(--aksen); font-weight: 700; }
+  nav .t { color: var(--redup); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  button:focus-visible, a:focus-visible, video:focus-visible { outline: 4px solid var(--aksen); outline-offset: 2px; }
+  .kontrol { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+  .kontrol button { font: inherit; min-height: 44px; padding: 8px 16px; border: 2px solid var(--aksen); border-radius: 8px; background: var(--aksen); color: var(--aksen-teks); cursor: pointer; }
+  .catatan { color: var(--redup); font-size: .9rem; }
+  .transkrip section { border-top: 2px solid var(--garis); padding: 8px 0 12px; }
+  .transkrip h3 { margin: 8px 0 4px; font-size: 1.1rem; }
+  .transkrip ol { margin: 0; padding-left: 0; list-style: none; }
+  .transkrip li { margin: 6px 0; }
+  .waktu { display: inline-block; min-width: 3.6em; padding: 2px 8px; margin-right: 8px; border: 1px solid var(--garis); border-radius: 6px; background: var(--kartu); font-variant-numeric: tabular-nums; }
+  .no { display: inline-block; min-width: 1.6em; padding: 0 6px; margin-right: 6px; border-radius: 12px; background: var(--aksen); color: var(--aksen-teks); font-weight: 700; text-align: center; }
+  .unduh a { margin-right: 16px; color: var(--aksen); }
+</style>
+</head>
+<body>
+<div class="bungkus">
+  <h1 id="judul"></h1>
+  <div class="rantai">
+    <div>
+      <video id="video" controls preload="metadata" playsinline aria-label="Video panduan"></video>
+      <div class="kontrol" role="group" aria-label="Pindah bab">
+        <button type="button" id="sebelumnya">Bab sebelumnya</button>
+        <button type="button" id="berikutnya">Bab berikutnya</button>
+      </div>
+      <p class="catatan" id="catatan-narasi"></p>
+      <p class="catatan">Pintasan: tombol angka 1 sampai 9 melompat ke bab; spasi memutar atau menjeda saat fokus di video.</p>
+    </div>
+    <nav aria-label="Daftar bab"><h2 style="margin-top:0">Bab</h2><ol id="bab"></ol></nav>
+  </div>
+  <h2>Transkrip</h2>
+  <div class="transkrip" id="transkrip"></div>
+  <h2>Unduh</h2>
+  <p class="unduh" id="unduh"></p>
+  <noscript><p>Halaman ini memerlukan JavaScript untuk daftar bab dan caption. Video tetap dapat diputar dengan kontrol bawaan.</p></noscript>
+</div>
+<script id="data" type="application/json">/*DATA*/null</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $("video");
+  document.documentElement.lang = D.bahasa || "id";
+  $("judul").textContent = D.judul;
+  try { video.src = D.video; } catch (e) { /* tanpa video: halaman tetap tampil */ }
+
+  function mmss(s) {
+    s = Math.max(0, Math.floor(s));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function el(nama, atribut, teks) {
+    var e = document.createElement(nama);
+    if (atribut) Object.keys(atribut).forEach(function (k) { e.setAttribute(k, atribut[k]); });
+    if (teks != null) e.textContent = teks;
+    return e;
+  }
+
+  // ---- caption dari data tertanam (tidak bergantung server menyajikan .vtt)
+  var trek = video.addTextTrack("captions", "Indonesia", D.bahasa || "id");
+  D.cues.forEach(function (c) { trek.addCue(new VTTCue(c.mulai, c.akhir, c.teks)); });
+  trek.mode = "showing";
+
+  // ---- bab
+  var tombolBab = [];
+  var kini = -1;
+  function tandai(i) {
+    kini = i;
+    tombolBab.forEach(function (b, n) { if (n === i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+  }
+  function lompat(i, putar) {
+    if (i < 0 || i >= D.bab.length) return;
+    video.currentTime = D.bab[i].mulai;
+    tandai(i);
+    if (putar) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
+  }
+  function babUntuk(t) {
+    var h = 0;
+    D.bab.forEach(function (b, n) { if (t >= b.mulai - 0.05) h = n; });
+    return h;
+  }
+  var daftar = $("bab");
+  D.bab.forEach(function (b, i) {
+    var li = el("li");
+    var tb = el("button", { type: "button", "data-bab": b.id });
+    tb.appendChild(el("span", null, (i + 1) + ". " + b.judul));
+    tb.appendChild(el("span", { class: "t" }, mmss(b.mulai)));
+    tb.addEventListener("click", function () { lompat(i, true); });
+    li.appendChild(tb); daftar.appendChild(li); tombolBab.push(tb);
+  });
+  tandai(0);
+  video.addEventListener("timeupdate", function () { var n = babUntuk(video.currentTime); if (n !== kini) tandai(n); });
+  $("sebelumnya").addEventListener("click", function () {
+    var n = babUntuk(video.currentTime);
+    lompat(video.currentTime - D.bab[n].mulai > 2 ? n : Math.max(0, n - 1), true);
+  });
+  $("berikutnya").addEventListener("click", function () { lompat(Math.min(D.bab.length - 1, babUntuk(video.currentTime) + 1), true); });
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 9 && n <= D.bab.length) { e.preventDefault(); lompat(n - 1, true); }
+  });
+
+  // ---- transkrip per bab (baris bisa diklik untuk melompat)
+  var tr = $("transkrip");
+  D.bab.forEach(function (b, i) {
+    var s = el("section", { "aria-labelledby": "tr-" + i });
+    s.appendChild(el("h3", { id: "tr-" + i }, (i + 1) + ". " + b.judul));
+    if (b.ringkas) s.appendChild(el("p", { class: "catatan" }, b.ringkas));
+    var ol = el("ol");
+    b.kalimat.forEach(function (k) {
+      var li = el("li");
+      var w = el("button", { type: "button", class: "waktu", "aria-label": "Putar dari " + mmss(k.mulai) }, mmss(k.mulai));
+      w.addEventListener("click", function () { video.currentTime = k.mulai; tandai(i); var p = video.play(); if (p && p.catch) p.catch(function () {}); });
+      li.appendChild(w);
+      if (k.nomor) li.appendChild(el("span", { class: "no", "aria-label": "Langkah " + k.nomor }, String(k.nomor)));
+      li.appendChild(document.createTextNode(k.teks));
+      ol.appendChild(li);
+    });
+    s.appendChild(ol);
+    tr.appendChild(s);
+  });
+
+  // ---- catatan narasi dan unduhan
+  var narasi = { tanpa: "Video ini tanpa suara narasi; baca caption atau transkrip.", sintetis: "Suara narasi dihasilkan komputer (sintetis).", manusia: "Suara narasi dibawakan penutur manusia." };
+  $("catatan-narasi").textContent = narasi[D.narasi] || "";
+  var u = $("unduh");
+  function tautan(label, href, unduh) {
+    var a = el("a", { href: href }, label);
+    if (unduh) a.setAttribute("download", unduh);
+    u.appendChild(a);
+  }
+  tautan("Video (MP4)", D.video, D.video);
+  tautan("Caption (VTT)", D.caption, D.caption);
+  var teksTr = D.judul + "\n\n" + D.bab.map(function (b, i) {
+    return (i + 1) + ". " + b.judul + "\n" + b.kalimat.map(function (k) { return "[" + mmss(k.mulai) + "] " + (k.nomor ? "(" + k.nomor + ") " : "") + k.teks; }).join("\n");
+  }).join("\n\n") + "\n";
+  try { tautan("Transkrip (teks)", URL.createObjectURL(new Blob([teksTr], { type: "text/plain;charset=utf-8" })), "transkrip.txt"); } catch (e) { /* Blob tak tersedia */ }
+})();
+</script>
+</body>
+</html>

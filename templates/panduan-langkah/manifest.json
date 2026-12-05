@@ -1,0 +1,74 @@
+{
+  "versi": 1,
+  "data": "fiktif (aplikasi buatan sendiri; tanpa data nyata)",
+  "catatan_koordinat": "kotak.x, y, w, h dalam piksel pada gambar (lebar x tinggi di tiap tangkapan); label dipakai sebagai kunci",
+  "tangkapan": [
+    {
+      "id": "masuk",
+      "berkas": "layar-masuk.png",
+      "lebar": 1920,
+      "tinggi": 1080,
+      "deskripsi": "Halaman masuk Aplikasi Contoh (fiktif).",
+      "kotak": [
+        {
+          "label": "Kolom surel",
+          "x": 730,
+          "y": 351,
+          "w": 460,
+          "h": 68
+        },
+        {
+          "label": "Kolom kata sandi",
+          "x": 730,
+          "y": 475,
+          "w": 460,
+          "h": 68
+        },
+        {
+          "label": "Tombol Masuk",
+          "x": 730,
+          "y": 577,
+          "w": 460,
+          "h": 76
+        }
+      ]
+    },
+    {
+      "id": "beranda",
+      "berkas": "layar-beranda.png",
+      "lebar": 1920,
+      "tinggi": 1080,
+      "deskripsi": "Beranda Catatan di Aplikasi Contoh (fiktif).",
+      "kotak": [
+        {
+          "label": "Menu Catatan",
+          "x": 28,
+          "y": 206,
+          "w": 284,
+          "h": 68
+        },
+        {
+          "label": "Kolom cari",
+          "x": 396,
+          "y": 128,
+          "w": 640,
+          "h": 68
+        },
+        {
+          "label": "Tombol Tambah catatan",
+          "x": 1515,
+          "y": 236,
+          "w": 349,
+          "h": 72
+        },
+        {
+          "label": "Daftar catatan",
+          "x": 396,
+          "y": 332,
+          "w": 1468,
+          "h": 436
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Layar contoh (fiktif)</title>
+<!--
+  Sumber dua layar aplikasi FIKTIF ("Aplikasi Contoh") untuk templat panduan-langkah.
+  Karya asli repo ini (lisensi MIT, lihat ASET.md). Jangan meniru aplikasi atau merek nyata.
+  Dirender ke PNG oleh buat-layar.mjs; elemen ber-atribut data-kotak="label" menjadi
+  kotak di manifest.json (koordinat diukur dari DOM, bukan ditulis tangan).
+  Layar dipilih lewat ?layar=masuk atau ?layar=beranda.
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  body { font-family: "DejaVu Sans", system-ui, "Segoe UI", Roboto, sans-serif; color: #1e293b; background: #eef2f6; font-size: 26px; }
+  .logo { display: inline-block; width: 44px; height: 44px; border-radius: 12px; background: #1d4ed8; position: relative; vertical-align: middle; }
+  .logo::after { content: ""; position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+  .bar { height: 88px; background: #fff; border-bottom: 2px solid #cbd5e1; display: flex; align-items: center; gap: 16px; padding: 0 48px; font-weight: 700; font-size: 30px; }
+  .layar { display: none; }
+  body[data-layar="masuk"] #masuk, body[data-layar="beranda"] #beranda { display: block; }
+
+  /* ---- layar masuk */
+  .kartu { position: absolute; left: 680px; top: 190px; width: 560px; background: #fff; border: 2px solid #cbd5e1; border-radius: 20px; padding: 44px 48px 48px; box-shadow: 0 12px 32px rgba(15,23,42,.12); }
+  .kartu h1 { margin: 0 0 28px; font-size: 44px; }
+  label { display: block; margin: 20px 0 8px; font-weight: 700; font-size: 24px; color: #334155; }
+  .isi { height: 68px; border: 2px solid #64748b; border-radius: 12px; padding: 0 20px; display: flex; align-items: center; font-size: 28px; background: #fff; }
+  .tombol { margin-top: 34px; height: 76px; border-radius: 14px; background: #1d4ed8; color: #fff; font-weight: 700; font-size: 30px; display: flex; align-items: center; justify-content: center; }
+  .kaki { position: absolute; left: 0; right: 0; bottom: 36px; text-align: center; color: #475569; font-size: 22px; }
+
+  /* ---- layar beranda */
+  .sisi { position: absolute; left: 0; top: 88px; bottom: 0; width: 340px; background: #0f2a5c; color: #e2e8f0; padding: 36px 28px; }
+  .menu { height: 68px; border-radius: 12px; display: flex; align-items: center; padding: 0 22px; margin-bottom: 14px; font-size: 28px; }
+  .menu.aktif { background: #1d4ed8; color: #fff; font-weight: 700; }
+  .utama { position: absolute; left: 340px; right: 0; top: 88px; bottom: 0; padding: 40px 56px; }
+  .atas { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .cari { width: 640px; height: 68px; border: 2px solid #64748b; border-radius: 12px; background: #fff; padding: 0 20px; display: flex; align-items: center; color: #475569; font-size: 26px; }
+  .pengguna { margin-left: auto; font-size: 24px; color: #334155; }
+  .judul { display: flex; align-items: center; justify-content: space-between; margin: 40px 0 24px; }
+  .judul h1 { margin: 0; font-size: 44px; }
+  .tambah { height: 72px; padding: 0 32px; border-radius: 14px; background: #15803d; color: #fff; font-weight: 700; font-size: 28px; display: flex; align-items: center; }
+  .daftar { background: #fff; border: 2px solid #cbd5e1; border-radius: 16px; overflow: hidden; }
+  .baris { display: flex; justify-content: space-between; height: 92px; align-items: center; padding: 0 32px; border-bottom: 2px solid #e2e8f0; font-size: 28px; }
+  .baris:last-child { border-bottom: 0; }
+  .baris small { color: #475569; font-size: 22px; }
+  .baris.kepala { background: #f1f5f9; font-weight: 700; font-size: 24px; height: 64px; color: #334155; }
+</style>
+</head>
+<body>
+<div class="bar"><span class="logo"></span><span>Aplikasi Contoh</span></div>
+
+<div class="layar" id="masuk">
+  <div class="kartu">
+    <h1>Masuk</h1>
+    <label>Surel</label>
+    <div class="isi" data-kotak="Kolom surel">pengguna@example.org</div>
+    <label>Kata sandi</label>
+    <div class="isi" data-kotak="Kolom kata sandi">&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;</div>
+    <div class="tombol" data-kotak="Tombol Masuk">Masuk</div>
+  </div>
+  <div class="kaki">Aplikasi Contoh &middot; Instansi Contoh &middot; data fiktif</div>
+</div>
+
+<div class="layar" id="beranda">
+  <div class="sisi">
+    <div class="menu">Beranda</div>
+    <div class="menu aktif" data-kotak="Menu Catatan">Catatan</div>
+    <div class="menu">Pengaturan</div>
+  </div>
+  <div class="utama">
+    <div class="atas">
+      <div class="cari" data-kotak="Kolom cari">Cari catatan...</div>
+      <div class="pengguna">Pengguna Contoh</div>
+    </div>
+    <div class="judul">
+      <h1>Catatan</h1>
+      <div class="tambah" data-kotak="Tombol Tambah catatan">+ Tambah catatan</div>
+    </div>
+    <div class="daftar" data-kotak="Daftar catatan">
+      <div class="baris kepala"><span>Judul</span><span>Tanggal</span></div>
+      <div class="baris"><span>Rapat mingguan (contoh)</span><small>2026-01-05</small></div>
+      <div class="baris"><span>Daftar belanja kantor (contoh)</span><small>2026-01-03</small></div>
+      <div class="baris"><span>Jadwal piket (contoh)</span><small>2026-01-02</small></div>
+      <div class="baris"><span>Ide kegiatan (contoh)</span><small>2025-12-30</small></div>
+    </div>
+  </div>
+</div>
+<script>
+  document.body.setAttribute("data-layar", new URLSearchParams(location.search).get("layar") || "masuk");
+</script>
+</body>
+</html>

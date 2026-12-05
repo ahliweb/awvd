@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.1.0`
-- Last updated: `2026-11-07`
-- Changeset: `Menyelaraskan batas cps Netflix Indonesia (subtitle 17/13, SDH 20/17) dan menghapus catatan kesenjangan cps; menambahkan butir visual (ukuran teks, buta warna, garis 2 px, efek dekoratif, audiens) beserta checklist dan rujukan ke visual-audiens.md.`
+- Version: `v1.2.0`
+- Last updated: `2026-12-06`
+- Changeset: `Bagian 8 baru, Video panduan langkah demi langkah (templat panduan-langkah: pola isi, manifest koordinat fail-closed, teknik visual, ukuran teks dan waktu baca dari profil audiens, pemutar bab dan transkrip, distribusi MP4 di belakang CDN dengan pemeriksaan Range 206). Sebelumnya: Menyelaraskan batas cps Netflix Indonesia (subtitle 17/13, SDH 20/17) dan menghapus catatan kesenjangan cps; menambahkan butir visual (ukuran teks, buta warna, garis 2 px, efek dekoratif, audiens) beserta checklist dan rujukan ke visual-audiens.md.`
 
 Pedoman ini merangkum literatur ilmiah dan standar industri untuk video penjelasan, panduan, dan promo pendek berbasis motion graphics. Setiap butir diberi tingkat bukti dan dipetakan ke fitur awvd yang **sudah ada** (helper runtime, flag renderer, `bun run periksa`, SOP, klip dan audio, konsep), sehingga bisa diterapkan langsung di komposisi. Fitur yang belum ada hanya disebut di bagian [Rencana](#rencana), tanpa janji tanggal.
 
@@ -90,6 +90,120 @@ flowchart LR
 | Sebagian besar atribut preset jenis video bukan hasil riset (pada 2026-11-07: 6 `bukti`, 16 `standar`, 80 `pedoman-industri`, 171 `keputusan-desain` dari 273 nilai). | [praktik] | Perlakukan preset sebagai titik awal; ubah lewat `override` dengan alasan ([konsep-jenis-alur.md](konsep-jenis-alur.md)) |
 | Angka dalam format Indonesia (titik ribuan, koma desimal, `Rp1.500.000` tanpa spasi). | [standar kebahasaan, sumber sekunder] EYD Edisi V (Badan Bahasa, 2022) | `angka()`, `persen()`, `rupiah()` |
 
+## 8. Video panduan langkah demi langkah
+
+Pola untuk video yang mengajari orang awam menyelesaikan tugas di sebuah aplikasi. Templatnya ada di [`templates/panduan-langkah/`](../templates/panduan-langkah/) (aplikasi, pengguna, dan instansi fiktif; semua gambar buatan sendiri, lihat [`ASET.md`](../templates/panduan-langkah/ASET.md)). Penyorotan elemen yang dibicarakan (signaling) dan satu ide per segmen didukung meta-analisis (bagian 1); angka tata letak dan gerak di bawah adalah keputusan desain.
+
+```mermaid
+flowchart LR
+    L[Layar aplikasi<br/>PNG 1920x1080] --> M[manifest.json<br/>kotak x, y, w, h per label]
+    N[naskah.json<br/>bab, adegan, kalimat] --> B[bangun.mjs<br/>validasi fail-closed]
+    M --> B
+    B -->|label tak ada: exit 2| X[Daftar label yang tersedia]
+    B --> P[props.json]
+    B --> V[caption.vtt]
+    B --> PM[pemutar.html<br/>bab, transkrip, caption]
+    P --> R[render.mjs<br/>index.html]
+    V -->|--subtitle| R
+    R --> MP4[video.mp4]
+    MP4 --> D[Server web:<br/>berkas statis + Range]
+    PM --> D
+```
+
+### Pola isi
+
+| Pola | Penerapan di templat |
+| --- | --- |
+| Penonton awam: tanpa singkatan, tanpa asumsi. Istilah dijelaskan **saat pertama dipakai** (pra-latihan, bagian 1). | Contoh: "Surel adalah alamat pos elektronik." di kalimat pertama yang menyebut surel. |
+| **Satu bab per tugas.** Bab diberi kartu judul (nomor, judul, ringkasan satu baris). | `bab[]` dan adegan `kartu`; judul bab sama dengan tugas yang dicari penonton. |
+| **Satu tindakan per langkah.** Satu kalimat, satu elemen, satu tombol atau kolom. | Satu `kalimat` dengan satu `fokus`; `langkah` memuat satu kata kerja (maks. 56 karakter). |
+| **Nomor lencana = nomor langkah tertulis.** Bila ada panduan cetak atau SOP, nomornya harus sama. | `langkah` diberi nomor otomatis mulai 1 di tiap bab, dan nomor yang sama muncul di lencana, panel, dan transkrip. Samakan urutan dengan panduan tertulis sebelum merekam. |
+| **Tampilkan perilaku nyata saja.** Tangkapan layar dari aplikasi yang benar-benar berjalan dengan **data sintetis** (pengguna "(contoh)", surel `example.org`); jangan menggambar ulang atau menjanjikan layar yang belum ada. | `layar-*.png` dan `manifest.json`; gambar produksi diambil dari aplikasi nyata di repo proyek. |
+| **Fokus dari manifest koordinat**, bukan angka tulis tangan di komposisi. | `fokus` adalah label kotak; koordinat diukur otomatis dari DOM atau skrip tangkapan layar. |
+| Narasi **opsional**, dan bila sintetis diberi label. | Video tetap utuh tanpa suara (panel langkah dan caption). `narasi: "sintetis"` menampilkan keterangan "Suara narasi dihasilkan komputer" di penutup dan di halaman pemutar. |
+| Pemutar dengan **bab dan transkrip**. | `pemutar.html`, di bawah. |
+
+### Berkas templat
+
+| Berkas | Fungsi |
+| --- | --- |
+| `naskah.json` | Sumber naskah: `bab[]` (`id`, `judul`, `ringkas`), `adegan[]`, profil audiens, konteks tonton, `gerak`, `narasi`, `kredit`. |
+| `manifest.json` | Per layar: `id`, `berkas`, `lebar`, `tinggi`, `kotak[]` (`label`, `x`, `y`, `w`, `h` dalam piksel gambar). 2 sampai 6 kotak per layar. Label bersifat kunci (cocok persis, huruf besar-kecil dibedakan). |
+| `layar-masuk.png`, `layar-beranda.png` | Dua layar fiktif 1920x1080. Dibuat ulang oleh `buat-layar.mjs` dari `sumber-layar.html`; kotak manifest diukur dari elemen `data-kotak`, jadi selalu cocok dengan gambar. |
+| `bangun.mjs` | Menggabung naskah, manifest, dan profil audiens menjadi `props.json`; membuat `caption.vtt` dan `pemutar.html`. |
+| `props.json` | Keluaran `bangun.mjs` (diuji sinkron). Dipakai langsung: `bun run render templates/panduan-langkah/index.html --props-file templates/panduan-langkah/props.json --out out/panduan.mp4`. |
+| `panduan.js` | Logika murni (`PanduanLangkah`): `cariKotak`, `rencana`, `kameraSasaran`, `keadaanLayar`, `posisiLencana`. Bisa di-`require` di Bun untuk uji. |
+| `index.html` | Komposisi 1920x1080, 30 fps; hanya menempelkan hasil `panduan.js` ke DOM per nomor frame. |
+| `pemutar.template.html` | Templat halaman pemutar statis. |
+
+### Adegan dan kalimat (`naskah.json`)
+
+| Jenis adegan | Isi | Durasi |
+| --- | --- | --- |
+| `pembuka` | `judul`, `subjudul`, `kalimat[]` opsional. | Jumlah durasi kalimat, atau 4 detik bila tanpa kalimat. |
+| `kartu` | `bab` (id). Kartu judul bab: nomor, judul, ringkasan, titik kemajuan. | 3 detik, atau jumlah durasi kalimat. |
+| `layar` | `bab`, `layar` (id di manifest), `kalimat[]` (wajib). | Jumlah durasi kalimat. |
+| `penutup` | `judul`, `subjudul`, `kalimat[]` opsional; `kredit` dan label narasi sintetis. | Seperti `pembuka`. |
+
+Kalimat: `teks` (narasi dan caption, maks. 84 karakter = dua baris caption 42 karakter), `fokus` (label kotak; tanpa `fokus` kamera kembali ke tampilan penuh), `langkah` (teks panel bernomor, maks. 56 karakter), `bacaan` (ejaan untuk mesin TTS, mis. "nama at example titik org"; **tidak** ditampilkan), `klik` (bawaan `true` bila ada `fokus` dan `langkah`; `false` mematikan riak), `durasi` (detik; mengalahkan aturan di bawah, mis. panjang audio narasi). Kalimat tanpa `langkah` menampilkan `teks` di panel tanpa nomor bila `teks` <= 56 karakter.
+
+**Gagal tertutup.** `fokus` dicari persis menurut label di layar adegan itu (`cariKotak` di `panduan.js`). Label atau layar yang tidak ada menghentikan `bangun.mjs` (kode keluar 2, tidak ada berkas ditulis) dan komposisi (galat saat render) dengan pesan yang memuat semua label yang tersedia: `panduan: label "Kolom password" tidak ada di layar "masuk". Label yang tersedia: "Kolom surel", "Kolom kata sandi", "Tombol Masuk"`. Tidak ada pencocokan longgar yang diam-diam menyorot elemen lain. Bab yang tak dikenal, `langkah` atau `teks` terlalu panjang, dan kotak di luar gambar juga ditolak.
+
+### Teknik visual
+
+Semua gerak adalah fungsi nomor frame (aturan determinisme); tidak ada animasi CSS.
+
+| Elemen | Perilaku | Angka |
+| --- | --- | --- |
+| Kartu bab | Nomor, "BAB n DARI m", judul, ringkasan, titik kemajuan masuk berurutan. | Judul 129 px. |
+| Kamera | Zoom dan geser ke kotak yang dibicarakan (easing masuk-keluar kubik), kotak ditaruh di sekitar 40% tinggi bingkai supaya panel di sepertiga bawah tidak menutupinya; gambar selalu menutup bingkai. Tanpa `fokus` kembali ke tampilan penuh. | Zoom maks. 1,6x; 40 frame. |
+| Peredupan | Semua di luar kotak diredupkan 50% (dilewati bila kotak lebih dari 38% bingkai). Muncul saat kamera hampir tiba. | `box-shadow` pada elemen sorotan. |
+| Sorotan | Cincin putih 4 px, kuning 7 px, tepi gelap 2 px (garis berwarna minimal 2 px agar bertahan di encode 4:2:0, [visual-audiens.md](visual-audiens.md#ketajaman-dan-encode)). | Bantalan 14 px. |
+| Lencana langkah | Lingkaran bernomor di **luar** kotak: kiri, lalu atas, bawah, kanan; dipilih yang masuk area aman dan tidak menimpa kotak atau panel. Tidak pernah menutupi label di dalam elemen. | 104 px. |
+| Kursor dan riak klik | Kursor bergerak ke elemen (easing), lalu cincin riak melebar dan memudar di titik klik. | Gerak 30 frame; riak 24 frame. |
+| Panel langkah | Sepertiga bawah, nomor besar dan teks langkah; tidak menyentuh kotak yang disorot. | x 120, y 806, 1680x200. |
+| Pudar lewat gelap | Tiap adegan masuk dari dan keluar ke warna gelap. Tetap berupa pudar pada `kurangiGerak`. | 10 frame per sisi. |
+| `gerak: "kurangiGerak"` | Kamera, kursor, dan sorotan berpindah seketika; tanpa zoom, geser, riak, dan geser teks (pola `prefers-reduced-motion`, sama dengan profil `kurangiGerak` di [transisi-animasi.md](transisi-animasi.md)). | - |
+
+Catatan batas: zoom 1x ke 1,6x dalam 40 frame sekitar 45%/detik, di atas ambang peringatan kamera `transisi.js` (15%/detik, `keputusan-desain`). Naikkan `GERAK` di `panduan.js` atau pakai `gerak: "kurangiGerak"` untuk penonton yang peka terhadap gerak.
+
+### Ukuran teks dan waktu baca
+
+- **Profil audiens**: `profil: ["umum", "lansia"]` diselesaikan `profilEfektif` menjadi nilai paling ketat ([visual-audiens.md](visual-audiens.md#profil-audiens)): pengali ukuran teks 1,5 (lansia), cps 14 (lansia), pengali tempo adegan 1,4 (lansia), kontras teks minimal 7 (lansia). Dipilih karena panduan aplikasi dibaca di perangkat dan tempo yang beragam; ganti profil di `naskah.json` bila audiens jelas lebih muda.
+- **Ukuran teks** dari `ukuranTeks(1080, peran, 1,5, "ponselLanskap")`: judul 129 px, subjudul 88 px, isi 73 px (panel, ringkasan), keterangan 59 px (kepala bab, kredit). Untuk layar laptop 132, 90, 75, 60 px; untuk TV 72, 49, 41, 33 px, jadi ukuran ponsel lanskap juga memenuhi laptop dan TV.
+- **Area aman**: teks dan panel di dalam `areaAman(1920, 1080).grafis` (90%).
+- **Kontras** (diuji di `uji-panduan.mjs` terhadap `kontrasTeksMin` profil efektif, 7:1 untuk lansia): teks panel `#f8fafc` pada `#0b1220` 17,9:1; angka lencana putih pada `#9a3412` 7,3:1; teks ringkasan `#cbd5e1` pada latar gelap 9,7:1 sampai 12,6:1; aksen `#fbbf24` pada latar gelap 8,6:1 sampai 11,2:1. Informasi tidak hanya lewat warna: sorotan juga memakai cincin tebal, nomor, dan kursor.
+- **Kanvas 1920x1080**: sama dengan ukuran tangkapan layar desktop sehingga koordinat manifest berlaku apa adanya (tanpa penskalaan yang mengaburkan teks aplikasi) dan 1080p cukup tajam untuk motion graphics datar. Gambar dengan ukuran lain tetap diterima (kamera memakai ukuran gambar di manifest), tetapi kanvas tetap 1920x1080.
+- **Durasi kalimat** = `durasiBaca(teks, { cps, min: 2,5, maks: 9 })` + 0,8 detik jeda, dengan `cps` dari profil efektif; `kalimat.durasi` (detik) mengalahkannya, jadi dengan narasi bersuara isi dengan panjang audio. Adegan tanpa kalimat memakai durasi tetap dikali pengali tempo. Contoh: 41,7 detik (1252 frame) agar CI cepat.
+
+### Pemutar
+
+`pemutar.html` dibuat `bangun.mjs` dari `pemutar.template.html`: satu berkas statis, data (bab, transkrip, cue) tertanam sebagai JSON, tanpa dependensi atau jaringan luar. Isi: elemen `<video>` (`preload="metadata"`, `playsinline`), daftar bab berupa `<button>` (dapat difokus dan dioperasikan dengan keyboard, penanda `aria-current`), tombol bab sebelumnya dan berikutnya, tombol angka 1 sampai 9 untuk melompat ke bab, transkrip per bab (waktu tiap baris dapat diklik), dan tautan unduh (MP4, `caption.vtt`, transkrip teks). Caption dipasang dari data tertanam lewat `video.addTextTrack("captions", ...)` dan `VTTCue`, jadi tetap tampil walau server tidak menyajikan `.vtt` dengan tipe yang benar. Taruh `video.mp4` (dan `caption.vtt`) di folder yang sama, atau ubah nama lewat `--video`.
+
+### Perintah
+
+```bash
+bun templates/panduan-langkah/bangun.mjs --out out/panduan          # props.json, caption.vtt, pemutar.html
+bun run render templates/panduan-langkah/index.html --props-file out/panduan/props.json \
+  --subtitle out/panduan/caption.vtt --out out/panduan/video.mp4
+bun templates/panduan-langkah/bangun.mjs --sinkron                  # perbarui props.json contoh di templat
+bun run uji:panduan                                                  # uji templat (ikut bun run uji)
+```
+
+Untuk proyek sendiri: salin templat ke repo proyek, ganti `layar-*.png`, `manifest.json`, dan `naskah.json` dengan layar dan naskah proyek (jangan memasukkan materi proyek ke awvd, AGENTS.md aturan 11), lalu ikuti [Checklist sebelum terbit](#checklist-sebelum-terbit).
+
+### Distribusi: MP4 di belakang CDN disajikan sebagai berkas statis
+
+Sajikan `video.mp4` sebagai **berkas statis oleh server web** (Nginx, Apache, atau penyimpanan objek), bukan sebagai respons yang dialirkan aplikasi. Respons aplikasi yang mengalir tanpa `Content-Length` membuat CDN dapat menjawab permintaan `Range` dengan `200` penuh dari cache, padahal Safari dan iOS menolak memutar video bila server tidak mendukung `Range` (`206 Partial Content`): video tidak tampil atau tidak bisa digeser. Server berkas statis menjawab `Range` dengan benar dan CDN dapat menyimpannya.
+
+Periksa **melalui CDN**, bukan hanya ke server asal:
+
+```bash
+curl -s -o /dev/null -D - -r 0-1023 https://contoh.example/aset/video.mp4
+```
+
+Lolos bila baris status `HTTP/... 206`, ada `Content-Range: bytes 0-1023/<total>` dan `Content-Length: 1024`, serta `Accept-Ranges: bytes`. Status `200` atau `Content-Length` sebesar seluruh berkas berarti `Range` diabaikan; perbaiki sebelum video diterbitkan. Ulangi pemeriksaan setelah mengganti berkas atau aturan cache. `video.mp4` hasil `render.mjs` sudah memakai `faststart` (moov di depan), jadi pemutaran dapat mulai sebelum berkas selesai diunduh.
+
 ## Checklist sebelum terbit
 
 - [ ] Satu pesan utama; satu ide per segmen; video penjelasan <= 6 menit.
@@ -147,6 +261,10 @@ Belum ada di awvd, sedang dalam pengerjaan atau pertimbangan, **tanpa janji tang
 - AES TD1004/TD1008 dibaca lewat ringkasan sekunder; BBC Subtitle Guidelines, SMPTE ST 2046-1, dan teks ITU-R BS.1770/BT.709 belum dibaca langsung.
 
 ## Changelog
+
+### 2026-12-06 - v1.2.0
+
+- Menambahkan bagian 8 Video panduan langkah demi langkah: pola untuk penonton awam (satu bab per tugas, satu tindakan per langkah, nomor lencana sama dengan panduan tertulis, tampilkan perilaku nyata saja), fokus dari manifest koordinat yang gagal tertutup, teknik visual (kamera, peredupan, sorotan, lencana, kursor dan riak, panel langkah, pudar lewat gelap, `kurangiGerak`), ukuran teks dan waktu baca dari profil audiens, pemutar dengan bab dan transkrip, serta distribusi MP4 sebagai berkas statis dengan pemeriksaan `Range` melalui CDN.
 
 ### 2026-11-07 - v1.1.0
 
