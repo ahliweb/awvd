@@ -1,0 +1,97 @@
+{
+  "judul": "Panduan Aplikasi Contoh",
+  "organisasi": "Instansi Contoh (fiktif)",
+  "bahasa": "id",
+  "profil": [
+    "umum",
+    "lansia"
+  ],
+  "konteks": "ponselLanskap",
+  "gerak": "standar",
+  "narasi": "tanpa",
+  "kredit": [
+    "Data dan layar fiktif, buatan sendiri.",
+    "Dibuat dengan awvd."
+  ],
+  "bab": [
+    {
+      "id": "b1",
+      "judul": "Masuk ke aplikasi",
+      "ringkas": "Tiga langkah singkat"
+    },
+    {
+      "id": "b2",
+      "judul": "Menambah catatan",
+      "ringkas": "Satu tombol, satu daftar"
+    }
+  ],
+  "adegan": [
+    {
+      "jenis": "pembuka",
+      "judul": "Panduan Aplikasi Contoh",
+      "subjudul": "Dua tugas dasar, langkah demi langkah",
+      "kalimat": [
+        {
+          "teks": "Selamat datang. Ini dua tugas dasar di Aplikasi Contoh."
+        }
+      ]
+    },
+    {
+      "jenis": "kartu",
+      "bab": "b1"
+    },
+    {
+      "jenis": "layar",
+      "bab": "b1",
+      "layar": "masuk",
+      "kalimat": [
+        {
+          "teks": "Ketik surel Anda. Surel adalah alamat pos elektronik.",
+          "bacaan": "Ketik surel Anda. Surel adalah alamat pos elektronik, misalnya nama at example titik org.",
+          "fokus": "Kolom surel",
+          "langkah": "Ketik surel Anda"
+        },
+        {
+          "teks": "Lalu ketik kata sandi. Hanya titik-titik yang tampil.",
+          "fokus": "Kolom kata sandi",
+          "langkah": "Ketik kata sandi"
+        },
+        {
+          "teks": "Terakhir, tekan tombol Masuk.",
+          "fokus": "Tombol Masuk",
+          "langkah": "Tekan tombol Masuk"
+        }
+      ]
+    },
+    {
+      "jenis": "kartu",
+      "bab": "b2"
+    },
+    {
+      "jenis": "layar",
+      "bab": "b2",
+      "layar": "beranda",
+      "kalimat": [
+        {
+          "teks": "Tekan tombol Tambah catatan untuk membuat catatan.",
+          "fokus": "Tombol Tambah catatan",
+          "langkah": "Tekan Tambah catatan"
+        },
+        {
+          "teks": "Catatan baru muncul di daftar ini.",
+          "fokus": "Daftar catatan"
+        }
+      ]
+    },
+    {
+      "jenis": "penutup",
+      "judul": "Selesai",
+      "subjudul": "Butuh bantuan? Hubungi admin aplikasi di unit Anda.",
+      "kalimat": [
+        {
+          "teks": "Selesai. Hubungi admin aplikasi bila ada kesulitan."
+        }
+      ]
+    }
+  ]
+}
