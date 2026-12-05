@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.3.0`
-- Last updated: `2026-11-07`
-- Changeset: `Menambahkan bagian ASR lokal (whisper.cpp): adaptor opsional tidak dibundel; flag --selaras whisper (stempel kata ASR dipetakan ke kata naskah lewat penyelarasan teks, skor rendah jatuh ke estimasi) dan subperintah transkripsi (caption dari audio tanpa naskah, ditandai wajib ditinjau manusia); flag ASR, cache ASR, sumber waktu whisper di kata.json, blok asr di laporan.json, serta batas bukti terukur.`
+- Version: `v1.3.1`
+- Last updated: `2026-12-06`
+- Changeset: `Perpanjangan cue demi batas cps dibulatkan ke atas ke frame utuh (koreksi pembulatan ke bawah yang membuat lint cps gagal tipis).`
 
 `bun run narasi` mengubah naskah narasi (`naskah.json`) dan berkas WAV narasinya menjadi caption yang sinkron dengan ucapan: cue WebVTT dan SRT, stempel waktu tiap kata, dan rencana audio untuk [`bun run audio`](video-tertanam-audio.md#timeline-audio). Keputusannya tercatat di [log-keputusan.md](log-keputusan.md) (KP-036 sampai KP-039 sementara; nomor tetap diberikan saat merge).
 
@@ -109,7 +109,7 @@ Pengelompokan (`scripts/narasi-cue.mjs`; baris dipecah oleh `pecahBaris` dari `r
 - cue tidak melintasi pergantian adegan atau penutur;
 - akhir kalimat menutup cue; koma menutup cue bila cue sudah sepanjang dua pertiga `maksKarakter`;
 - cue tidak melebihi `maksBaris` x `maksKarakter` maupun 7 detik; sisa kalimat 1 sampai 2 kata tidak dibiarkan yatim (kata ikut dibawa ke cue berikut);
-- cue mulai saat kata pertama diucapkan dan berakhir 0,2 detik sesudah kata terakhir. Bila kecepatan baca melebihi batas cps, tampil diperpanjang ke dalam jeda berikutnya sampai `tahanMaks`; bila durasi kurang dari 5/6 detik, diperpanjang bila ada ruang. Perpanjangan tidak pernah menimpa cue berikut (celah minimum 2 frame) atau melewati akhir adegan.
+- cue mulai saat kata pertama diucapkan dan berakhir 0,2 detik sesudah kata terakhir. Bila kecepatan baca melebihi batas cps, tampil diperpanjang ke dalam jeda berikutnya sampai `tahanMaks` (panjang yang dibutuhkan dibulatkan ke atas ke frame utuh, sehingga cue tidak pernah kurang beberapa milidetik dari batas; hasilnya tetap dibatasi cue berikut dan akhir adegan); bila durasi kurang dari 5/6 detik, diperpanjang bila ada ruang. Perpanjangan tidak pernah menimpa cue berikut (celah minimum 2 frame) atau melewati akhir adegan.
 
 Caption **tidak dipercepat atau diperlambat** agar lolos: bila batas cps tetap terlampaui, lint melaporkan `gagal`, dan perbaikannya di naskah (ringkas teks) atau di kecepatan narasi (`pengaliKecepatanNarasi` profil audiens untuk mesin TTS).
 
@@ -468,6 +468,10 @@ Uji: `bun run uji:caption` ([scripts/uji-caption.mjs](../scripts/uji-caption.mjs
 - Penanda mesin, whisper, dan estimasi tidak dibandingkan satu sama lain untuk mendeteksi deviasi (riset awvd menyarankan peringatan bila rata-rata melebihi sekitar 100 ms); belum diimplementasi. Satu-satunya pelindung terhadap ASR yang meleset adalah skor penyelarasan teks.
 
 ## Changelog
+
+### 2026-12-06 - v1.3.1
+
+- Perpanjangan cue demi batas cps kini dibulatkan ke atas ke frame utuh (sebelumnya `Math.round`, yang dapat membuat cue kurang dari batas, mis. 14,02 cps terhadap batas 14, dan lint cps gagal). Tetap dibatasi cue berikut dan akhir adegan.
 
 ### 2026-11-07 - v1.3.0
 

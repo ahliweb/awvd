@@ -132,7 +132,11 @@ export function susunCue(kata, opsi = {}) {
     const akhirUcap = terakhir.akhir + op.tahan;
     const untukMin = Math.max(akhirUcap, mulaiDtk + op.minDurasi);
     const untukCps = Math.min(mulaiDtk + karakter / op.cps, terakhir.akhir + op.tahanMaks);
-    const akhirF = Math.max(mulaiF[n] + 1, Math.min(Math.round(Math.max(untukMin, untukCps) * fps), batas));
+    // perpanjangan demi cps dibulatkan ke ATAS (ke frame utuh) supaya cue pasti memenuhi batas;
+    // toleransi 1e-9 menahan galat floating point pada kelipatan frame tepat. Tetap dibatasi `batas`.
+    const akhirMinF = Math.round(untukMin * fps);
+    const akhirCpsF = Math.ceil(untukCps * fps - 1e-9);
+    const akhirF = Math.max(mulaiF[n] + 1, Math.min(Math.max(akhirMinF, akhirCpsF), batas));
     const dur = (akhirF - mulaiF[n]) / fps;
     const baris = pecahBaris(teks, { maks: op.maksKarakter, baris: op.maksBaris });
     const sebelum = n > 0 ? kata[grup[n - 1].indeks[grup[n - 1].indeks.length - 1]] : null;

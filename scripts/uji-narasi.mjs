@@ -256,6 +256,23 @@ tes("periksaCue: cps melebihi batas gagal, tidak disembunyikan", () => {
   tegas(periksaCue(rusak, opsi).some((c) => c.kode === "celah"), "celah kurang terdeteksi");
 });
 
+tes("susunCue: perpanjangan cps dibulatkan ke atas ke frame utuh (regresi 14,02 > 14)", () => {
+  // 43 karakter pada 14 cps butuh 3,0714 s = 92,14 frame (30 fps): pembulatan ke bawah (92 frame) memberi 14,02 cps
+  const teks = "Satu dua tiga empat lima enam tujuh sekali.";
+  tegas(Array.from(teks).length === 43, "teks uji harus 43 karakter");
+  const kata = kataSintetik([teks], { dt: 2.6 / 8 });
+  const opsi = { fps: 30, cps: 14, totalFrame: 600 };
+  const cues = susunCue(kata, opsi);
+  samaDengan(cues.length, 1, "satu cue");
+  samaDengan(cues[0].akhirFrame - cues[0].mulaiFrame, 93, "durasi dibulatkan ke atas (frame)");
+  samaDengan(periksaCue(cues, opsi).filter((c) => c.kode === "cps"), [], "lint cps lolos");
+  tegas(cues[0].cps <= 14, `cps ${cues[0].cps} melebihi 14`);
+  // tetap dibatasi cue berikut: tidak menembus celah minimum meski pembulatan ke atas
+  const lain = kataSintetik(["Lanjut."], { dt: 0.4, mulai: 3.1 });
+  const dua = susunCue([...kata, ...lain], opsi);
+  tegas(dua[0].akhirFrame <= dua[1].mulaiFrame - 2, "celah ke cue berikut terjaga");
+});
+
 tes("susunCue: deterministik dan keluaran VTT/SRT terbaca runtime.js", () => {
   const kata = kataSintetik(["Selamat datang di panduan singkat merapikan meja kerja.", "Pertama, singkirkan barang yang tak dipakai."], { dt: 0.33, mulai: 0.3 });
   const opsi = { fps: 30, totalFrame: 600 };
