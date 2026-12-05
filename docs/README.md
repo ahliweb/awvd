@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.17.14`
+- Version: `v1.17.15`
 - Last updated: `2026-12-06`
-- Changeset: `Kolom Versi narasi-caption.md v1.3.1 (#107: perpanjangan cue cps dibulatkan ke atas).`
+- Changeset: `Kolom Versi sop.md v1.1.0 (#106: status draf).`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -20,7 +20,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [aset.md](aset.md) | `bun run aset`: manifest `aset.json`, matriks lisensi, SVG berdaftar-izin, resolusi, sRGB, atribusi, helper runtime (logo, ikon, kredit, font) | `v1.1.0` |
 | [pemeriksaan-mutu.md](pemeriksaan-mutu.md) | `bun run periksa` (termasuk `--konsep`): pemeriksaan, ambang, kilatan fotosensitif | `v1.0.1` |
 | [konsep-jenis-alur.md](konsep-jenis-alur.md) | `bun run konsep`, `konsep.json`, 13 jenis video, 5 alur produksi, tingkat bukti, profil audiens | `v1.2.0` |
-| [sop.md](sop.md) | SOP sebagai dokumen cetak (PermenPAN-RB 35/2012) dan bahan video | `v1.0.1` |
+| [sop.md](sop.md) | SOP sebagai dokumen cetak (PermenPAN-RB 35/2012) dan bahan video | `v1.1.0` |
 | [video-tertanam-audio.md](video-tertanam-audio.md) | Video di dalam video (lisensi sumber, `klip.mjs`) dan timeline audio (`audio.mjs`) | `v1.11.0` |
 | [olah-klip.md](olah-klip.md) | Efek klip saat ekstraksi: `klip[].efek` (stabilisasi, chroma key, hapus latar lokal `hapusLatar`, LUT `.cube`, warna, keseimbangan), rantai ffmpeg, kunci cache, LUT identitas, titik perluasan | `v1.3.0` |
 | [pelajari-reaction.md](pelajari-reaction.md) | `bun run pelajari` (statistik gaya), kebijakan kutipan wajar, gerbang hukum GH, templat reaction, dasar hukum ringkas (bukan nasihat hukum) | `v1.0.0` |
@@ -99,6 +99,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-06 - v1.17.15
+
+- Kolom Versi `sop.md` menjadi v1.1.0 (#106: status draf).
 
 ### 2026-12-06 - v1.17.14
 

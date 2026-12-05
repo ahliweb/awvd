@@ -44,6 +44,19 @@ const sop = (...args) => jalankan(["bun", sopCli, ...args]);
 
 const dasar = JSON.parse(readFileSync(join(dirTemplate, "sop.json"), "utf8"));
 const salin = () => structuredClone(dasar);
+const KOSONG = "[ ...... ]";
+const NOMOR_SAH = "SOP/CONTOH/001/2026";
+/** Salinan contoh yang disahkan: nomor, tanggal efektif, dan tanggal penetapan terisi. */
+function salinDisahkan() {
+  const s = salin();
+  s.status = "disahkan";
+  s.identitas.nomor = NOMOR_SAH;
+  s.identitas.tanggalEfektif = "2026-11-07";
+  s.pengesahan.tanggal = "2026-11-07";
+  for (const l of s.prosedur[0].langkah) delete l.waktuUsulan; // nilai sudah divalidasi pemilik proses
+  return s;
+}
+const hitung = (teks, potongan) => teks.split(potongan).length - 1;
 let nomorBerkas = 0;
 function tulisSop(obj, nama) {
   const f = join(tmp, nama ?? `sop-${++nomorBerkas}.json`);
@@ -63,7 +76,12 @@ function daftar(nama, fn) { uji.push([nama, fn]); }
 // ------------------------------------------------------------- (a) validasi
 const L = "prosedur[0].langkah";
 const RUSAK = [
-  ["identitas.nomor dihapus", (s) => { delete s.identitas.nomor; }, "identitas.nomor: wajib diisi"],
+  ["disahkan tanpa nomor", (s) => { Object.assign(s, salinDisahkan()); delete s.identitas.nomor; }, 'identitas.nomor: wajib diisi bila status "disahkan"'],
+  ["disahkan tanpa tanggal efektif", (s) => { Object.assign(s, salinDisahkan()); delete s.identitas.tanggalEfektif; }, 'identitas.tanggalEfektif: wajib diisi bila status "disahkan"'],
+  ["disahkan tanpa tanggal penetapan", (s) => { Object.assign(s, salinDisahkan()); delete s.pengesahan.tanggal; }, 'pengesahan.tanggal: wajib diisi bila status "disahkan"'],
+  ["disahkan dengan nomor kosong", (s) => { Object.assign(s, salinDisahkan()); s.identitas.nomor = "  "; }, "identitas.nomor: tidak boleh kosong bila ditulis"],
+  ["status tidak dikenal", (s) => { s.status = "final"; }, 'status: harus salah satu dari draf, disahkan: "final"'],
+  ["waktuUsulan bukan boolean", (s) => { s.prosedur[0].langkah[4].waktuUsulan = "ya"; }, `${L}[4].waktuUsulan: harus true atau false`],
   ["tanggal mustahil", (s) => { s.identitas.tanggalEfektif = "2026-02-30"; }, 'identitas.tanggalEfektif: bukan tanggal yang valid (format YYYY-MM-DD): "2026-02-30"'],
   ["nomor langkah loncat", (s) => { s.prosedur[0].langkah[2].no = 5; }, `${L}[2].no: nomor langkah harus berurutan mulai 1: diharapkan 3, ditemukan 5`],
   ["nomor langkah duplikat", (s) => { s.prosedur[0].langkah[3].no = 3; }, `${L}[3].no: nomor langkah 3 duplikat`],
@@ -102,7 +120,7 @@ daftar(`(a) validasi menolak ${RUSAK.length} sop.json rusak: exit 2, pesan dan j
     tegas(!existsSync(join(r.dir, "sop.html")), `${nama}: sop.html tidak boleh dibuat dari data cacat`);
   }
   // beberapa galat sekaligus dilaporkan dengan hitungannya
-  const s = salin();
+  const s = salinDisahkan();
   delete s.identitas.nomor;
   s.prosedur[0].langkah[1].waktu = "";
   const r = await hasilkan(s);
@@ -214,7 +232,11 @@ daftar("(c) sop.html: semua langkah, struktur SOP AP, teks di-escape", async () 
   tegas(html.includes("<polygon") && html.includes("<polyline"), "simbol atau garis alir SVG tidak ada");
   tegas(html.includes(">Ya<") && html.includes(">Tidak<"), "label cabang Ya/Tidak tidak ada");
   tegas(!/<script/i.test(html), "dokumen tidak boleh memuat skrip");
-  tegas(html.includes("7 November 2026") && html.includes("2 November 2026"), "format tanggal Indonesia salah");
+  tegas(html.includes("2 November 2026"), "format tanggal Indonesia salah");
+  // contoh berstatus draf: tanggal efektif dicetak kosong; versi disahkan memuat tanggalnya
+  tegas(!html.includes("7 November 2026"), "contoh draf tidak boleh mencetak tanggal efektif");
+  const sh = await hasilkan(salinDisahkan());
+  tegas(sh.kode === 0 && baca(sh.dir, "sop.html").includes("7 November 2026"), `format tanggal Indonesia (disahkan): ${sh.err}`);
 
   // escape: tidak ada markup mentah dari data
   const s = salin();
@@ -362,7 +384,10 @@ daftar("(f) --pdf: PDF valid, >= 2 halaman, tata letak sesuai rencana", async ()
   const teksPdf = bin.toString("latin1");
   tegas(teksPdf.includes("/StructTreeRoot") && teksPdf.includes("/MarkInfo"), "PDF tidak bertag");
   tegas(teksPdf.includes("/Lang (id)"), "PDF tanpa /Lang (id)");
-  tegas(/\/Title \(Layanan Permohonan Surat Keterangan Contoh - SOP\/CONTOH\/001\/2026\)/.test(teksPdf), "PDF tanpa /Title");
+  tegas(/\/Title \(Layanan Permohonan Surat Keterangan Contoh - DRAF\)/.test(teksPdf), "PDF draf tanpa /Title berpenanda DRAF");
+  const sahPdf = await hasilkan(salinDisahkan(), ["--pdf"]);
+  tegas(sahPdf.kode === 0, `PDF disahkan: exit ${sahPdf.kode} ${sahPdf.err}`);
+  tegas(/\/Title \(Layanan Permohonan Surat Keterangan Contoh - SOP\/CONTOH\/001\/2026\)/.test(readFileSync(join(sahPdf.dir, "sop.pdf")).toString("latin1")), "PDF disahkan tanpa /Title bernomor");
   // tata letak tetap sesuai rencana saat prosedur dipecah dan saat teks panjang
   const s = salin();
   s.prosedur[0].langkah[1].keterangan = "Catatan panjang agar baris menjadi lebih tinggi daripada biasanya, ".repeat(3).trim();
@@ -421,6 +446,141 @@ daftar("(g) sop-alir: garis sumbu-sejajar, ujung tepat di simbol, cabang tidak m
       }
     }
     tegas(Math.abs(total - SopAlir.panjang(e.titik)) < 1e-6, `garis ${e.dari + 1}->${e.ke + 1}: panjang potongan ${total} != ${SopAlir.panjang(e.titik)}`);
+  }
+});
+
+// ------------------------------------------------------- (i) status draf
+const isiProps = (dir) => JSON.parse(baca(dir, "video-props.json"));
+const pdfTeks = async (pdf, halaman) => (await jalankan(["pdftotext", "-f", String(halaman), "-l", String(halaman), "-layout", pdf, "-"])).out;
+
+daftar("(i1) status draf (bawaan): tanda DRAF di HTML, isian kosong, nilai yang diberikan diabaikan dengan peringatan", async () => {
+  // contoh berstatus draf, tanpa nomor/tanggal: tanpa peringatan
+  const r = await hasilkan(dasar);
+  tegas(r.kode === 0 && !/peringatan/.test(r.err), `contoh draf: exit ${r.kode} ${r.err}`);
+  const html = baca(r.dir, "sop.html");
+  tegas(html.includes('class="cap-draf"') && html.includes(">DRAF<"), "watermark DRAF tidak ada");
+  // lencana: kop identitas, tiap halaman prosedur (1), lembar pengesahan
+  tegas(hitung(html, 'class="lencana-draf"') === 3, `lencana DRAF ${hitung(html, 'class="lencana-draf"')}, harapan 3`);
+  tegas(html.includes("<title>Layanan Permohonan Surat Keterangan Contoh - DRAF</title>"), "title tanpa DRAF");
+  // isian kosong: nomor, tanggal efektif, tanda tangan+stempel kop, tanggal penetapan, dua kotak tanda tangan
+  tegas(hitung(html, KOSONG) === 6, `isian kosong ${hitung(html, KOSONG)}, harapan 6`);
+  tegas(html.includes(`<th scope="row">Nomor SOP</th><td><span class="kosong">${KOSONG}</span>`), "nomor SOP tidak kosong");
+  tegas(html.includes(`<th scope="row">Tanggal Efektif</th><td><span class="kosong">${KOSONG}</span>`), "tanggal efektif tidak kosong");
+  tegas(html.includes(`pada tanggal <span class="kosong">${KOSONG}</span>`), "tanggal penetapan tidak kosong");
+
+  // "status" tidak ditulis = draf (bawaan)
+  const tanpa = salin();
+  delete tanpa.status;
+  const t = await hasilkan(tanpa);
+  tegas(t.kode === 0, `tanpa status: exit ${t.kode} ${t.err}`);
+  tegas(baca(t.dir, "sop.html") === html, "tanpa status harus identik dengan status draf");
+  tegas(baca(t.dir, "video-props.json") === baca(r.dir, "video-props.json"), "props tanpa status harus identik dengan draf");
+
+  // nomor dan tanggal yang diberikan pada draf tidak dicetak; peringatan jelas, bukan galat
+  const d = salinDisahkan();
+  d.status = "draf";
+  d.prosedur[0].langkah[4].waktuUsulan = true; // sama dengan contoh, agar bisa dibandingkan
+  const dr = await hasilkan(d);
+  tegas(dr.kode === 0, `draf dengan nomor: exit ${dr.kode} ${dr.err}`);
+  for (const k of ["identitas.nomor", "identitas.tanggalEfektif", "pengesahan.tanggal"]) {
+    tegas(dr.err.includes(`peringatan: ${k}: status draf`) && dr.err.includes(KOSONG), `tanpa peringatan untuk ${k}: ${dr.err}`);
+  }
+  const hd = baca(dr.dir, "sop.html");
+  tegas(!hd.includes(NOMOR_SAH) && !hd.includes("7 November 2026"), "nomor/tanggal yang diberikan bocor ke dokumen draf");
+  tegas(!baca(dr.dir, "video-props.json").includes(NOMOR_SAH) && !baca(dr.dir, "caption.vtt").includes(NOMOR_SAH), "nomor bocor ke video draf");
+  tegas(hd === html, "dokumen draf berbeda karena nilai yang diabaikan");
+  // tanpa status tertulis, peringatan menyebut bawaan
+  delete d.status;
+  const db = await hasilkan(d);
+  tegas(db.err.includes('status draf (bawaan, "status" tidak ditulis)'), `peringatan bawaan: ${db.err}`);
+});
+
+daftar("(i2) status disahkan: tanpa tanda DRAF, nomor dan tanggal tercetak; tanpa nomor/tanggal ditolak (exit 2)", async () => {
+  const r = await hasilkan(salinDisahkan());
+  tegas(r.kode === 0 && !/peringatan/.test(r.err), `disahkan: exit ${r.kode} ${r.err}`);
+  const html = baca(r.dir, "sop.html");
+  tegas(!html.includes("cap-draf\" ") && !html.includes('class="lencana-draf"') && !html.includes(KOSONG) && !html.includes("DRAF"), "dokumen disahkan masih bertanda draf");
+  tegas(html.includes(`<th scope="row">Nomor SOP</th><td>${NOMOR_SAH}</td>`), "nomor tidak tercetak");
+  tegas(html.includes("pada tanggal 7 November 2026"), "tanggal penetapan tidak tercetak");
+  const p = isiProps(r.dir);
+  tegas(p.identitas.status === "disahkan" && p.identitas.nomor === NOMOR_SAH && p.identitas.tanggalEfektif === "7 November 2026", `identitas props: ${JSON.stringify(p.identitas)}`);
+  tegas(p.adegan[0].narasi.includes(`Nomor dokumen ${NOMOR_SAH}`) && p.adegan[0].narasi.includes("Berlaku efektif sejak 7 November 2026"), `narasi judul: ${p.adegan[0].narasi}`);
+  tegas(!/draf/i.test(p.adegan.map((a) => a.narasi).join(" ")) && p.adegan[0].status === "disahkan", "narasi disahkan menyebut draf");
+
+  // tanpa nomor: exit 2, tidak ada keluaran (juga lewat CLI dengan berkas)
+  const s = salinDisahkan();
+  delete s.identitas.nomor;
+  delete s.identitas.tanggalEfektif;
+  const x = await hasilkan(s);
+  tegas(x.kode === 2, `disahkan tanpa nomor: exit ${x.kode}, harapan 2`);
+  tegas(/\(2 galat\)/.test(x.err) && x.err.includes('identitas.nomor: wajib diisi bila status "disahkan"') && x.err.includes('identitas.tanggalEfektif: wajib diisi bila status "disahkan"'), `pesan: ${x.err}`);
+  tegas(!existsSync(join(x.dir, "sop.html")) && !existsSync(join(x.dir, "video-props.json")), "keluaran dibuat dari data cacat");
+});
+
+daftar("(i3) waktuUsulan: tanda * dan legenda di dokumen, props, dan narasi penutup; tanpa penanda tanpa legenda", async () => {
+  const r = await hasilkan(dasar); // contoh: langkah 5 bertanda usulan
+  const html = baca(r.dir, "sop.html");
+  tegas(html.includes("<td>30 menit*</td>") && html.includes("<td>10 menit</td>"), "waktu usulan tidak bertanda *");
+  tegas(hitung(html, "* Nilai usulan, menunggu validasi pemilik proses.") === 1, "legenda usulan tidak tepat satu");
+  const p = isiProps(r.dir);
+  const l5 = p.adegan.find((a) => a.jenis === "langkah" && a.no === 5);
+  const l1 = p.adegan.find((a) => a.jenis === "langkah" && a.no === 1);
+  tegas(l5.waktu === "30 menit*" && l5.waktuUsulan === true && l1.waktu === "10 menit" && l1.waktuUsulan === undefined, `props waktu: ${l5.waktu} ${l1.waktu}`);
+  tegas(p.adegan.at(-1).narasi.includes("Nilai waktu bertanda bintang adalah usulan yang menunggu validasi pemilik proses."), "narasi penutup tanpa keterangan usulan");
+
+  const s = salin();
+  delete s.prosedur[0].langkah[4].waktuUsulan;
+  const n = await hasilkan(s);
+  const hn = baca(n.dir, "sop.html");
+  tegas(!hn.includes("menit*") && !hn.includes("Nilai usulan") && !isiProps(n.dir).adegan.at(-1).narasi.includes("usulan"), "tanpa penanda tetapi ada legenda/tanda");
+  // prosedur terpecah: legenda hanya pada halaman yang memuat nilai usulan
+  const b = await hasilkan(dasar, ["--langkah-per-halaman", "3"]);
+  const hb = baca(b.dir, "sop.html");
+  tegas(hitung(hb, "Nilai usulan, menunggu validasi") === 1, `legenda pada halaman terpecah: ${hitung(hb, "Nilai usulan, menunggu validasi")}`);
+  // pada dokumen disahkan, penanda usulan hanya memberi peringatan
+  const sh = salinDisahkan();
+  sh.prosedur[0].langkah[4].waktuUsulan = true;
+  const w = await hasilkan(sh);
+  tegas(w.kode === 0 && w.err.includes(`peringatan: ${L}[4].waktuUsulan: nilai waktu masih bertanda usulan pada dokumen berstatus disahkan`), `peringatan disahkan: ${w.err}`);
+});
+
+daftar("(i4) video: props, narasi, dan caption membawa status draf; still kartu judul berbeda dari versi disahkan", async () => {
+  const r = await hasilkan(dasar);
+  const p = isiProps(r.dir);
+  tegas(p.identitas.status === "draf" && p.identitas.nomor === KOSONG && p.identitas.tanggalEfektif === KOSONG, `identitas props: ${JSON.stringify(p.identitas)}`);
+  tegas(p.adegan[0].status === "draf" && p.adegan[0].nomor === KOSONG && p.adegan.at(-1).status === "draf", "adegan judul/penutup tanpa status draf");
+  tegas(p.adegan[0].narasi === "Layanan Permohonan Surat Keterangan Contoh. Draf dokumen, Dinas Contoh Kabupaten Fiktif. Nomor dan tanggal berlaku belum ditetapkan.", `narasi judul: ${p.adegan[0].narasi}`);
+  tegas(p.adegan.at(-1).narasi.includes("Dokumen ini masih draf dan belum disahkan."), "narasi penutup tanpa status draf");
+  const vtt = baca(r.dir, "caption.vtt").replace(/\s+/g, " ");
+  tegas(vtt.includes("Draf dokumen") && vtt.includes("belum ditetapkan"), "caption tidak menyebut draf");
+  periksaCaption(baca(r.dir, "caption.vtt"), p, 30, 17, "draf");
+
+  // still kartu judul: lencana DRAF membuat berbeda dari versi disahkan (props lain sama)
+  const sh = await hasilkan(salinDisahkan());
+  const still = (dir, nama) => jalankan(["bun", renderCli, join(dirTemplate, "index.html"), "--props-file", join(dir, "video-props.json"),
+    "--out", join(tmp, nama), "--still", "45"]);
+  const [a, b] = await Promise.all([still(r.dir, "judul-draf.png"), still(sh.dir, "judul-sah.png")]);
+  tegas(a.kode === 0 && b.kode === 0, `render still: ${a.err} ${b.err}`);
+  const h = (n) => new Bun.CryptoHasher("sha256").update(readFileSync(join(tmp, n))).digest("hex");
+  tegas(h("judul-draf.png") !== h("judul-sah.png"), "still draf sama dengan still disahkan");
+});
+
+daftar("(i5) PDF draf: teks DRAF (watermark, header, footer) di setiap halaman; PDF disahkan tanpa DRAF", async () => {
+  if (!Bun.which("pdftotext")) { console.log("       pdftotext tidak ada: pemeriksaan teks PDF dilewati (struktur PDF tetap diuji di (f))"); return; }
+  const r = await hasilkan(dasar, ["--pdf"]);
+  tegas(r.kode === 0 && !/peringatan/.test(r.err), `PDF draf: exit ${r.kode} ${r.err}`);
+  const pdf = join(r.dir, "sop.pdf");
+  for (const hal of [1, 2, 3]) {
+    const t = await pdfTeks(pdf, hal);
+    tegas(/DRAF - belum disahkan/.test(t), `halaman ${hal}: tanpa lencana header "DRAF - belum disahkan"`);
+    tegas(/DRAF \| Layanan Permohonan/.test(t), `halaman ${hal}: tanpa DRAF di footer`);
+    tegas(/D\s*R\s*A\s*F(?!\s*[-|])/.test(t.replace(/DRAF - belum disahkan|DRAF \| Layanan/g, "")), `halaman ${hal}: watermark DRAF tidak terbaca di teks`);
+  }
+  tegas((await pdfTeks(pdf, 1)).includes(KOSONG), "halaman identitas tanpa isian kosong");
+  const sh = await hasilkan(salinDisahkan(), ["--pdf"]);
+  for (const hal of [1, 2, 3]) {
+    const t = await pdfTeks(join(sh.dir, "sop.pdf"), hal);
+    tegas(!/DRAF/.test(t) && !t.includes(KOSONG), `PDF disahkan halaman ${hal} masih bertanda draf`);
   }
 });
 

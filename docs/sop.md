@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.0.1`
-- Last updated: `2026-11-07`
-- Changeset: `Koreksi: pencarian Chromium untuk --pdf kini memakai scripts/browser.js bersama render.mjs (tidak lagi salinan di sop.mjs).`
+- Version: `v1.1.0`
+- Last updated: `2026-12-06`
+- Changeset: `Status dokumen draf/disahkan (bawaan draf): tanda DRAF di dokumen dan video, nomor, tanggal, tanda tangan, dan stempel dicetak kosong selama draf, validasi disahkan wajib bernomor dan bertanggal, penanda waktuUsulan beserta legendanya; contoh templates/sop kini berstatus draf.`
 
 `scripts/sop.mjs` mengubah satu berkas data `sop.json` menjadi dokumen SOP cetak (HTML dan PDF) **dan** bahan video (props, jadwal, caption) dari sumber yang sama, sehingga dokumen dan video tidak bisa saling menyimpang. Format dokumen mengikuti Lampiran Peraturan Menteri PAN-RB Nomor 35 Tahun 2012 tentang Pedoman Penyusunan Standar Operasional Prosedur Administrasi Pemerintahan (SOP AP): identitas, matriks diagram alir bercabang dengan kolom pelaksana, mutu baku, dan lembar pengesahan.
 
@@ -57,33 +57,52 @@ Kunci yang tidak dikenal ditolak (mencegah salah ketik yang diam-diam diabaikan)
 
 | Kunci | Isi |
 | --- | --- |
-| `identitas` | `{ judul, nomor, unit, logo?, tanggalPembuatan, tanggalRevisi?, tanggalEfektif, disahkanOleh }`. `unit` = nama instansi atau unit kerja. `logo` = berkas gambar (png, jpg, svg, webp; maks 256 KB) relatif terhadap `sop.json`, disematkan ke HTML. `disahkanOleh` = `{ jabatan, nama?, nip?, fiktif? }`. Tanggal revisi kosong ditampilkan `-`. |
+| `status` | `"draf"` atau `"disahkan"`; **bawaan `"draf"` bila tidak ditulis**. Lihat [Status dokumen](#status-dokumen-draf-dan-disahkan). |
+| `identitas` | `{ judul, nomor?, unit, logo?, tanggalPembuatan, tanggalRevisi?, tanggalEfektif?, disahkanOleh }`. `nomor` dan `tanggalEfektif` wajib hanya bila `status` `"disahkan"`. `unit` = nama instansi atau unit kerja. `logo` = berkas gambar (png, jpg, svg, webp; maks 256 KB) relatif terhadap `sop.json`, disematkan ke HTML. `disahkanOleh` = `{ jabatan, nama?, nip?, fiktif? }`. Tanggal revisi kosong ditampilkan `-`. |
 | `dasarHukum`, `kualifikasiPelaksana`, `keterkaitan`, `peralatan`, `peringatan`, `pencatatan` | Larik teks, minimal satu butir (tulis "Tidak ada" bila memang tidak ada). Bersama `identitas`, ini 13 unsur identitas menurut Lampiran II.C.2.a. |
 | `pelaksana` | `[{ id, nama }]`, id unik. Hanya registrasi: **urutan kolom pelaksana dihitung otomatis** dari kemunculan pertama dalam sekuen kegiatan (Lampiran II.B.2.c), bukan dari urutan larik ini. |
 | `prosedur` | `[{ kode, judul, tujuan, langkah }]`; `kode` unik. |
-| `prosedur[].langkah` | `[{ no, aktivitas, pelaksana, jenis, kelengkapan, waktu, output, keterangan?, ya?, tidak?, narasi? }]`. `no` berurutan 1..n. `jenis`: `mulai`, `proses`, `keputusan`, `selesai`. `pelaksana` = id terdaftar. `ya`/`tidak` = nomor langkah tujuan, wajib dan hanya untuk `keputusan`. `narasi` = teks narasi video; bila kosong disusun otomatis. |
-| `pengesahan` | `{ ditetapkanDi, tanggal, penandatangan: [{ peran, jabatan, nama?, nip?, fiktif? }] }`. |
+| `prosedur[].langkah` | `[{ no, aktivitas, pelaksana, jenis, kelengkapan, waktu, waktuUsulan?, output, keterangan?, ya?, tidak?, narasi? }]`. `no` berurutan 1..n. `jenis`: `mulai`, `proses`, `keputusan`, `selesai`. `pelaksana` = id terdaftar. `ya`/`tidak` = nomor langkah tujuan, wajib dan hanya untuk `keputusan`. `narasi` = teks narasi video; bila kosong disusun otomatis. `waktuUsulan` = `true` menandai nilai `waktu` (mutu baku) sebagai usulan perancang yang belum divalidasi pemilik proses: dicetak `2 hari kerja*` dengan legenda `* Nilai usulan, menunggu validasi pemilik proses.` di halaman prosedur yang memuatnya, dan ditandai pula di video. |
+| `pengesahan` | `{ ditetapkanDi, tanggal?, penandatangan: [{ peran, jabatan, nama?, nip?, fiktif? }] }`. |
 | `fiktif` | `true` di akar atau pada objek tertentu menandai data sebagai fiktif (lihat larangan data pribadi). |
 
-Contoh lengkap: [`templates/sop/sop.json`](../templates/sop/sop.json).
+`pengesahan.tanggal` wajib hanya bila `status` `"disahkan"`.
+
+Contoh lengkap, berstatus draf dengan satu nilai waktu usulan: [`templates/sop/sop.json`](../templates/sop/sop.json).
+
+### Status dokumen: draf dan disahkan
+
+Dokumen formal yang belum disahkan harus terlihat sebagai draf, dan pejabat berwenang yang menentukan nomor, tanggal, dan tanda tangan, bukan generator. Karena itu `status` bawaannya `"draf"`: **sop.json lama tanpa `status` kini diperlakukan sebagai draf** (dokumen dan video bertanda DRAF, nomor dan tanggal dicetak kosong), sampai penulisnya menulis `"status": "disahkan"` secara sadar.
+
+| | `"draf"` (bawaan) | `"disahkan"` |
+| --- | --- | --- |
+| Tanda | Watermark diagonal "DRAF" berwarna merah transparan di setiap halaman cetak (tidak menutupi teks), lencana "DRAF" di kop, judul tiap halaman prosedur, dan lembar pengesahan, serta "DRAF - belum disahkan" di header PDF dan "DRAF" di footer | Tidak ada |
+| Nomor SOP, tanggal efektif, tanggal penetapan | Dicetak `[ ...... ]`, **apa pun nilai yang tertulis** di `sop.json` | Dicetak dari data |
+| Tanda tangan dan stempel | Kotak `[ ...... ]` | Kotak kosong bertuliskan petunjuk (diisi manual) |
+| `nomor`, `tanggalEfektif`, `pengesahan.tanggal` | Boleh tidak ditulis. Bila ditulis: **peringatan** (`peringatan: identitas.nomor: status draf; nilai diabaikan ...`), bukan galat, dan nilainya tidak pernah dicetak | **Wajib**; hilang atau kosong membuat validasi gagal (kode keluar 2, tanpa keluaran) |
+| `waktuUsulan: true` | Dicetak `*` dengan legenda | Tetap dicetak, disertai peringatan (nilai usulan seharusnya sudah divalidasi) |
+
+**Keputusan desain: nilai di draf dicetak kosong dan diperingatkan, bukan ditolak.** Menolak akan memutus alur penulis yang menyalin berkas dari dokumen yang sudah disahkan, sedangkan mencetak nilainya pada draf melanggar tujuan fitur (draf tidak boleh tampak berlaku). Mencetak kosong dengan peringatan yang jelas adalah perilaku yang aman dan tetap transparan. Generator tidak pernah mengisi nomor atau tanggal otomatis.
+
+Pada video, status draf terbawa: `video-props.json` memuat `identitas.status`, adegan judul dan penutup memuat `status`, narasi judul menjadi "<judul>. Draf dokumen, <unit>. Nomor dan tanggal berlaku belum ditetapkan.", narasi penutup menyebut dokumen masih draf (jadi caption juga), dan template [`templates/sop/index.html`](../templates/sop/index.html) menampilkan lencana "DRAF" di sudut kanan atas setiap adegan dan penanda besar di kartu judul. Nilai waktu usulan ditandai `*` dengan keterangan "usulan, menunggu validasi" di panel langkah, dan narasi penutup menjelaskan arti tanda bintang.
 
 ## Validasi
 
 Fail-closed: satu galat saja menghentikan proses (exit 2) dan semua galat dicetak dengan jalurnya, mis. `prosedur[0].langkah[2].ya: menuju langkah 99 yang tidak ada (langkah 1..7)`.
 
-- Galat: field wajib kosong atau salah tipe; kunci tidak dikenal; tanggal tidak valid; id pelaksana duplikat; kode prosedur duplikat; nomor langkah tidak unik atau tidak berurutan; pelaksana tidak terdaftar; langkah pertama bukan `mulai` dan terakhir bukan `selesai`; `mulai` selain di langkah pertama; keputusan tanpa `ya` dan `tidak`, atau menuju langkah yang tidak ada, ke dirinya sendiri, atau sama; `ya`/`tidak` pada langkah bukan keputusan; waktu kosong; karakter kontrol; langkah yang tidak terjangkau dari langkah 1.
+- Galat: `status` selain `draf` atau `disahkan`; `status` `disahkan` tanpa `identitas.nomor`, `identitas.tanggalEfektif`, atau `pengesahan.tanggal`; `waktuUsulan` bukan `true`/`false`; field wajib kosong atau salah tipe; kunci tidak dikenal; tanggal tidak valid; id pelaksana duplikat; kode prosedur duplikat; nomor langkah tidak unik atau tidak berurutan; pelaksana tidak terdaftar; langkah pertama bukan `mulai` dan terakhir bukan `selesai`; `mulai` selain di langkah pertama; keputusan tanpa `ya` dan `tidak`, atau menuju langkah yang tidak ada, ke dirinya sendiri, atau sama; `ya`/`tidak` pada langkah bukan keputusan; waktu kosong; karakter kontrol; langkah yang tidak terjangkau dari langkah 1.
 - Data pribadi: pola NIK (16 digit), NIP (18 digit, juga berspasi), nomor telepon, dan surel di seluruh berkas menggagalkan validasi, kecuali objek pemuatnya (atau induknya) bertanda `"fiktif": true`. Pemindai ini heuristik dan bisa memberi positif palsu. Contoh dan props wajib tetap data fiktif (AGENTS.md aturan 4; UU 27/2022).
-- Peringatan (tidak menghentikan): kegiatan berawalan nama pelaksana (Lampiran II.B.2.c menetapkan kegiatan ditulis kata kerja aktif tanpa subjek; pelaksana hanya di kolom pelaksana) dan pelaksana terdaftar yang tidak dipakai.
+- Peringatan (tidak menghentikan): nomor atau tanggal yang ditulis pada dokumen draf (diabaikan, dicetak kosong); `waktuUsulan` pada dokumen disahkan; kegiatan berawalan nama pelaksana (Lampiran II.B.2.c menetapkan kegiatan ditulis kata kerja aktif tanpa subjek; pelaksana hanya di kolom pelaksana) dan pelaksana terdaftar yang tidak dipakai.
 
 ## Dokumen cetak
 
 `sop.html` adalah dokumen mandiri (tanpa skrip, `lang="id"`, teks di-escape) berukuran A4 landscape lewat `@page`:
 
-1. **Halaman identitas**: kop (instansi dan logo, nomor, tanggal pembuatan, revisi, efektif, pengesahan dengan ruang tanda tangan dan stempel, nama SOP), grid 2 kolom kali 3 baris (dasar hukum, kualifikasi pelaksana, keterkaitan, peralatan, peringatan, pencatatan), dan daftar prosedur.
+1. **Halaman identitas**: kop (instansi dan logo, nomor, tanggal pembuatan, revisi, efektif, pengesahan dengan ruang tanda tangan dan stempel, nama SOP; selama draf nomor, tanggal efektif, tanda tangan, dan stempel berisi `[ ...... ]`), grid 2 kolom kali 3 baris (dasar hukum, kualifikasi pelaksana, keterkaitan, peralatan, peringatan, pencatatan), dan daftar prosedur.
 2. **Per prosedur**: matriks dengan kolom No, Kegiatan, satu kolom per pelaksana (swimlane), Mutu Baku (Kelengkapan, Waktu, Output), dan Keterangan.
 3. **Lembar penetapan dan pengesahan**.
 
-Simbol hanya lima, sesuai Lampiran II.B.2.b: kapsul (mulai dan selesai), kotak (proses), belah ketupat (keputusan), anak panah (arah, dengan cabang berlabel Ya dan Tidak), dan **segilima** (penghubung antar halaman). Tidak ada lingkaran penghubung dalam satu halaman. Simbol polos berisi nomor langkah; uraian kegiatan ada di kolom Kegiatan, dan cabang keputusan juga ditulis sebagai teks di kolom Keterangan (tidak hanya dalam gambar). Kolom pelaksana mengikuti urutan kemunculan dalam sekuen kegiatan, sehingga langkah pertama selalu di kolom paling kiri.
+Simbol hanya lima, sesuai Lampiran II.B.2.b: kapsul (mulai dan selesai), kotak (proses), belah ketupat (keputusan), anak panah (arah, dengan cabang berlabel Ya dan Tidak), dan **segilima** (penghubung antar halaman). Tidak ada lingkaran penghubung dalam satu halaman. Simbol polos berisi nomor langkah; uraian kegiatan ada di kolom Kegiatan, dan cabang keputusan juga ditulis sebagai teks di kolom Keterangan (tidak hanya dalam gambar). Kolom pelaksana mengikuti urutan kemunculan dalam sekuen kegiatan, sehingga langkah pertama selalu di kolom paling kiri. Dokumen draf menambah watermark, lencana, dan isian kosong ([Status dokumen](#status-dokumen-draf-dan-disahkan)); nilai waktu usulan bertanda `*` dengan legenda di bawah tujuan prosedur.
 
 Garis alir digambar sebagai SVG per baris tabel (tinggi baris diperkirakan dari panjang teks, lalu dicek terhadap hasil tata letak saat `--pdf`; ketidaksesuaian dilaporkan sebagai `peringatan: tata letak ...`). Perutean garis dikerjakan `scripts/sop-alir.js`, modul yang sama dipakai template video. Prosedur yang lebih panjang dari `--langkah-per-halaman` dibagi seimbang; garis yang melintasi halaman diwakili segilima bernomor huruf (A, B, ...) di baris tambahan akhir halaman ("Lanjut ke langkah n") dan awal halaman berikutnya ("Sambungan dari langkah m").
 
@@ -104,9 +123,15 @@ Garis alir digambar sebagai SVG per baris tabel (tinggi baris diperkirakan dari 
 
 Lampiran 35/2012 tidak mengatur: batas langkah per halaman (`--langkah-per-halaman`, bawaan 10), jumlah kolom pelaksana per halaman, ukuran kertas dan huruf, pelabelan penghubung antar halaman (dipakai huruf A, B, ...), kecepatan narasi, dan panjang jeda. Semua itu keputusan awvd yang dapat diubah.
 
-Uji: `bun run uji:sop` (validasi, dokumen, props, caption, PDF, perutean, render still template). Dasar format: PermenPAN-RB 35/2012 (masih berlaku; Lampiran II.B dan II.C).
+Uji: `bun run uji:sop` (validasi, dokumen, props, caption, PDF, perutean, render still template, status draf dan disahkan, `waktuUsulan`; pemeriksaan teks PDF memakai `pdftotext` bila ada). Dasar format: PermenPAN-RB 35/2012 (masih berlaku; Lampiran II.B dan II.C).
 
 ## Changelog
+
+### 2026-12-06 - v1.1.0
+
+- Status dokumen `status: "draf" | "disahkan"` (bawaan `draf`): dokumen dan video draf bertanda DRAF (watermark, lencana, header dan footer PDF, kartu judul dan lencana video); nomor, tanggal efektif, tanggal penetapan, tanda tangan, dan stempel dicetak `[ ...... ]` selama draf, nilai yang ditulis diabaikan dengan peringatan; `disahkan` wajib memuat nomor dan tanggal (kode keluar 2 bila tidak).
+- `waktuUsulan` per langkah: tanda `*` dan legenda di dokumen, tanda dan keterangan di video, penjelasan di narasi penutup.
+- **Perubahan perilaku:** `sop.json` tanpa `status` kini diperlakukan sebagai draf. Contoh `templates/sop/sop.json` berstatus draf tanpa nomor dan tanggal; `props.json` dibuat ulang. `identitas.nomor`, `identitas.tanggalEfektif`, dan `pengesahan.tanggal` tidak lagi wajib pada draf.
 
 ### 2026-11-07 - v1.0.1
 
