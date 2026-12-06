@@ -398,6 +398,135 @@ daftar("(e2) kenyaringan: narasi, klip bergantian, dan musik bebas mendekati tar
   dekat(musikL, -22, 1.0, "kenyaringan musik bebas (LUFS)");
 });
 
+// ======================================================= (f) trek efek suara (F8/05)
+const EFEK = { id: "a-efek", jenis: "audio", butir: [] };
+const butirEfek = (id, mulai, tambahan = {}) => ({ id, jenis: "audio", aset: "efek-pop", mulai, durasi: 6, ...tambahan });
+/** dasar() ditambah track efek. */
+function denganEfek(butir, { bisuSaja = false } = {}) {
+  const t = dasar();
+  if (bisuSaja) { // hanya efek: tanpa narasi, musik, dan audio klip
+    t.track = [t.track[0], t.track[1], { ...EFEK, butir }];
+    for (const b of t.track[0].butir) if (b.jenis === "video") b.audio = { mode: "bisu" };
+  } else t.track.push({ ...EFEK, butir });
+  return t;
+}
+/** WAV 16 bit stereo (keluaran sfx) -> kiri float [-1, 1). */
+function bacaWavInt16(berkas) {
+  const b = readFileSync(berkas);
+  let o = 12;
+  while (o < b.length) {
+    const id = b.toString("ascii", o, o + 4), n = b.readUInt32LE(o + 4);
+    if (id === "data") return Float32Array.from({ length: n / 4 }, (_, i) => b.readInt16LE(o + 8 + i * 4) / 32768);
+    o += 8 + n;
+  }
+  throw new Error("tidak ada chunk data");
+}
+const rakitTl = async (t, nama) => {
+  const tl = join(dir, `${nama}.json`), wav = j(`${nama}.wav`);
+  tulisJson(tl, t);
+  const c = await bun(audioMjs, "--timeline", tl, "--klip-props", klipPropsBerkas, "--out", wav, "--rencana-keluar", j("rencana", `${nama}.json`));
+  tegas(c.kode === 0, `${nama}: exit ${c.kode}\n${c.err}\n${c.out}`);
+  return wav;
+};
+
+daftar("(f) efek: turunan ke rencana.efek (id, berkas, mulai, gain track + butir); tanpa efek, rencana tidak memuat kunci efek", async () => {
+  const t = denganEfek([butirEfek("pop-1", 33, { gainDb: -2 })]);
+  t.track.at(-1).gainDb = -1;
+  const r = await turunkan(t);
+  tegas(r.rencana, ringkas(r));
+  tegas(JSON.stringify(r.rencana.efek) === JSON.stringify([{ id: "pop-1", berkas: join(dir, "aset", "efek-pop.wav"), mulai: 33, gainDb: -3 }]), `efek: ${JSON.stringify(r.rencana.efek)}`);
+  const v = await validasiRencana(r.rencana, dir, { fps: FPS });
+  tegas(v.galat.length === 0 && v.rencana.efek.length === 1 && v.rencana.efek[0].akhir === 39, `validasiRencana: ${v.galat.join("; ")}`);
+  const polos = await turunkan(dasar());
+  tegas(!("efek" in polos.rencana), "tanpa butir efek, rencana tidak memuat efek (format lama tidak berubah)");
+  // track efek aktif:false dilewati
+  const t2 = denganEfek([butirEfek("pop-1", 33)]);
+  t2.track.at(-1).aktif = false;
+  tegas(!("efek" in (await turunkan(t2)).rencana), "track efek aktif:false dilewati");
+});
+
+daftar("(f2) efek tepat di offset sampel, tanpa normalisasi, tanpa ducking oleh narasi atau musik, dan tidak mengubah sumber lain", async () => {
+  const sumber = bacaWavInt16(join(dir, "aset", "efek-pop.wav"));
+  // (1) efek sendirian pada frame 33 (sampel 52800): sama dengan berkas sumber, gain 0 dB, dan senyap di sekitarnya
+  const wSolo = bacaWav(await rakitTl(denganEfek([butirEfek("pop-1", 33)], { bisuSaja: true }), "efek-solo"));
+  const off = (33 * 48000) / FPS;
+  tegas(Number.isInteger(off), "offset sampel bulat");
+  let maks = 0, luar = 0;
+  for (let i = 0; i < wSolo.kiri.length; i++) {
+    const harap = i >= off && i < off + sumber.length ? sumber[i - off] : 0;
+    const d = Math.abs(wSolo.kiri[i] - harap);
+    if (i >= off && i < off + sumber.length) maks = Math.max(maks, d); else luar = Math.max(luar, d);
+  }
+  tegas(maks < 1e-4 && luar === 0, `efek solo: selisih maks di dalam ${maks}, di luar ${luar}`);
+  // (2) efek di tengah narasi dan musik (frame 200 = sampel 320000): B - A harus tepat sumber (tidak diredam, tidak dinormalkan)
+  const wA = bacaWav(await rakitTl(dasar(), "efek-a"));
+  const wB = bacaWav(await rakitTl(denganEfek([butirEfek("pop-1", 200)]), "efek-b"));
+  const o2 = (200 * 48000) / FPS;
+  let m2 = 0, l2 = 0;
+  for (let i = 0; i < wA.kiri.length; i++) {
+    const d = Math.abs(wB.kiri[i] - wA.kiri[i] - (i >= o2 && i < o2 + sumber.length ? sumber[i - o2] : 0));
+    if (i >= o2 && i < o2 + sumber.length) m2 = Math.max(m2, d); else l2 = Math.max(l2, d);
+  }
+  tegas(m2 < 1e-4 && l2 < 1e-6, `efek di atas narasi dan musik: selisih dalam ${m2}, luar ${l2}`);
+  // (3) gainDb bekerja sebagai pengali eksplisit (-6 dB = 0,5012)
+  const wG = bacaWav(await rakitTl(denganEfek([butirEfek("pop-1", 33, { gainDb: -6 })], { bisuSaja: true }), "efek-gain"));
+  const puncak = (x) => x.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+  dekat(20 * Math.log10(puncak(wG.kiri) / puncak(wSolo.kiri)), -6, 0.05, "gainDb efek (dB)");
+});
+
+daftar("(f3) campuran dengan efek tetap pada target kenyaringan ucapan; dua jalan identik byte demi byte", async () => {
+  const w1 = await rakitTl(denganEfek([butirEfek("pop-1", 200), butirEfek("pop-2", 100, { gainDb: -3 })]), "efek-l1");
+  const w2 = await rakitTl(denganEfek([butirEfek("pop-1", 200), butirEfek("pop-2", 100, { gainDb: -3 })]), "efek-l2");
+  tegas(Buffer.compare(readFileSync(w1), readFileSync(w2)) === 0, "dua rakitan dengan efek identik byte demi byte");
+  const A = await lufs(j("efek-a.wav"), 6.4, 7.9), B = await lufs(w1, 6.4, 7.9);
+  dekat(B, -16, 1.5, "kenyaringan narasi + musik + efek (LUFS)");
+  dekat(B, A, 1.0, "efek pendek tidak menggeser kenyaringan narasi (LU)");
+  console.log(`  ukur: tanpa efek ${A.toFixed(2)} LUFS, dengan efek ${B.toFixed(2)} LUFS`);
+});
+
+daftar("(f4) fail-closed: efek terpotong (dari, durasi), ducking pada efek, peran tak dikenal, dan galat validasiRencana", async () => {
+  let r = await turunkan(denganEfek([butirEfek("pop-1", 33, { dari: 2 })]));
+  tegas(!r.rencana && kodeAda(r, "R10") && /efek tidak dapat dipotong/.test(ringkas(r)), `dari:\n${ringkas(r)}`);
+  r = await turunkan(denganEfek([butirEfek("pop-1", 33, { durasi: 3 })]));
+  tegas(!r.rencana && kodeAda(r, "R10"), `durasi pendek:\n${ringkas(r)}`);
+  r = await turunkan(denganEfek([butirEfek("pop-1", 33, { ducking: { levelDb: -12, bebasDb: -6 } })]));
+  tegas(!r.rencana && kodeAda(r, "R10") && /ducking hanya untuk butir musik/.test(ringkas(r)), `ducking:\n${ringkas(r)}`);
+  // peran di luar musik, narasi, efek ditolak (fail-closed seperti sebelumnya)
+  const dir2 = j("proyek-peran");
+  cpSync(dir, dir2, { recursive: true });
+  const am = bacaJson(join(dir2, "aset.json"));
+  am.aset.find((x) => x.id === "efek-pop").audio.peran = "bising";
+  tulisJson(join(dir2, "aset.json"), am);
+  r = await rencanaDariTimeline(denganEfek([butirEfek("pop-1", 33)]), dir2, { klipProps });
+  tegas(!r.rencana && r.galat.length > 0, `peran tak dikenal harus ditolak:\n${ringkas(r)}`);
+  // validasiRencana (lapis kedua)
+  const v = await validasiRencana({ durasiFrame: 300, efek: [
+    { id: "a", berkas: "aset/efek-pop.wav", mulai: 10 }, { id: "a", berkas: "aset/efek-pop.wav", mulai: 20 },
+    { id: "b", berkas: "aset/efek-pop.wav", mulai: 300 }, { id: "c", berkas: "aset/efek-pop.wav", mulai: 5, gainDb: 40 },
+    { id: "d", berkas: "aset/hantu.wav", mulai: 5 }, { id: "e", mulai: 5 }, "bukan-objek",
+  ] }, dir, { fps: FPS });
+  for (const p of [/efek "a": id ganda/, /efek "b": mulai harus bilangan bulat 0\.\.299/, /efek "c": gainDb harus angka -60\.\.12/, /efek "d": berkas tidak ditemukan/, /efek "e": berkas wajib/, /efek\[6\] harus objek/]) {
+    tegas(v.galat.some((x) => p.test(x)), `galat ${p} tidak ada: ${v.galat.join("; ")}`);
+  }
+  const v2 = await validasiRencana({ durasiFrame: 300, efek: "x" }, dir, { fps: FPS });
+  tegas(v2.galat.includes("efek harus array"), `efek bukan array: ${v2.galat.join("; ")}`);
+  // efek melewati akhir video: dipotong dengan peringatan
+  const v3 = await validasiRencana({ durasiFrame: 300, efek: [{ id: "a", berkas: "aset/efek-pop.wav", mulai: 297 }] }, dir, { fps: FPS });
+  tegas(v3.galat.length === 0 && v3.peringatan.some((x) => /melewati durasiFrame/.test(x)) && v3.rencana.efek[0].akhir === 300, `efek melewati akhir: ${v3.galat.join("; ")} ${v3.peringatan.join("; ")}`);
+});
+
+daftar("(f5) templat timeline-contoh/timeline-efek.json (efek prosedural dari bun run sfx) lolos --ketat, menurunkan rencana.efek, dan dirakit tanpa klip-props", async () => {
+  const c = await bun(join(akar, "scripts", "timeline.mjs"), "periksa", join(templat, "timeline-efek.json"), "--ketat");
+  tegas(c.kode === 0 && /LOLOS/.test(c.out), `periksa --ketat: exit ${c.kode}\n${c.out}${c.err}`);
+  const r = await rencanaDariTimeline(bacaJson(join(templat, "timeline-efek.json")), dir, {});
+  tegas(r.rencana && r.rencana.efek?.length === 1 && r.rencana.efek[0].id === "efek-pop-1" && r.rencana.efek[0].mulai === 12, `rencana templat:\n${ringkas(r)}`);
+  const wav = j("templat-efek.wav");
+  const m = await bun(audioMjs, "--timeline", join(dir, "timeline-efek.json"), "--out", wav);
+  tegas(m.kode === 0, `rakit templat: exit ${m.kode}\n${m.err}`);
+  const w = bacaWav(wav), sumber = bacaWavInt16(join(dir, "aset", "efek-pop.wav")), off = (12 * 48000) / FPS;
+  tegas(Math.abs(w.kiri[off + 200] - sumber[200]) < 1e-4 && w.kiri[off - 1] === 0, "efek templat tepat di sampel 12 x 1600");
+});
+
 // ----------------------------------------------------------------- jalankan
 let gagal = 0;
 for (const { nama, fn } of hasil) {

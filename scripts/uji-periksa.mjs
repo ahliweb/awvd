@@ -269,6 +269,108 @@ daftar("(g5) senyap 4 s di tengah -> PERINGATAN; tanpa audio -> LEWATI", async (
   tegas(status(tanpa, "senyap") === "LEWATI", `tanpa audio ${status(tanpa, "senyap")}`);
 });
 
+// Fixture potongan: 160x90, 10 fps, tanpa audio. Tiap shot = sumber lavfi berbeda (warna datar
+// atau pola) sepanjang `n` frame; shot digabung dengan concat (potongan keras) atau xfade.
+const WARNA = ["0x2060c0", "0xd0a020", "0x30b060", "0xc03080", "0x80e0e0", "0xe08030"];
+function sumberShot(i, n) {
+  if (i % 3 === 1) return `testsrc2=s=160x90:r=10:d=${n / 10}`;
+  return `color=c=${WARNA[i % WARNA.length]}:s=160x90:r=10:d=${n / 10}`;
+}
+async function buatShot(nama, panjang) {
+  const f = join(tmp, nama);
+  const masuk = panjang.flatMap((n, i) => ["-f", "lavfi", "-i", sumberShot(i, n)]);
+  const gabung = panjang.map((_, i) => `[${i}:v]format=yuv420p,setsar=1`).map((x, i) => `${x}[v${i}]`).join(";")
+    + `;${panjang.map((_, i) => `[v${i}]`).join("")}concat=n=${panjang.length}:v=1:a=0[o]`;
+  await ffmpeg(...masuk, "-filter_complex", gabung, "-map", "[o]", "-c:v", "libx264", "-pix_fmt", "yuv420p", f);
+  return f;
+}
+const tulisTimeline = (nama, durasi, butir) => {
+  const f = join(tmp, nama);
+  writeFileSync(f, JSON.stringify({
+    skema: 1, proyek: { lebar: 160, tinggi: 90, fps: 10, durasi },
+    track: [{ id: "latar", jenis: "video", butir }],
+  }));
+  return f;
+};
+const butirWarna = (id, mulai, durasi, transisi) => ({ id, jenis: "warna", warna: "#2060c0", mulai, durasi, ...(transisi ? { transisi } : {}) });
+
+daftar("(h) potongan keras di frame 30 terdeteksi (toleransi 1 frame); satu shot -> tidak ada potongan", async () => {
+  const f = await buatShot("potong2.mp4", [30, 30]);
+  const r = await periksaJson(f);
+  const p = r.cari("potongan");
+  tegas(p.status === "INFO", `potongan ${p.status}: ${p.ringkas}`);
+  tegas(p.data.potongan.length === 1 && Math.abs(p.data.potongan[0].frame - 30) <= 1, `potongan ${JSON.stringify(p.data.potongan)}`);
+  tegas(p.rincian.some((t) => /frame 30 /.test(t) || /frame 3[01] /.test(t)), `rincian ${p.rincian}`);
+  tegas(status(r, "kadens") === "LEWATI", `kadens ${status(r, "kadens")}`);
+  const satu = await buatShot("satu.mp4", [40]);
+  const s = (await periksaJson(satu)).cari("potongan");
+  tegas(s.status === "INFO" && s.data.potongan.length === 0, `satu shot: ${s.status} ${JSON.stringify(s.data.potongan)}`);
+});
+
+daftar("(h2) xfade 15 frame tidak terdeteksi sebagai potongan", async () => {
+  const f = join(tmp, "xfade.mp4");
+  await ffmpeg("-f", "lavfi", "-i", "testsrc2=s=160x90:r=10:d=3", "-f", "lavfi", "-i", "color=c=0xd0a020:s=160x90:r=10:d=3",
+    "-filter_complex", "[0:v][1:v]xfade=transition=fade:duration=1.5:offset=1.5,format=yuv420p[o]",
+    "-map", "[o]", "-c:v", "libx264", "-pix_fmt", "yuv420p", f);
+  const p = (await periksaJson(f)).cari("potongan");
+  tegas(p.data.potongan.length === 0, `xfade terdeteksi sebagai potongan: ${JSON.stringify(p.data.potongan)}`);
+  // pembanding: tanpa xfade, dua sumber yang sama terdeteksi satu potongan
+  const keras = (await periksaJson(await buatShot("keras-pembanding.mp4", [30, 30]))).cari("potongan");
+  tegas(keras.data.potongan.length === 1, "pembanding potongan keras harus satu");
+});
+
+daftar("(h3) kadens: lima shot sama panjang -> PERINGATAN; panjang bervariasi -> tidak", async () => {
+  const sama = await periksaJson(await buatShot("lima-sama.mp4", [20, 20, 20, 20, 20]));
+  tegas(sama.cari("potongan").data.potongan.length === 4, `potongan ${JSON.stringify(sama.cari("potongan").data.potongan)}`);
+  const k = sama.cari("kadens");
+  tegas(k.status === "PERINGATAN" && k.wajib === false, `kadens ${k.status}: ${k.ringkas}`);
+  tegas(sama.hasil.lolos === (sama.hasil.pemeriksaan.filter((p) => p.wajib && p.status === "GAGAL").length === 0), "kadens tidak boleh memengaruhi lolos");
+  tegas(k.data.shot === 5 && k.data.cv < 0.15, `data ${JSON.stringify(k.data)}`);
+  const beda = await periksaJson(await buatShot("lima-beda.mp4", [10, 30, 15, 45, 20]));
+  const kb = beda.cari("kadens");
+  tegas(kb.status === "LOLOS" && kb.data.cv >= 0.15, `variasi: ${kb.status} ${JSON.stringify(kb.data)}`);
+});
+
+daftar("(h4) --timeline: potongan yang dideklarasikan tidak diperingatkan, yang tak dideklarasikan ya; transisi diterima", async () => {
+  const f = await buatShot("tl.mp4", [30, 30]);
+  const cocok = tulisTimeline("tl-cocok.json", 60, [butirWarna("a", 0, 30), butirWarna("b", 30, 30)]);
+  const ok = await periksaJson(f, "--timeline", cocok);
+  const pk = ok.cari("potongan");
+  tegas(pk.status === "INFO" && pk.data.potongan.length === 1 && pk.data.timeline.takTerduga.length === 0, `cocok: ${pk.status} ${pk.ringkas}`);
+  const geser = tulisTimeline("tl-geser.json", 60, [butirWarna("a", 0, 28), butirWarna("b", 28, 32)]);
+  const g = (await periksaJson(f, "--timeline", geser)).cari("potongan");
+  tegas(g.status === "PERINGATAN" && g.data.timeline.takTerduga.length === 1, `tak terduga: ${g.status} ${g.ringkas}`);
+  tegas(g.rincian.length === 1 && g.wajib === false, `rincian ${g.rincian}`);
+  const satuFrame = tulisTimeline("tl-1.json", 60, [butirWarna("a", 0, 29), butirWarna("b", 29, 31)]);
+  tegas((await periksaJson(f, "--timeline", satuFrame)).cari("potongan").status === "INFO", "selisih 1 frame harus diterima");
+  // transisi dideklarasikan yang mencakup potongan: diterima
+  const trans = tulisTimeline("tl-trans.json", 75, [butirWarna("a", 0, 40), butirWarna("b", 25, 50, { jenis: "sapu", durasi: 15 })]);
+  const t = (await periksaJson(f, "--timeline", trans)).cari("potongan");
+  tegas(t.status === "INFO", `transisi: ${t.status} ${t.ringkas}`);
+  // --timeline bersama --subtitle (runtime.js dimuat dua jalur) tetap menilai subtitle
+  const baikVtt2 = join(tmp, "baik2.vtt");
+  writeFileSync(baikVtt2, "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHalo awvd\n");
+  const gabung = await periksaJson(f, "--timeline", cocok, "--subtitle", baikVtt2);
+  tegas(gabung.cari("subtitle")?.status === "LOLOS", `subtitle + timeline: ${JSON.stringify(gabung.cari("subtitle"))}`);
+  // tanpa --timeline hanya INFO (sudah diuji di atas); timeline tak valid -> exit 2
+  const buruk = join(tmp, "tl-buruk.json");
+  writeFileSync(buruk, JSON.stringify({ skema: 1, proyek: { lebar: 160 }, track: [] }));
+  const e = await jalankan(["bun", periksa, f, "--timeline", buruk]);
+  tegas(e.kode === 2, `timeline tak valid: exit ${e.kode}`);
+  const e2 = await jalankan(["bun", periksa, f, "--timeline", join(tmp, "tidak-ada.json")]);
+  tegas(e2.kode === 2, `timeline hilang: exit ${e2.kode}`);
+});
+
+daftar("(h5) keluaran --json potongan dan kadens stabil dua kali jalan", async () => {
+  const f = await buatShot("stabil.mp4", [20, 20, 20, 20, 20]);
+  const ambil = async () => {
+    const r = await periksaJson(f);
+    return JSON.stringify([r.cari("potongan"), r.cari("kadens")]);
+  };
+  const a = await ambil();
+  tegas(a === await ambil(), "keluaran --json potongan/kadens berbeda antar-jalan");
+});
+
 const t0 = Date.now();
 let gagal = 0;
 try {

@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.4.0`
+- Version: `v1.5.0`
 - Last updated: `2026-12-06`
-- Changeset: `Protokol window.video dan renderFrame: window.videoProps adalah props setelah validasi skema props dan penerapan nilai bawaan (F8/08, #127, KP-124). Sebelumnya: Alur render: Chromium diluncurkan dengan raster penuh (--disable-partial-raster); pemanasan 2 frame tetap (#119, KP-116).`
+- Changeset: `Protokol window.video dan renderFrame: window.videoProps adalah props setelah validasi skema props dan penerapan nilai bawaan (F8/08, #127, KP-124). Sebelumnya: Aturan determinisme merujuk ke lint statis bun run lint-komposisi (#113), yang menangkap pelanggaran sebelum Chromium berjalan.`
 
 Dokumen ini menjelaskan cara awvd bekerja: dari komposisi web sampai MP4, kontrak antara komposisi dan renderer, aturan yang menjaga hasil tetap deterministik, serta peran awvd sebagai upstream bagi repo proyek video. Referensi rinci ada di [api-runtime.md](api-runtime.md) dan [cli.md](cli.md).
 
@@ -88,7 +88,7 @@ Mode URL untuk pratinjau dan debug (tanpa query, halaman diam menunggu renderer)
 
 ## Aturan determinisme
 
-Dua render dari komposisi dan props yang sama harus menghasilkan frame identik (diverifikasi oleh `bun run uji` lewat `framemd5`), untuk jumlah pekerja `--paralel` berapa pun: MP4 byte-identik dan tangkapan PNG per frame sama dengan tangkapan berurutan satu proses (diverifikasi oleh `scripts/uji-render-paralel.mjs`). Syaratnya ada di renderer: segmen berukuran tetap, `-threads` x264 dipatok, raster penuh, dan pemanasan 2 frame ([cli.md](cli.md#render-paralel-dan-segmen)); `scripts/uji-independensi-frame.mjs` menguji bahwa tangkapan sebuah frame sama untuk urutan tangkapan apa pun; komposisi hanya perlu mematuhi aturan di bawah.
+Dua render dari komposisi dan props yang sama harus menghasilkan frame identik (diverifikasi oleh `bun run uji` lewat `framemd5`), untuk jumlah pekerja `--paralel` berapa pun: MP4 byte-identik dan tangkapan PNG per frame sama dengan tangkapan berurutan satu proses (diverifikasi oleh `scripts/uji-render-paralel.mjs`). Syaratnya ada di renderer: segmen berukuran tetap, `-threads` x264 dipatok, raster penuh, dan pemanasan 2 frame ([cli.md](cli.md#render-paralel-dan-segmen)); `scripts/uji-independensi-frame.mjs` menguji bahwa tangkapan sebuah frame sama untuk urutan tangkapan apa pun; komposisi hanya perlu mematuhi aturan di bawah. Pelanggaran yang jelas (waktu nyata, acak tak ber-seed, timer, CSS animation atau transition, URL non-lokal, komposisi tanpa `defineVideo`) dapat ditangkap lebih awal, tanpa browser, oleh `bun run lint-komposisi` ([lint-komposisi.md](lint-komposisi.md)); lint heuristik dan tidak menggantikan uji determinisme.
 
 - Seluruh gerak hanya berasal dari `frame` atau `ctx.detik`.
 - Jangan pakai `Date.now()`, `performance.now()`, `setTimeout`/`setInterval`, atau `requestAnimationFrame` untuk menggerakkan animasi.
@@ -165,9 +165,13 @@ Prasyarat (Bun, `ffmpeg`, Chromium untuk Playwright) sama dengan [Mulai cepat di
 
 ## Changelog
 
-### 2026-12-06 - v1.4.0
+### 2026-12-06 - v1.5.0
 
 - Protokol window.video dan renderFrame: `window.videoProps` adalah props setelah validasi skema props dan nilai bawaan diterapkan, dan validasi mendahului sesi browser mana pun (F8/08, #127, KP-124). Tanpa skema tidak ada perubahan.
+
+### 2026-12-06 - v1.4.0
+
+- Aturan determinisme merujuk ke lint statis `bun run lint-komposisi` ([lint-komposisi.md](lint-komposisi.md), #113).
 
 ### 2026-12-06 - v1.3.1
 

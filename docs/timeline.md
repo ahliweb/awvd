@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.4.0`
-- Last updated: `2026-11-08`
-- Changeset: `Menambahkan bagian Menyunting secara visual (alur penyunting pratinjau: pindah, potong, ubah durasi, ekspor yang hanya bila validator lolos, apa yang dijamin dan tidak oleh ekspor; issue #55). Sebelumnya: Aturan R09 kini juga menolak butir bersuara yang kecepatannya di luar jangkauan audio 0,5..4x (konstan maupun ramp) lewat rencanaWaktuAudio, satu sumber dengan rakit audio (issue #84).`
+- Version: `v1.5.0`
+- Last updated: `2026-12-06`
+- Changeset: `Peran audio efek didukung (F8/05, #124, KP-121): R10 menerimanya (tidak dipotong, tanpa ducking), rencana audio turunan memuat efek[], contoh timeline-efek.json. Sebelumnya: Menambahkan bagian Menyunting secara visual (#55).`
 
 `timeline.json` adalah rencana video yang bisa ditinjau sebagai data: daftar track berisi butir (klip video, gambar, warna, teks, kredit, audio) dengan posisi absolut dalam frame. Dokumen ini menjelaskan format dan validatornya, `bun run timeline periksa`, yang menolak timeline yang salah **sebelum Chromium diluncurkan**, dengan pola yang sama seperti `aset.json` dan `sumber.json`.
 
@@ -66,7 +66,7 @@ Butir (`jenis`) dan track yang menerimanya:
 | `warna` | `video`, `overlay` | `warna`, `transisi` (hanya track `video`) |
 | `teks` | `teks` | `isi`, `peran` (`judul`, `subjudul`, `isi`, `caption`, `keterangan`, `anotasi`, `kredit`), `gaya` |
 | `kredit` | `teks` | `gaya`; teks atribusi diturunkan dari manifest (dirender templat) |
-| `audio` | `audio` | `aset` (peran `musik` atau `narasi` diambil dari `aset.json`), `dari`, `gainDb`, `ducking` |
+| `audio` | `audio` | `aset` (peran `musik`, `narasi`, atau `efek` diambil dari `aset.json`; peran lain ditolak), `dari`, `gainDb`, `ducking` |
 
 Bidang visual bersama: `tata` (`x`, `y`, `lebar`, `tinggi`, `fit` dalam piksel komposisi), `properti` (keyframe `x`, `y`, `skala`, `rotasi`, `opasitas`; angka tetap atau array `{ pada, nilai, easing? }` minimal dua titik), dan `animasi` (`masuk`, `keluar`, `penekanan`). Bidang apa pun di luar daftar ditolak.
 
@@ -119,7 +119,7 @@ Galat (kode keluar 2):
 | R07 | keyframe: `pada` naik tegas dan kurang dari `durasi`; `easing` dilarang di titik terakhir |
 | R08 | `waktu`: kecepatan maksimal 3 desimal; `bekukan` dan `balik` tidak digabung; frame klip yang dibaca (`dari` + offset terbesar) kurang dari jumlah frame klip kecuali `habis` bukan `tolak` |
 | R09 | audio klip: bukan `bisu` hanya bila waktu tanpa reverse dan freeze (speed konstan dan ramp boleh; audio diregangkan `atempo`) dan kecepatan dalam jangkauan audio 0,5..4x (konstan maupun tiap potongan ramp; diperiksa `rencanaWaktuAudio` dari `audio.mjs`, pemeriksa yang sama dengan rakit audio) dan klip beraudio; musik sumber kutipan wajib `bisu` (kecuali `musikDibahas`) |
-| R10 | audio: narasi tidak dipotong (`dari` 0, `durasi` = `ceil(durasi berkas x fps)`); satu butir musik, mulai di frame 0, tidak membaca melebihi berkas; `ducking` hanya musik; peran `efek` belum didukung |
+| R10 | audio: narasi tidak dipotong (`dari` 0, `durasi` = `ceil(durasi berkas x fps)`); satu butir musik, mulai di frame 0, tidak membaca melebihi berkas; `ducking` hanya musik; peran `efek` (efek suara, mis. dari `bun run sfx`): tidak dipotong (`dari` 0, `durasi` = `ceil(durasi berkas x fps)`), tanpa `ducking`, boleh bertumpuk dengan apa pun |
 | R11 | pemegang suara: dua narasi, narasi dan klip `bergantian`, dan dua klip bersuara tidak boleh tumpang tindih (audio butir keluar berakhir di awal transisi); narasi dan klip `campur` = peringatan W05, galat bila `audio.ketatCampur` |
 | R12 | atribusi: sumber CC BY atau aset dengan `atribusiTampil` `akhir` mewajibkan butir `kredit`; `atribusiTampil` `layar` mewajibkan `kreditLayar: true` |
 | R13 | logo: lebar tampil efektif (kotak, `fit`, `properti.skala`) tidak di bawah `ukuranMinPx`; `rotasi` dan distorsi dilarang bila `larangan` pedoman merek memuatnya |
@@ -215,7 +215,7 @@ Rencana audio diturunkan dari timeline oleh `audio.mjs`, bukan oleh subcommand `
 bun run audio -- --timeline timeline.json --klip-props klip-props.json --out campuran.wav [--rencana-keluar rencana-audio.json]
 ```
 
-Track audio (peran `narasi` dan `musik`, `gainDb` track dan butir, `ducking`) dan `audio.mode` butir video dipetakan ke rencana. Timeline diperiksa penuh lebih dulu seperti `timeline periksa`; satu galat saja berarti tidak ada audio yang dirakit (exit 2). Butir video bersuara dengan speed konstan atau ramp diteruskan ke rencana dan diregangkan dengan `atempo` sinkron dengan `petaWaktuKlip` ([Audio klip ber-speed](video-tertanam-audio.md#audio-klip-ber-speed-atempo)); reverse dan freeze ditolak (R09), dan kecepatan di luar 0,5..4x atau ramp yang tak dapat disinkronkan sudah ditolak R09 sejak `timeline periksa` (A04 tinggal lapis kedua saat rakit). Rincian pemetaan, aturan transisi, kode galat A01-A04, dan batas (musik sepanjang video, tanpa olah suara) ada di [video-tertanam-audio.md](video-tertanam-audio.md#rencana-dari-timelinejson).
+Track audio (peran `narasi`, `musik`, dan `efek`, `gainDb` track dan butir, `ducking`) dan `audio.mode` butir video dipetakan ke rencana. Timeline diperiksa penuh lebih dulu seperti `timeline periksa`; satu galat saja berarti tidak ada audio yang dirakit (exit 2). Butir video bersuara dengan speed konstan atau ramp diteruskan ke rencana dan diregangkan dengan `atempo` sinkron dengan `petaWaktuKlip` ([Audio klip ber-speed](video-tertanam-audio.md#audio-klip-ber-speed-atempo)); reverse dan freeze ditolak (R09), dan kecepatan di luar 0,5..4x atau ramp yang tak dapat disinkronkan sudah ditolak R09 sejak `timeline periksa` (A04 tinggal lapis kedua saat rakit). Rincian pemetaan, aturan transisi, kode galat A01-A04, efek suara (offset sampel tepat, tanpa penyamaan ke kenyaringan ucapan, di luar ducking), dan batas (musik sepanjang video, tanpa olah suara) ada di [video-tertanam-audio.md](video-tertanam-audio.md#rencana-dari-timelinejson).
 
 ## Alur ujung ke ujung
 
@@ -288,11 +288,13 @@ flowchart TD
 
 ## Contoh
 
-[`templates/timeline-contoh/`](../templates/timeline-contoh/), contoh yang juga dirender templat di atas, berisi `timeline.json` (multitrack), `timeline-sederhana.json` (warna, logo, dua teks), `aset.json`, `sumber.json`, dan media kecil buatan sendiri (catatan di [ASET.md](../templates/timeline-contoh/ASET.md)). Semua contoh lolos tanpa peringatan:
+[`templates/timeline-contoh/`](../templates/timeline-contoh/), contoh yang juga dirender templat di atas, berisi `timeline.json` (multitrack), `timeline-sederhana.json` (warna, logo, dua teks), `timeline-efek.json` (timeline sederhana ditambah satu efek suara prosedural dari `bun run sfx`), `aset.json`, `sumber.json`, dan media kecil buatan sendiri (catatan di [ASET.md](../templates/timeline-contoh/ASET.md)). Semua contoh lolos tanpa peringatan:
 
 ```bash
 bun run timeline periksa templates/timeline-contoh/timeline.json
 bun run timeline periksa templates/timeline-contoh/timeline-sederhana.json
+bun run timeline periksa templates/timeline-contoh/timeline-efek.json --ketat
+bun run audio -- --timeline templates/timeline-contoh/timeline-efek.json --out .cache/awvd/timeline-contoh/efek.wav
 # jumlah frame klip yang pasti (ekstraksi dengan ffmpeg, tanpa Chromium):
 bun run klip templates/timeline-contoh/sumber.json --fps 30 --out .cache/awvd/timeline-contoh
 bun run timeline periksa templates/timeline-contoh/timeline.json --klip-props .cache/awvd/timeline-contoh/klip-props.json
@@ -321,15 +323,19 @@ Dua pilihan implementasi yang menyertainya: validator ditulis tangan tanpa depen
 
 - Templat tidak merender audio (rencana dan campuran audio ada di `audio.mjs`, bagian Rencana audio). Helper waktu klip (#33) dipakai validator dan templat; keyframe properti (#35, `keyframe` di `runtime.js`) dipakai templat.
 - Templat: hanya `video`, `overlay`, `teks`; satu transisi aktif per frame; `wadah.background` solid dari beberapa transisi menutup track di bawahnya; tanpa pembungkus per track untuk efek antar-track; kecepatan render belum diukur (contoh 450 frame sekitar 18 detik pada mesin pengembangan, bukan patokan).
-- fps pecahan, `efek` tingkat butir, rantai transisi, komposisi bersarang, audio `efek`, ducking dan fade per butir, serta transisi bersamaan adalah kandidat skema 2.
+- fps pecahan, `efek` tingkat butir (efek visual; efek suara sudah ada sebagai peran audio `efek`), rantai transisi, komposisi bersarang, ducking dan fade per butir, pan per efek, serta transisi bersamaan adalah kandidat skema 2.
 - `profil` `lansia` dan `anak` ditolak karena menskalakan durasi transisi.
-- Musik: satu butir, mulai di frame 0 (`audio.mjs` belum mendukung offset musik).
+- Musik: satu butir, mulai di frame 0 (`audio.mjs` belum mendukung offset musik). Efek suara: tidak dapat dipotong, dan efek buatan otomatis dari transisi belum ada.
 - Angka batas (64 track, 2000 butir per track, 256 keyframe, 500 penanda, 1.000.000 frame, berkas 5 MB, ambang W03) adalah keputusan desain, belum diukur.
 - Jumlah frame klip tanpa `--klip-props` adalah perkiraan; ffprobe dibutuhkan untuk manifest berisi video, audio, atau gambar raster.
 - Validator memeriksa kelengkapan catatan dan kepatuhan aturan teknis; ia tidak menjamin pemakaian yang sah secara hukum, dan kebijakan kutipan bukan nasihat hukum.
 - Penyunting pratinjau ([penyunting.md](penyunting.md)) hanya mengubah posisi dan durasi butir (pindah, ubah durasi, potong); riwayat urungkan tidak bertahan lintas muat ulang halaman dan perubahan yang belum diekspor hilang saat server dihentikan.
 
 ## Changelog
+
+### 2026-12-06 - v1.5.0
+
+- Peran audio `efek` didukung (#124): R10 tidak lagi menolaknya (hanya wajib tidak dipotong dan tanpa `ducking`), rencana audio turunan memuat `efek[]`, dan contoh `templates/timeline-contoh/timeline-efek.json` memakai efek prosedural dari `bun run sfx`.
 
 ### 2026-11-08 - v1.4.0
 
