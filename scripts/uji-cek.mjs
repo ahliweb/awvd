@@ -7,14 +7,16 @@
  *
  *   bun scripts/uji-cek.mjs
  */
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
+import { cariBrowser } from "./browser.js";
+import { bukaSesi, buatJaring } from "./render-sesi.mjs";
 import {
-  analisisSapuan, aturanDariAudiens, bedaGrid, dekodePng, evaluasiFrame, gridPng, rapikanTemuan, tandaiStabil, teksBesar, ukurKontras, uraiIzin,
+  analisisSapuan, aturanDariAudiens, bedaGrid, dekodePng, evaluasiFrame, gridPng, kumpulkanKotakTeks, rapikanTemuan, tandaiStabil, teksBesar, ukurKontras, uraiIzin,
 } from "./cek-lib.js";
 
 const akar = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -406,6 +408,74 @@ daftar("CLI: galat pemakaian memberi kode keluar 1", async () => {
     const r = await jalankan(cmd);
     tegas(r.kode === 1, `${nama}: kode ${r.kode}`);
     tegas(/^cek\.mjs: /m.test(r.err), `${nama}: pesan galat tidak berawalan cek.mjs: "${r.err.trim().slice(0, 80)}"`);
+  }
+});
+
+// ---------------------------------------------------- komposisi asli dan hook sesi (KP-125)
+// Komposisi dengan <base href> sendiri (skrip relatif dimuat lewat base) dan ukuran teks dari query
+// (location.search): keduanya dinilai apa adanya karena komposisi dimuat dari URL aslinya.
+const dirBase = join(tmp, "komposisi-base");
+mkdirSync(join(dirBase, "isi"), { recursive: true });
+writeFileSync(join(dirBase, "isi", "teks.js"), 'window.TEKS_FIXTURE = "Judul dari berkas relatif";');
+writeFileSync(join(dirBase, "index.html"), `<!doctype html><html><head><meta charset="utf-8"><base href="isi/"><title>fixture base</title><style>
+html, body { margin: 0; background: #fff; }
+#k { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #fff; font-family: "DejaVu Sans", "Liberation Sans", sans-serif; }
+#judul { position: absolute; left: 300px; top: 300px; margin: 0; white-space: nowrap; color: #111; }
+</style></head><body><div id="k"><div id="judul"></div></div>
+<script src="${runtimeUrl}"></script>
+<script src="teks.js"></script>
+<script>
+defineVideo({ width: 1920, height: 1080, fps: 30, durationInFrames: 4, render: function () {
+  if (typeof window.TEKS_FIXTURE !== "string") throw new Error("teks.js tidak termuat lewat <base> komposisi");
+  var el = document.getElementById("judul");
+  el.textContent = window.TEKS_FIXTURE;
+  el.style.fontSize = (new URLSearchParams(location.search).get("ukuran") || "72") + "px";
+} });
+</script></body></html>`);
+const urlBase = pathToFileURL(join(dirBase, "index.html")).href;
+const isiFolder = (d) => readdirSync(d, { recursive: true }).sort().join("|");
+
+daftar("CLI: komposisi ber-<base> sendiri dan dengan query dinilai apa adanya (tanpa salinan sementara)", async () => {
+  const sebelum = isiFolder(dirBase);
+  const r = await cekJson(join(dirBase, "index.html"), "--sampel", "3");
+  tegas(r.json, `JSON: ${r.err}`);
+  tegas(r.kode === 0 && r.json.temuan.length === 0, `base: kode ${r.kode} ${JSON.stringify(r.json.temuan)}`);
+  const kecil = await cekJson(`${urlBase}?ukuran=12`, "--sampel", "3");
+  tegas(kecil.json, `JSON query: ${kecil.err}`);
+  tegas(kecil.kode === 0 && kodeSet(kecil).has("teks-kecil"), `query ukuran=12: kode ${kecil.kode} ${[...kodeSet(kecil)]}`);
+  const besar = await cekJson(`${urlBase}?ukuran=80`, "--sampel", "3");
+  tegas(besar.json && besar.kode === 0 && besar.json.temuan.length === 0, `query ukuran=80: kode ${besar.kode} ${besar.mentah.slice(0, 200)}`);
+  tegas(isiFolder(dirBase) === sebelum, `folder komposisi berubah: ${sebelum} -> ${isiFolder(dirBase)}`);
+  const tidakAda = await jalankan(["bun", cek, `${pathToFileURL(join(dirBase, "tidak-ada.html")).href}?x=1`]);
+  tegas(tidakAda.kode === 1 && /^cek\.mjs: komposisi tidak ditemukan/m.test(tidakAda.err), `file:// tidak ada: kode ${tidakAda.kode} ${tidakAda.err.trim().slice(0, 80)}`);
+});
+
+daftar("bukaSesi: evaluasi(fn, arg) baca-saja, menolak string, dan tidak mengubah byte tangkapan", async () => {
+  const exe = cariBrowser();
+  const buka = () => bukaSesi({ url: pathToFileURL(berkas.bersih).href, props: {}, exe, jaring: buatJaring(), skalaRaster: 1, log: () => {} });
+  const a = await buka();
+  const b = await buka();
+  try {
+    tegas(await a.evaluasi((x) => x.m + document.title.length, { m: 1 }) === 1 + "fixture cek".length, "hasil evaluasi");
+    let ditolak = null;
+    try { a.evaluasi("1+1"); } catch (e) { ditolak = e; }
+    tegas(ditolak instanceof TypeError, `string harus ditolak dengan TypeError: ${ditolak}`);
+    const urutan = async (sesi, dengan) => {
+      await sesi.hangatkan(1);
+      const hasil = [];
+      for (const f of [1, 2, 3, 2]) {
+        hasil.push(await sesi.ambil(f));
+        if (dengan) await sesi.evaluasi(kumpulkanKotakTeks, { lebar: sesi.cfg.width, tinggi: sesi.cfg.height });
+      }
+      return hasil;
+    };
+    const polos = await urutan(a, false);
+    const berhook = await urutan(b, true);
+    tegas(polos.every((buf, i) => buf.equals(berhook[i])), "byte tangkapan berubah karena evaluasi");
+    tegas(!a.jaring.ada() && !b.jaring.ada(), "evaluasi memicu permintaan jaringan");
+  } finally {
+    await a.tutup();
+    await b.tutup();
   }
 });
 
