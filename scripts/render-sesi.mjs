@@ -128,6 +128,10 @@ export const filterPerkecil = (w, h) => `scale=${w}:${h}:flags=lanczos+accurate_
  * @param {ReturnType<typeof buatJaring>} p.jaring
  * @param {number} p.skalaRaster faktor clip.scale (>= 1)
  * @param {"png"|"jpeg"} [p.tangkap]
+ * @param {boolean} [p.transparan] latar bawaan halaman dibuat transparan saat tangkapan (CDP
+ *   Emulation.setDefaultBackgroundColorOverride, alfa 0), jadi PNG tangkapan memuat alfa asli untuk bagian halaman
+ *   yang tidak dilukis komposisi. Hanya dipakai `--format webm|png` (KP-134); bawaan false = jalur lama persis
+ *   (latar putih bawaan Chromium), tanpa satu pun panggilan CDP tambahan.
  * @param {(s: string) => void} [p.log] penerima pesan halaman (bawaan console.error)
  * @param {{catat(url: string): void, tidakBisa(alasan: string): void}} [p.lacak] pelacak berkas untuk cache
  *   segmen (render-cache.mjs); hanya mendengarkan peristiwa jaringan, tidak mengubah halaman atau keluaran
@@ -143,7 +147,7 @@ export const filterPerkecil = (w, h) => `scale=${w}:${h}:flags=lanczos+accurate_
  *     maupun byte tangkapan; render.mjs, render-segmen.mjs, dan lembar.mjs tidak memakainya.
  *   - Dipanggil di antara dua `ambil`, halaman tepat berada pada frame yang baru dirender.
  */
-export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap = "png", log = (s) => console.error(s), lacak = null }) {
+export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap = "png", transparan = false, log = (s) => console.error(s), lacak = null }) {
   const browser = await chromium.launch({
     executablePath: exe,
     headless: true,
@@ -242,6 +246,7 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
     // Tangkap via CDP. PNG lossless (optimizeForSpeed mengurangi kompresi: lebih cepat, berkas lebih besar);
     // JPEG hanya untuk pratinjau draf (--tangkap jpeg).
     const cdp = await context.newCDPSession(page);
+    if (transparan) await cdp.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
     const param = tangkap === "jpeg" ? { format: "jpeg", quality: KUALITAS_JPEG } : { format: "png", optimizeForSpeed: true };
     const ambil = async (n) => {
       await page.evaluate(async (f) => {

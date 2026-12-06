@@ -1,0 +1,70 @@
+name: docker
+
+# Membangun citra render referensi (Dockerfile) dan membuktikan render deterministik di dalamnya.
+# Bukan check wajib merge. Dipicu manual dan oleh PR yang mengubah berkas Docker atau workflow ini.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/docker.yml
+      - package.json
+      - bun.lock
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-referensi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CITRA: awvd-referensi:uji
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Bangun citra
+        run: docker build --pull=false -t "$CITRA" .
+      - name: Cetak versi alat di dalam citra
+        run: |
+          docker run --rm --entrypoint sh "$CITRA" -c '
+            set -e
+            echo "pengguna: $(id)"
+            echo "bun: $(bun --version)"
+            echo "ffmpeg: $(ffmpeg -version | head -1)"
+            echo "libx264: $(dpkg-query -W -f="\${Version}" libx264-164)"
+            echo "chromium: $(for e in /opt/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell; do "$e" --version; done)"
+            echo "playwright-core: $(bun -e "console.log(require(\"/app/node_modules/playwright-core/package.json\").version)")"
+            dpkg-query -W -f="\${Package} \${Version}\n" fonts-noto-core fonts-dejavu-core
+            echo "keluarga font terpasang:"; fc-list : family | sort -u | head -40
+            echo "jumlah keluarga: $(fc-list : family | sort -u | wc -l)"
+            echo "TZ=$TZ LANG=$LANG"
+          '
+      - name: Render dua kali di kontainer terpisah
+        run: |
+          mkdir -p hasil
+          chmod 777 hasil
+          for i in 1 2; do
+            docker run --rm --cpus=2 -v "$PWD/hasil:/kerja/hasil" "$CITRA" \
+              /app/templates/contoh-dasar/index.html --out "hasil/render-$i.mp4" --dari 0 --sampai 29
+          done
+          ls -l hasil
+      - name: Bandingkan md5
+        run: |
+          md5sum hasil/render-1.mp4 hasil/render-2.mp4
+          a=$(md5sum < hasil/render-1.mp4); b=$(md5sum < hasil/render-2.mp4)
+          [ "$a" = "$b" ] || { echo "md5 berbeda antara dua render di kontainer"; exit 1; }
+          [ -s hasil/render-1.mp4 ] || { echo "MP4 kosong"; exit 1; }
+          echo "md5 sama: $a"
+      - name: Unggah MP4 sementara
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: render-referensi
+          path: hasil/*.mp4
+          if-no-files-found: ignore
+          retention-days: 3

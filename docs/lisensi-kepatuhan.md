@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.8.0`
+- Version: `v1.10.0`
 - Last updated: `2026-12-06`
-- Changeset: `Bagian Efek suara prosedural (#123): efek dari bun run sfx dibuat dari rumus tanpa sampel pihak ketiga, sehingga tanpa atribusi atau lisensi tambahan. Sebelumnya: Status Model segmentasi latar: efek klip hapusLatar kini ada (#89); bobot dan ORT tetap tidak dibundel, dan meta.json klip mencatat model, sha256, versi ORT, dan lisensi bobot.`
+- Changeset: `Pihak ketiga: penunjuk ke lisensi citra render referensi Docker (#155), termasuk ffmpeg dan libx264 GPL di dalam citra. Sebelumnya: Dependensi baru lottie-web 5.13.0 (MIT) untuk adaptor Lottie opsional (#154, KP-132).`
 
 Catatan hukum di dokumen ini bukan nasihat hukum.
 
@@ -19,6 +19,8 @@ Catatan hukum di dokumen ini bukan nasihat hukum.
 
 - **playwright-core 1.65.0:** Apache-2.0 (Microsoft). Dependensi npm, bukan kode yang disalin ke repo; LICENSE/NOTICE-nya ikut dalam paket.
 - **playwright-core 1.64.1:** Apache-2.0 (Microsoft). Dependensi npm, bukan kode yang disalin ke repo; LICENSE/NOTICE-nya ikut dalam paket.
+- **lottie-web 5.13.0:** MIT (Copyright (c) 2015 Bodymovin). Dependensi npm (pin tepat di `package.json`, `bun.lock` ikut di-commit) untuk adaptor Lottie opsional `scripts/lottie.js`; hanya build SVG (`lottie_svg.min.js`) yang dimuat, dari `node_modules` lokal, bukan kode yang disalin ke repo. `LICENSE.md` ikut dalam paket (diperiksa pada 2026-12-06: teks MIT). Komposisi yang tidak memuat adaptor tidak terpengaruh. Animasi Lottie pihak ketiga tunduk pada lisensinya sendiri ([lottie.md](lottie.md#lisensi-dan-aset)).
+- **Citra render referensi Docker (opsional, tidak dipublikasikan):** `Dockerfile` hanya resep; citra dibangun pengguna atau workflow Docker. Isinya memuat Ubuntu (lisensi campuran), Bun (MIT), Chromium headless shell (BSD), `playwright-core` (Apache-2.0), font Noto (OFL-1.1) dan DejaVu (lisensi Bitstream Vera), serta ffmpeg dan libx264 dari paket Ubuntu yang berlisensi **GPL**. awvd memanggil ffmpeg sebagai proses terpisah, tetapi siapa pun yang menyebarkan citra ikut menyebarkan biner GPL dan wajib memenuhi syaratnya. Rincian per komponen di [docker.md](docker.md#lisensi).
 - **Material Components for Android:** Apache License 2.0 (Copyright Google LLC). Hanya **nilai** yang dipakai di `scripts/transisi.js`, diambil dari dokumentasi Motion dan sumber `MaterialFadeThrough`, `FadeThroughProvider`, `MaterialSharedAxis`, `MaterialFade`, dan `MaterialContainerTransform`: ambang fade through 35 %, skala awal 0,92, durasi 450 ms, token durasi, dan kurva bezier standard dan emphasized. Tidak ada kode yang disalin dan tidak ada dependensi; atribusi ada di komentar kepala `scripts/transisi.js` dan di [transisi-animasi.md](transisi-animasi.md#sumber). Nilai numerik tunggal bukan ekspresi yang dilindungi, tetapi atribusi dicatat sebagai kehati-hatian.
 - **sherpa-onnx, Supertonic 3, Kokoro:** mesin dan model TTS opsional untuk `bun run narasi` (adaptor `scripts/narasi-tts.mjs`). Dipanggil sebagai program eksternal yang dipasang pengguna; **tidak dibundel, tidak didistribusikan, dan tidak ditautkan** oleh awvd. Lisensi dan syaratnya di [Model TTS dan OpenRAIL-M](#model-tts-dan-openrail-m).
 - **whisper.cpp dan model Whisper (GGML):** ASR opsional untuk `bun run narasi` (adaptor `scripts/narasi-asr.mjs`). Dipanggil sebagai program eksternal yang dipasang pengguna; **tidak dibundel, tidak didistribusikan, dan tidak ditautkan** oleh awvd. Lisensi dan syaratnya di [ASR lokal (whisper.cpp)](#asr-lokal-whispercpp).
@@ -135,6 +137,14 @@ Ringkasan dari [AGENTS.md](../AGENTS.md) §Lisensi dan Aset:
 - Atribusi mulberry32 di `scripts/runtime.js` dipertahankan.
 
 ## Changelog
+
+### 2026-12-06 - v1.10.0
+
+- Pihak ketiga: penunjuk ke lisensi citra render referensi Docker ([docker.md](docker.md#lisensi), #155), termasuk catatan bahwa ffmpeg dan libx264 di dalam citra berlisensi GPL.
+
+### 2026-12-06 - v1.9.0
+
+- Menambahkan lottie-web 5.13.0 (MIT) ke daftar Pihak ketiga (adaptor Lottie opsional, #154).
 
 ### 2026-12-06 - v1.8.0
 

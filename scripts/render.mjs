@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
 /**
- * video-terprogram / render.mjs — render komposisi web menjadi MP4 (atau satu PNG).
+ * video-terprogram / render.mjs — render komposisi web menjadi MP4 (bawaan), WebM beralfa, urutan PNG,
+ * atau GIF (--format), atau satu PNG (--still).
  *
  *   bun render.mjs <komposisi.html|URL> --out hasil.mp4
+        [--format mp4|webm|png|gif]
  *        [--props '{"judul":"..."}' | --props-file p.json] [--skema-props props.skema.json]
  *        [--dari N] [--sampai M] [--skala 1] [--crf 18]
  *        [--audio musik.mp3] [--kenyaringan web|siaran|mati]
@@ -27,6 +29,18 @@
  * divalidasi terhadapnya SEBELUM Chromium diluncurkan (kode keluar 2 beserta jalur kunci), nilai bawaan skema
  * diterapkan, dan props hasilnya yang disuntikkan, dipakai pekerja, dan masuk kunci cache. Tanpa skema,
  * props, keluaran, kunci cache, dan byte MP4 sama persis seperti sebelumnya. Lihat docs/props-skema.md.
+ * Kunci keluaran (KP-128): sebelum Chromium diluncurkan, render mengambil kunci eksklusif `<out>.lock` (juga
+ * untuk --still). Render kedua ke --out yang sama keluar dengan kode 4 tanpa menyentuh berkas pertama; kunci
+ * basi (pemilik tidak lagi berjalan) diambil alih dengan peringatan; kunci dilepas saat selesai, galat, dan
+ * sinyal. Isi kunci hanya untuk diagnosis: keluaran tanpa kontensi sama persis. Lihat kunci-keluaran.mjs.
+ * Format keluaran (KP-134, --format; bawaan mp4 = semua di atas, byte dan perilaku tidak berubah):
+ *   webm : VP9 yuva420p (alfa) + Opus bila --audio; latar bawaan halaman transparan saat tangkapan; satu
+ *          segmen serial (--paralel diabaikan), tanpa cache; --subtitle dan --tangkap jpeg ditolak (kode 2)
+ *   png  : --out = FOLDER berisi frame-<nomor>.png (tangkapan PNG beralfa apa adanya); segmen paralel,
+ *          tanpa cache; --audio, --subtitle, --kenyaringan, --tangkap jpeg ditolak
+ *   gif  : palet dua-pass (palettegen/paletteuse), satu segmen serial, tanpa cache; --audio, --subtitle,
+ *          --kenyaringan ditolak
+ *   Kombinasi tidak sah ditolak SEBELUM Chromium diluncurkan (kode 2). Lihat docs/cli.md §Format keluaran.
  * Tidak ada file sementara per frame; berkas sementara per render ada di folder unik dan dibersihkan.
  *
  * Jaringan: semua permintaan selain file:, data:, about:, dan blob: (HTTP, HTTPS,
@@ -38,7 +52,7 @@
  */
 import { parseArgs } from "node:util";
 import { availableParallelism } from "node:os";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,9 +60,12 @@ import { cariBrowser } from "./browser.js";
 import { bukaSesi, buatJaring, filterPerkecil, hostAsal, klasifikasiGalat, urlKomposisi } from "./render-sesi.mjs";
 import { buatCache, kunciGlobal, lingkunganCache } from "./render-cache.mjs";
 import { terapkanSkema } from "./props-skema.js";
+import { ambilKunci, KODE_KUNCI } from "./kunci-keluaran.mjs";
 import { bacaBerkasSkema, barisGalat, GalatProps, jalurTampil, judulGalat, ringkasBawaan, skemaBeradaDi } from "./props.mjs";
 
 const PEKERJA_MJS = join(dirname(fileURLToPath(import.meta.url)), "render-segmen.mjs");
+/** Nama berkas yang boleh ada di folder --out untuk --format png (hasil render sebelumnya; ditimpa). */
+const POLA_FRAME_PNG = /^frame-\d{6,}\.png$/;
 
 function gagal(pesan, kode = 1) {
   console.error(`render.mjs: ${pesan}`);
@@ -57,11 +74,16 @@ function gagal(pesan, kode = 1) {
 
 const PETUNJUK = `Pemakaian:
   bun render.mjs <komposisi.html|URL> --out hasil.mp4 [opsi]
-Opsi: --props JSON | --props-file F, --skema-props F, --dari N, --sampai M, --skala X, --crf N,
+Opsi: --format mp4|webm|png|gif, --props JSON | --props-file F, --skema-props F, --dari N, --sampai M, --skala X, --crf N,
       --audio F, --kenyaringan web|siaran|mati, --subtitle F(.vtt|.srt),
       --bahasa KODE, --paralel N, --tangkap png|jpeg, --md5-tangkapan F,
       --still N, --browser PATH, --izinkan-jaringan,
       --cache-segmen [--cache-dir DIR] [--cache-maks MB]
+--format: mp4 (bawaan: H.264, AAC), webm (VP9 beralfa yuva420p, Opus; --out .webm), png (--out = FOLDER berisi
+  frame-<nomor>.png beralfa), gif (palet dua-pass; --out .gif). webm dan png menangkap latar halaman transparan
+  (komposisi tanpa background di html/body menghasilkan alfa). webm dan gif dirender serial (--paralel diabaikan);
+  png paralel; hanya mp4 yang memakai cache segmen. Kombinasi tidak sah (mis. --subtitle dengan webm/png/gif,
+  --audio dengan png/gif, --tangkap jpeg dengan webm/png, --still dengan format selain mp4) keluar dengan kode 2.
 --skema-props F: skema props bertipe (bawaan: props.skema.json di folder komposisi lokal bila ada). Props divalidasi
   sebelum Chromium diluncurkan (kode keluar 2 dengan jalur kunci) dan nilai bawaan skema diterapkan; tanpa skema
   tidak ada yang berubah. Periksa tanpa render: bun run props periksa <props.json> [--skema F].
@@ -71,7 +93,9 @@ Opsi: --props JSON | --props-file F, --skema-props F, --dari N, --sampai M, --sk
   batas --cache-maks MB, bawaan 2048, entri terlama dipangkas). Hit hanya bila seluruh kunci sama; MP4 identik
   dengan render tanpa cache. Dimatikan dengan peringatan bersama --md5-tangkapan, --izinkan-jaringan, --still,
   komposisi http(s), atau bila lingkungan (ffmpeg, font sistem) tak bisa dibaca.
-Jaringan diblokir secara bawaan (kode keluar 3 bila ada permintaan non-lokal).`;
+Jaringan diblokir secara bawaan (kode keluar 3 bila ada permintaan non-lokal).
+Kunci keluaran: render mengambil <out>.lock; render lain ke --out yang sama keluar dengan kode 4 (kunci basi diambil
+  alih dengan peringatan, kunci dilepas saat selesai atau galat).`;
 
 let args;
 try {
@@ -79,6 +103,7 @@ try {
     allowPositionals: true,
     options: {
       out: { type: "string" },
+      format: { type: "string" },
       props: { type: "string" },
       "props-file": { type: "string" },
       "skema-props": { type: "string" },
@@ -140,6 +165,28 @@ const stillOpt = angka("still", o.still, { min: 0, bulat: true });
 const paralelOpt = angka("paralel", o.paralel, { min: 1, bulat: true });
 if (o.tangkap !== "png" && o.tangkap !== "jpeg") gagal(`--tangkap tidak valid: "${o.tangkap}" (pilih png atau jpeg)`, 2);
 if (o.tangkap === "jpeg" && stillOpt !== undefined) gagal("--tangkap jpeg tidak berlaku untuk --still (still selalu PNG lossless)", 2);
+// Format keluaran (KP-134): bawaan mp4. Semua kombinasi tidak sah ditolak di sini, sebelum kunci keluaran dan Chromium.
+const FORMAT = o.format ?? "mp4";
+const FORMAT_SAH = ["mp4", "webm", "png", "gif"];
+if (!FORMAT_SAH.includes(FORMAT)) gagal(`--format tidak valid: "${FORMAT}" (pilih ${FORMAT_SAH.join(", ")})`, 2);
+if (FORMAT !== "mp4") {
+  const tolak = (alasan) => gagal(`--format ${FORMAT}: ${alasan}`, 2);
+  if (stillOpt !== undefined) tolak("tidak bisa dipakai bersama --still (still selalu satu PNG; buang --format)");
+  if (o.subtitle) tolak("--subtitle hanya untuk --format mp4");
+  if (o.audio && (FORMAT === "png" || FORMAT === "gif")) tolak("--audio hanya untuk --format mp4 dan webm");
+  if (o.kenyaringan !== undefined && (FORMAT === "png" || FORMAT === "gif")) tolak("--kenyaringan hanya untuk --format mp4 dan webm");
+  if (o.tangkap === "jpeg" && (FORMAT === "webm" || FORMAT === "png")) tolak("--tangkap jpeg membuang alfa; pakai --tangkap png");
+  const ext = { webm: ".webm", gif: ".gif" }[FORMAT];
+  if (ext && !o.out.toLowerCase().endsWith(ext)) tolak(`--out harus berekstensi ${ext}: "${o.out}"`);
+  if (ext && existsSync(o.out) && statSync(o.out).isDirectory()) tolak(`--out adalah folder: "${o.out}"`);
+  if (FORMAT === "png" && existsSync(o.out)) {
+    if (!statSync(o.out).isDirectory()) tolak(`--out harus berupa folder, tetapi "${o.out}" adalah berkas`);
+    const asing = readdirSync(o.out).filter((n) => !POLA_FRAME_PNG.test(n));
+    if (asing.length) tolak(`folder --out "${o.out}" berisi berkas selain frame-<nomor>.png (${asing.slice(0, 3).join(", ")}${asing.length > 3 ? ", ..." : ""}); pakai folder kosong atau baru`);
+  }
+  if (paralelOpt !== undefined && (FORMAT === "webm" || FORMAT === "gif")) console.error(`peringatan: --paralel diabaikan untuk --format ${FORMAT} (dirender serial oleh satu pekerja)`);
+  if (o["cache-segmen"]) console.error(`peringatan: --cache-segmen diabaikan untuk --format ${FORMAT} (cache segmen hanya untuk mp4)`);
+}
 const cacheMaksMb = angka("cache-maks", o["cache-maks"] ?? "2048", { min: 0.001 });
 if (paralelOpt !== undefined && stillOpt !== undefined) console.error("peringatan: --paralel diabaikan bersama --still");
 if (!o["cache-segmen"] && (o["cache-dir"] !== undefined || o["cache-maks"] !== undefined)) console.error("peringatan: --cache-dir dan --cache-maks diabaikan tanpa --cache-segmen");
@@ -252,7 +299,7 @@ async function ukurAkhir(file) {
   return { I: angka(I[1]), TP: angka(TP[1]) };
 }
 
-// Tahap akhir tunggal: pasang audio (AAC, kenyaringan) dan subtitle ke video hasil gabungan segmen.
+// Tahap akhir tunggal: pasang audio (AAC; Opus untuk webm; kenyaringan) dan subtitle ke video hasil gabungan segmen.
 // Video disalin apa adanya (-c:v copy); tidak ada encode video ulang.
 // Durasi keluaran ditentukan oleh jumlah frame (-t = total/fps), bukan oleh trek terpendek: -shortest
 // ikut menghitung trek subtitle, sehingga subtitle yang berakhir lebih awal memotong video dan audio.
@@ -281,9 +328,16 @@ function bangunFfmpegAkhir({ fps, dari, total, masuk, keluar, filterKenyaringan 
     const rantai = [];
     if (filterKenyaringan) rantai.push(filterKenyaringan, "aresample=48000");
     rantai.push("apad");
-    a.push("-c:a", "aac", "-b:a", "384k", "-ar", "48000", "-ac", "2", "-af", rantai.join(","));
+    if (FORMAT === "webm") a.push("-c:a", "libopus", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-af", rantai.join(","));
+    else a.push("-c:a", "aac", "-b:a", "384k", "-ar", "48000", "-ac", "2", "-af", rantai.join(","));
   }
   if (idxSub >= 0) a.push("-c:s", "mov_text", "-metadata:s:s:0", `language=${o.bahasa}`);
+  if (FORMAT === "webm") {
+    // webm: tanpa metadata penulis dan UID acak, sama dengan encode video (byte keluaran deterministik)
+    // stream copy tidak membawa tag AlphaMode dari video; dipasang ulang agar penampil mengenali alfa
+    a.push("-metadata:s:v:0", "alpha_mode=1", "-t", (total / fps).toFixed(6), "-map_metadata", "-1", "-fflags", "+bitexact", "-flags", "+bitexact", "-f", "webm", keluar);
+    return a;
+  }
   a.push("-t", (total / fps).toFixed(6), "-movflags", "+faststart", "-f", "mp4", keluar);
   return a;
 }
@@ -319,7 +373,9 @@ function pekerjaBawaan() {
 
 // Verifikasi gabungan: jumlah frame sama dengan rentang dan PTS rapat (selisih tetap, tanpa lubang
 // atau duplikat). Berjalan pada paket saja (tanpa dekode), jadi murah.
-async function verifikasiGabungan(file, total) {
+// `mode`: "rapat" (mp4: selisih PTS tetap), "unik" (webm: PTS dalam ms dibulatkan, jadi hanya jumlah dan keunikan),
+// "hitung" (gif: PTS dalam 1/100 detik, hanya jumlah).
+async function verifikasiGabungan(file, total, mode = "rapat") {
   const p = Bun.spawn(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts", "-of", "csv=p=0", file],
     { stdout: "pipe", stderr: "pipe" });
   const [out, err, kode] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
@@ -327,10 +383,36 @@ async function verifikasiGabungan(file, total) {
   const pts = out.split("\n").filter(Boolean).map((l) => Number(l.split(",")[0])).sort((a, b) => a - b);
   if (pts.length !== total) throw new Error(`verifikasi gabungan: ${pts.length} frame, seharusnya ${total}`);
   if (pts.some((v) => !Number.isFinite(v))) throw new Error("verifikasi gabungan: ada paket tanpa PTS");
-  if (total > 1) {
+  if (mode === "unik" && new Set(pts).size !== pts.length) throw new Error("verifikasi gabungan: ada PTS frame yang duplikat");
+  if (mode === "rapat" && total > 1) {
     const d = pts[1] - pts[0];
     if (!(d > 0) || pts.some((v, i) => i > 0 && v - pts[i - 1] !== d)) throw new Error("verifikasi gabungan: PTS frame tidak rapat (ada lubang atau duplikat)");
   }
+}
+
+// ------------------------------------------------------------- format png (KP-134)
+/** Hapus frame-<nomor>.png lama di folder (bila ada); berkas lain tidak pernah dihapus dan menggagalkan. */
+function kosongkanFolderFrame(dir) {
+  if (!existsSync(dir)) return;
+  if (!statSync(dir).isDirectory()) throw new Error(`${dir} sudah ada dan bukan folder`);
+  const nama = readdirSync(dir);
+  const asing = nama.filter((n) => !POLA_FRAME_PNG.test(n));
+  if (asing.length) throw new Error(`folder ${dir} berisi berkas selain frame-<nomor>.png (${asing.slice(0, 3).join(", ")}); tidak dihapus`);
+  for (const n of nama) rmSync(join(dir, n));
+}
+
+function verifikasiFramePng(dir, total) {
+  const n = readdirSync(dir).filter((f) => POLA_FRAME_PNG.test(f)).length;
+  if (n !== total) throw new Error(`verifikasi urutan PNG: ${n} berkas, seharusnya ${total}`);
+}
+
+/** Pasang folder hasil (sementara) sebagai --out: frame render lama diganti, folder lain tidak disentuh. */
+function gantiFolderFrame(sementara, tujuan) {
+  if (existsSync(tujuan)) {
+    kosongkanFolderFrame(tujuan);
+    rmdirSync(tujuan);
+  }
+  renameSync(sementara, tujuan);
 }
 
 function lapisGalat(daftar) {
@@ -360,6 +442,7 @@ if (izinkanJaringan) {
 }
 
 let sesi = null;
+let kunciKeluaran = null;
 let tmp = null;
 let keluarSementara = null;
 let kodeKeluar = 0;
@@ -376,8 +459,11 @@ async function hentikanPekerja() {
 
 function bersihkanBerkas() {
   if (tmp) { try { rmSync(tmp, { recursive: true, force: true }); } catch {} tmp = null; }
-  if (keluarSementara) { try { rmSync(keluarSementara, { force: true }); } catch {} keluarSementara = null; }
+  if (keluarSementara) { try { rmSync(keluarSementara, { recursive: true, force: true }); } catch {} keluarSementara = null; }
+  if (kunciKeluaran) { kunciKeluaran.lepas(); kunciKeluaran = null; } // terakhir: berkas sementara sudah hilang
 }
+// jaring pengaman: jalur keluar lain (process.exit, galat tak tertangkap) tetap melepas kunci milik sendiri
+process.on("exit", () => { if (kunciKeluaran) kunciKeluaran.lepas(); });
 
 for (const sinyal of ["SIGINT", "SIGTERM"]) {
   process.on(sinyal, () => {
@@ -387,6 +473,15 @@ for (const sinyal of ["SIGINT", "SIGTERM"]) {
       process.exit(sinyal === "SIGINT" ? 130 : 143);
     });
   });
+}
+
+// Kunci keluaran: sebelum Chromium (juga --still). Sinkron, jadi tidak ada jeda antara pengambilan kunci
+// dan pemasangan handler sinyal di atas. Render yang kalah tidak menyentuh berkas apa pun.
+{
+  const k = ambilKunci(o.out);
+  if (!k.ok) gagal(k.pesan, KODE_KUNCI);
+  if (k.peringatan) console.error(`peringatan: ${k.peringatan}`);
+  kunciKeluaran = k;
 }
 
 try {
@@ -417,7 +512,8 @@ try {
     const total = sampai - dari + 1;
     const lebar = Math.round(cfg.width * skala);
     const tinggi = Math.round(cfg.height * skala);
-    if (lebar % 2 || tinggi % 2) console.error(`peringatan: dimensi ${lebar}x${tinggi} ganjil, dipotong ke genap`);
+    if ((FORMAT === "mp4" || FORMAT === "webm") && (lebar % 2 || tinggi % 2)) console.error(`peringatan: dimensi ${lebar}x${tinggi} ganjil, dipotong ke genap`);
+    if (FORMAT === "gif" && cfg.fps > 50) console.error(`peringatan: ${cfg.fps} fps terlalu rapat untuk gif (jeda dibulatkan ke 1/100 detik; banyak penampil memainkan jeda < 2/100 detik lebih lambat)`);
 
     // kenyaringan dua-pass: ukur (pass 1) sebelum encode; pass 2 memakai nilai ukur (linear)
     let filterKenyaringan = null;
@@ -434,9 +530,22 @@ try {
     tmp = mkdtempSync(join(tmpdir(), "awvd-render-"));
     const berkasProps = join(tmp, "props.json");
     writeFileSync(berkasProps, JSON.stringify(props));
-    const segmen = bagiSegmen(dari, sampai, ukuranSegmen(cfg.fps)).map((s) => ({
+    // webm dan gif: satu segmen utuh (serial). mp4 dan png: segmen tetap CH. Hanya mp4 yang punya jalur penggabungan.
+    const serial = FORMAT === "webm" || FORMAT === "gif";
+    const adaAudioWebm = FORMAT === "webm" && Boolean(o.audio);
+    if (FORMAT !== "mp4") {
+      // keluaran sementara dipakai pekerja langsung (bukan .ts); dibersihkan juga bila render gagal
+      keluarSementara = `${resolve(o.out)}.sementara`;
+      if (FORMAT === "png") {
+        kosongkanFolderFrame(keluarSementara);
+        mkdirSync(keluarSementara);
+      }
+    }
+    const segmen = bagiSegmen(dari, sampai, serial ? total : ukuranSegmen(cfg.fps)).map((s) => ({
       ...s,
-      ts: join(tmp, `seg-${String(s.idx).padStart(5, "0")}.ts`),
+      ts: FORMAT === "mp4" ? join(tmp, `seg-${String(s.idx).padStart(5, "0")}.ts`)
+        : FORMAT === "png" ? keluarSementara
+        : adaAudioWebm ? join(tmp, "gabungan.webm") : keluarSementara,
       md5: join(tmp, `seg-${String(s.idx).padStart(5, "0")}.md5`),
     }));
 
@@ -444,7 +553,7 @@ try {
     let cache = null;
     const statCache = { hit: 0, baru: 0, berubah: 0, rusak: 0, disimpan: 0, takDisimpan: 0 };
     const pakaiCache = new Set(); // segmen dari/ke cache pada render ini (dihapus bila gabungan gagal verifikasi)
-    if (o["cache-segmen"]) {
+    if (o["cache-segmen"] && FORMAT === "mp4") {
       const alasanMati = o["md5-tangkapan"] ? "--md5-tangkapan butuh tangkapan nyata"
         : izinkanJaringan ? "--izinkan-jaringan membuat hasil tak deterministik"
         : !/^file:/i.test(url) ? "komposisi bukan berkas lokal (isinya tak bisa di-hash)"
@@ -504,6 +613,9 @@ try {
         "--props-file", berkasProps, "--dari", String(seg.dari), "--sampai", String(seg.sampai),
         "--skala", String(skala), "--crf", String(crf), "--tangkap", o.tangkap,
         "--cfg", JSON.stringify(cfg), "--out", seg.ts];
+      if (FORMAT !== "mp4") a.push("--format", FORMAT);
+      if (FORMAT === "webm" || FORMAT === "png") a.push("--transparan");
+      if (FORMAT === "png") a.push("--digit", String(Math.max(6, String(sampai).length)));
       if (o.browser) a.push("--browser", o.browser);
       if (izinkanJaringan) a.push("--izinkan-jaringan");
       if (o["md5-tangkapan"]) a.push("--md5", seg.md5);
@@ -572,38 +684,56 @@ try {
     } else if (!batal) {
       for (const l of lapisGalat(hasil.filter(Boolean).map((r) => r.galat))) console.error(l);
 
-      // gabung: concat demuxer -c copy (tanpa encode ulang)
-      const daftarBerkas = join(tmp, "daftar.txt");
-      writeFileSync(daftarBerkas, segmen.map((s) => `file '${s.ts.replaceAll("'", "'\\''")}'`).join("\n") + "\n");
-      const adaTambahan = Boolean(o.audio || o.subtitle);
-      keluarSementara = `${resolve(o.out)}.sementara`;
-      const gabungan = adaTambahan ? join(tmp, "gabungan.mp4") : keluarSementara;
-      try {
-        await jalankanFfmpeg(["-f", "concat", "-safe", "0", "-i", daftarBerkas, "-c", "copy",
-          ...(adaTambahan ? [] : ["-movflags", "+faststart"]), "-f", "mp4", gabungan], "gabung segmen");
-        await verifikasiGabungan(gabungan, total);
-      } catch (e) {
-        // segmen dari cache (atau baru disimpan) yang membuat gabungan gagal verifikasi tidak dipakai lagi
-        if (cache) {
-          for (const seg of pakaiCache) cache.hapus(seg);
-          console.error(`cache segmen: ${pakaiCache.size} entri dihapus karena gabungan gagal verifikasi`);
+      if (FORMAT === "mp4") {
+        // gabung: concat demuxer -c copy (tanpa encode ulang)
+        const daftarBerkas = join(tmp, "daftar.txt");
+        writeFileSync(daftarBerkas, segmen.map((s) => `file '${s.ts.replaceAll("'", "'\\''")}'`).join("\n") + "\n");
+        const adaTambahan = Boolean(o.audio || o.subtitle);
+        keluarSementara = `${resolve(o.out)}.sementara`;
+        const gabungan = adaTambahan ? join(tmp, "gabungan.mp4") : keluarSementara;
+        try {
+          await jalankanFfmpeg(["-f", "concat", "-safe", "0", "-i", daftarBerkas, "-c", "copy",
+            ...(adaTambahan ? [] : ["-movflags", "+faststart"]), "-f", "mp4", gabungan], "gabung segmen");
+          await verifikasiGabungan(gabungan, total);
+        } catch (e) {
+          // segmen dari cache (atau baru disimpan) yang membuat gabungan gagal verifikasi tidak dipakai lagi
+          if (cache) {
+            for (const seg of pakaiCache) cache.hapus(seg);
+            console.error(`cache segmen: ${pakaiCache.size} entri dihapus karena gabungan gagal verifikasi`);
+          }
+          throw e;
         }
-        throw e;
-      }
-      if (adaTambahan) {
-        const pesan = await jalankanFfmpeg(bangunFfmpegAkhir({ fps: cfg.fps, dari, total, masuk: gabungan, keluar: keluarSementara, filterKenyaringan }), "tahap akhir (audio/subtitle)");
-        if (pesan) console.error(pesan);
+        if (adaTambahan) {
+          const pesan = await jalankanFfmpeg(bangunFfmpegAkhir({ fps: cfg.fps, dari, total, masuk: gabungan, keluar: keluarSementara, filterKenyaringan }), "tahap akhir (audio/subtitle)");
+          if (pesan) console.error(pesan);
+        }
+      } else if (FORMAT === "png") {
+        verifikasiFramePng(keluarSementara, total);
+      } else {
+        // webm dan gif: pekerja sudah menulis berkas akhir (satu segmen); verifikasi jumlah frame, lalu audio untuk webm
+        const berkasVideo = segmen[0].ts;
+        await verifikasiGabungan(berkasVideo, total, FORMAT === "webm" ? "unik" : "hitung");
+        if (adaAudioWebm) {
+          const pesan = await jalankanFfmpeg(bangunFfmpegAkhir({ fps: cfg.fps, dari, total, masuk: berkasVideo, keluar: keluarSementara, filterKenyaringan }), "tahap akhir (audio)");
+          if (pesan) console.error(pesan);
+        }
       }
       if (o["md5-tangkapan"]) {
         const baris = segmen.map((s) => readFileSync(s.md5, "utf8").trimEnd()).join("\n");
         writeFileSync(o["md5-tangkapan"], `${baris}\n`);
       }
-      renameSync(keluarSementara, o.out);
+      if (FORMAT === "png") {
+        gantiFolderFrame(keluarSementara, o.out);
+      } else {
+        renameSync(keluarSementara, o.out);
+      }
       keluarSementara = null;
 
-      const ukuran = statSync(o.out).size;
+      const ukuran = FORMAT === "png"
+        ? readdirSync(o.out).reduce((a, n) => a + statSync(join(o.out, n)).size, 0)
+        : statSync(o.out).size;
       console.error(
-        `selesai: ${o.out}\n  ${total} frame @ ${cfg.fps} fps = ${(total / cfg.fps).toFixed(2)} s, ${lebar}x${tinggi}, ` +
+        `selesai: ${o.out}\n  ${total} frame @ ${cfg.fps} fps = ${(total / cfg.fps).toFixed(2)} s, ${lebar}x${tinggi}${FORMAT === "mp4" ? "" : `, format ${FORMAT}`}, ` +
         `${(ukuran / 1024 / 1024).toFixed(2)} MB, waktu render ${((Date.now() - t0) / 1000).toFixed(1)} s ` +
         `(${segmen.length} segmen, ${jumlahPekerja} pekerja${cache ? `, cache segmen: ${statCache.hit} hit, ${segmen.length - statCache.hit} render` : ""})`,
       );

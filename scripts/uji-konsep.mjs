@@ -6,14 +6,14 @@
  *
  *   bun scripts/uji-konsep.mjs
  */
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import {
   ATRIBUT, BERKAS, PERAN_TRANSISI, PROFIL_GERAK_AUDIENS, bangunPresetJs, buatBrief, buatKonsep, muatData, muatTransisi,
-  periksaData, periksaKonsep, profilGerak, propsTransisi, rencanaTransisi, tulisJson,
+  periksaData, periksaKonsep, periksaVisualSpec, profilGerak, propsTransisi, rencanaTransisi, tulisJson,
 } from "./konsep.mjs";
 
 const akar = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -61,10 +61,10 @@ const uji = [];
 function daftar(nama, fn) { uji.push([nama, fn]); }
 
 // ----------------------------------------------------------------- (a) data
-daftar("(a) data: 13 jenis, 5 alur, semua atribut + tingkat bukti, easing/token ada di runtime", async () => {
+daftar("(a) data: 13 jenis, 6 alur, semua atribut + tingkat bukti, easing/token ada di runtime", async () => {
   const kj = Object.keys(data.jenis.jenis);
   tegas(JSON.stringify(kj) === JSON.stringify(["formal", "edukasi", "kreatif", "promo", "produk", "panduan", "dokumenter", "sosial", "data", "testimoni", "psa", "internal", "acara"]), `jenis: ${kj}`);
-  tegas(Object.keys(data.alur.alur).sort().join() === "dokumenter,formal,instruksional,ringkas,standar", "alur harus 5: ringkas, standar, instruksional, formal, dokumenter");
+  tegas(Object.keys(data.alur.alur).sort().join() === "broll-ringkas,dokumenter,formal,instruksional,ringkas,standar", "alur harus 6: ringkas, standar, instruksional, formal, dokumenter, broll-ringkas");
   const g = periksaData(data, rt);
   tegas(g.length === 0, g.slice(0, 5).join(" | "));
   for (const [k, j] of Object.entries(data.jenis.jenis)) {
@@ -110,7 +110,7 @@ daftar("(b) baru dan brief deterministik; tanpa argumen mencetak pilihan (exit 2
   for (const s of ["# Brief: Promo Contoh Fiktif", "## Struktur adegan", "## Preset terpilih dan tingkat bukti", "## Rencana alur dan gate", "## Persetujuan", "[isi]", "keputusan-desain"]) tegas(md.includes(s), `brief tanpa "${s}"`);
   tegas(md === buatBrief(data, k), "CLI brief berbeda dari buatBrief");
   tegas(!/\d{4}-\d{2}-\d{2}T/.test(md), "brief memuat cap waktu");
-  // semua 13 jenis x 5 alur: konsep sah dan brief bisa dibuat
+  // semua 13 jenis x 6 alur: konsep sah dan brief bisa dibuat
   for (const j of Object.keys(data.jenis.jenis)) {
     for (const al of Object.keys(data.alur.alur)) {
       const kk = buatKonsep(data, { jenis: j, alur: al, judul: "x" });
@@ -422,6 +422,123 @@ daftar("(g) #28: preset transisi per jenis di brief, profil gerak dari konsep, p
   tegas(c1.kode === 0 && c1.out === c2.out, "preset deterministik");
   const o = JSON.parse(c1.out);
   tegas(o.profil === "kurangiGerak" && o.transisi.antarBagian.profil === "kurangiGerak" && o.preset.transisi === data.jenis.jenis.promo.nilai.transisi, "keluaran preset: profil, transisi, dan token tetap terpisah");
+});
+
+// ----------------------------------------------------------------- (h) alur broll-ringkas
+daftar("(h) broll-ringkas: skema visual-spec, tiga gerbang berurutan, kunci hash, deterministik", async () => {
+  const contohSpec = join(contohDir, "visual-spec.json");
+  const spec = JSON.parse(baca(contohSpec));
+  tegas(periksaVisualSpec(spec).length === 0, `contoh spec: ${periksaVisualSpec(spec)[0]}`);
+  tegas((await konsepJalan("periksa-spec", contohSpec)).kode === 0, "periksa-spec contoh harus exit 0");
+  // spec tidak sah ditolak dengan jalur kunci (gagal tertutup)
+  const rusak = (ubah, re) => {
+    const s = JSON.parse(JSON.stringify(spec)); ubah(s);
+    const g = periksaVisualSpec(s);
+    tegas(g.length > 0 && g.some((x) => re.test(x)), `spec rusak (${re}): ${g.join(" | ")}`);
+  };
+  rusak((s) => { s.ekstra = 1; }, /^ekstra: kunci tidak dikenal/);
+  rusak((s) => { delete s.makna; }, /^makna:/);
+  rusak((s) => { s.metafora.alasan = ""; }, /^metafora\.alasan:/);
+  rusak((s) => { s.rasio = "2:1"; }, /^rasio:/);
+  rusak((s) => { s.durasiDetik = 31; }, /^durasiDetik:/);
+  rusak((s) => { s.elemen[1].id = "pintu"; }, /^elemen\[1\]\.id: ganda/);
+  rusak((s) => { s.elemen[0].jenis = "video"; }, /^elemen\[0\]\.jenis:/);
+  rusak((s) => { s.elemen[0].warna = "merah"; }, /^elemen\[0\]\.warna: kunci tidak dikenal/);
+  rusak((s) => { s.gerak[0].elemen = "hantu"; }, /^gerak\[0\]\.elemen:/);
+  rusak((s) => { s.gerak[0].akhirDetik = 0; }, /^gerak\[0\]: akhirDetik/);
+  rusak((s) => { s.gerak[4].akhirDetik = 99; }, /^gerak\[4\]\.akhirDetik: melebihi/);
+  rusak((s) => { s.gerak = []; }, /^gerak:/);
+  rusak((s) => { s.makna = "hubungi nama.fiktif@contoh.id"; }, /^makna: tampak memuat surel/);
+  tegas(periksaVisualSpec([]).length === 1 && periksaVisualSpec(null).length === 1, "spec bukan objek harus ditolak");
+  const specRusak = join(tmp, "spec-rusak.json"); writeFileSync(specRusak, JSON.stringify({ ...spec, rasio: "x" }));
+  const rs = await konsepJalan("periksa-spec", specRusak);
+  tegas(rs.kode === 2 && /GAGAL\s+rasio:/.test(rs.out), `periksa-spec rusak: exit ${rs.kode}`);
+  tegas((await konsepJalan("periksa-spec", join(tmp, "tidak-ada.json"))).kode === 2, "periksa-spec berkas hilang harus exit 2");
+  // data alur: tiga gerbang berhash berurutan
+  const a = data.alur.alur["broll-ringkas"];
+  tegas(a.urutanKetat && a.rantaiHash && a.tahap.filter((x) => x.gate).map((x) => `${x.gate.id}:${x.gate.jenisBerkas}`).join() === "G1:visual-spec,G2:png,G3:mp4", "alur broll-ringkas: G1 spec, G2 png, G3 mp4");
+
+  // alur penuh di folder sendiri (PNG dan MP4 tiruan minimal; tanpa ffmpeg)
+  const dir = join(tmp, "broll"); mkdirSync(dir, { recursive: true });
+  const berkasSpec = join(dir, "visual-spec.json"), png = join(dir, "still.png"), mp4 = join(dir, "klip.mp4");
+  copyFileSync(contohSpec, berkasSpec);
+  writeFileSync(png, Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("piksel fiktif")]));
+  writeFileSync(mp4, Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypisom"), Buffer.from("isi video fiktif")]));
+  const mulai = konsepIsi("sosial", "broll-ringkas");
+  const f = join(dir, "konsep.json"), f2 = join(dir, "konsep-2.json");
+  writeFileSync(f, tulisJson(mulai)); writeFileSync(f2, tulisJson(mulai));
+  const setuju = (gate, ...lain) => konsepJalan("setuju", f, "--gate", gate, "--oleh", "Peran Uji", "--tanggal", "2026-12-06", ...lain);
+  tegas(galatDari(mulai).length === 0, `konsep awal: ${galatDari(mulai)[0]}`);
+  // G3 sebelum G2 (dan sebelum G1) ditolak dengan kode 2; berkas tidak berubah
+  const awal = baca(f);
+  const lompat = await setuju("G3", "--berkas", mp4);
+  tegas(lompat.kode === 2 && /berurutan/.test(lompat.err) && /G1, G2/.test(lompat.err), `G3 dahulu: exit ${lompat.kode} ${lompat.err}`);
+  tegas(baca(f) === awal, "berkas berubah setelah penolakan");
+  // berkas yang salah jenis ditolak
+  const g1salah = await setuju("G1", "--berkas", png);
+  tegas(g1salah.kode === 2 && /visual-spec|bukan JSON/.test(g1salah.err), `G1 dengan PNG: ${g1salah.err}`);
+  const spekBuruk = join(dir, "buruk.json"); writeFileSync(spekBuruk, JSON.stringify({ versi: 1 }));
+  const g1buruk = await setuju("G1", "--berkas", spekBuruk);
+  tegas(g1buruk.kode === 2 && /skema visual-spec/.test(g1buruk.err), `G1 spec buruk: ${g1buruk.err}`);
+  tegas((await setuju("G1")).kode === 2, "G1 tanpa --berkas harus exit 2");
+  // berkas di luar folder konsep ditolak (hash dikunci di folder konsep)
+  const luar = join(tmp, "luar-spec.json"); copyFileSync(contohSpec, luar);
+  const gl = await setuju("G1", "--berkas", luar);
+  tegas(gl.kode === 2 && /folder yang sama/.test(gl.err), `berkas luar folder: ${gl.err}`);
+  tegas((await setuju("G1", "--berkas", berkasSpec)).kode === 0, "G1 gagal");
+  const g3awal = await setuju("G3", "--berkas", mp4);
+  tegas(g3awal.kode === 2 && /sebelum G2/.test(g3awal.err), `G3 sebelum G2: ${g3awal.err}`);
+  tegas((await setuju("G2", "--berkas", mp4)).kode === 2, "G2 dengan MP4 harus exit 2");
+  tegas((await setuju("G2", "--berkas", png)).kode === 0, "G2 gagal");
+  tegas((await konsepJalan("periksa", f)).kode === 0, "periksa di tengah alur harus lolos");
+  // mengubah spec sesudah disetujui memicu galat hash (periksa dan setuju G3)
+  const asliSpec = baca(berkasSpec);
+  writeFileSync(berkasSpec, asliSpec.replace("kunci-dan-pintu", "kunci-dan-pintu-2"));
+  const pS = await konsepJalan("periksa", f);
+  tegas(pS.kode === 2 && /gate G1: hash visual-spec\.json berubah/.test(pS.out), `periksa spec berubah: ${pS.out}`);
+  const sS = await setuju("G3", "--berkas", mp4);
+  tegas(sS.kode === 2 && /rantai hash rusak: gate G1/.test(sS.err), `G3 spec berubah: ${sS.err}`);
+  writeFileSync(berkasSpec, asliSpec);
+  // mengubah PNG sesudah disetujui memicu galat hash
+  const asliPng = readFileSync(png);
+  writeFileSync(png, Buffer.concat([asliPng, Buffer.from("x")]));
+  const pP = await konsepJalan("periksa", f);
+  tegas(pP.kode === 2 && /gate G2: hash still\.png berubah/.test(pP.out), `periksa png berubah: ${pP.out}`);
+  const sP = await setuju("G3", "--berkas", mp4);
+  tegas(sP.kode === 2 && /rantai hash rusak: gate G2/.test(sP.err), `G3 png berubah: ${sP.err}`);
+  tegas(JSON.parse(baca(f)).persetujuan.find((e) => e.gate === "G3").status === "menunggu", "G3 tidak boleh tercatat setelah ditolak");
+  // berkas hilang juga ditolak (gagal tertutup)
+  rmSync(png);
+  const pH = await konsepJalan("periksa", f);
+  tegas(pH.kode === 2 && /gate G2: berkas still\.png yang disetujui tidak ada/.test(pH.out), `periksa png hilang: ${pH.out}`);
+  writeFileSync(png, asliPng);
+  // render: MP4 diverifikasi periksa --video
+  tegas((await setuju("G3", "--berkas", png)).kode === 2, "G3 dengan PNG harus exit 2");
+  tegas((await setuju("G3", "--berkas", mp4)).kode === 0, "G3 gagal");
+  tegas((await setuju("G3", "--berkas", mp4)).kode === 2, "persetujuan tidak dapat diubah: G3 dua kali harus exit 2");
+  const k = JSON.parse(baca(f));
+  const e1 = k.persetujuan.find((e) => e.gate === "G1");
+  tegas(e1.hash === sha(berkasSpec) && e1.berkas === "visual-spec.json" && e1.tanggal === "2026-12-06", `rekaman G1: ${JSON.stringify(e1)}`);
+  tegas(k.persetujuan.every((e) => e.status === "disetujui") && k.tahap === "T4", `status akhir: tahap ${k.tahap}`);
+  tegas((await konsepJalan("periksa", f)).kode === 0, "periksa konsep selesai harus lolos");
+  tegas((await konsepJalan("periksa", f, "--video", mp4)).kode === 0, "--video sama harus lolos");
+  const lain = join(dir, "lain.mp4"); writeFileSync(lain, Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypisom"), Buffer.from("versi lain")]));
+  const bd = await konsepJalan("periksa", f, "--video", lain);
+  tegas(bd.kode === 2 && /hash/.test(bd.out), "video berbeda harus exit 2");
+  // deterministik: alur yang sama di berkas lain menghasilkan konsep identik
+  for (const [g, b] of [["G1", berkasSpec], ["G2", png], ["G3", mp4]]) {
+    tegas((await konsepJalan("setuju", f2, "--gate", g, "--oleh", "Peran Uji", "--tanggal", "2026-12-06", "--berkas", b)).kode === 0, `ulang ${g} gagal`);
+  }
+  tegas(baca(f) === baca(f2), "alur broll-ringkas tidak deterministik");
+  // alur lama tidak terpengaruh oleh rantaiHash
+  tegas(data.alur.alur.formal.rantaiHash === undefined && data.alur.alur.ringkas.rantaiHash === undefined, "alur lama tidak boleh punya rantaiHash");
+  // data alur rusak: rantaiHash tanpa urutanKetat atau jenisBerkas tak dikenal
+  const m = JSON.parse(JSON.stringify(data));
+  m.alur.alur["broll-ringkas"].tahap[2].gate.jenisBerkas = "gif";
+  tegas(periksaData(m, rt).some((x) => /jenisBerkas/.test(x)), "jenisBerkas tak dikenal harus ditolak");
+  const m2 = JSON.parse(JSON.stringify(data));
+  delete m2.alur.alur["broll-ringkas"].urutanKetat;
+  tegas(periksaData(m2, rt).some((x) => /rantaiHash mewajibkan urutanKetat/.test(x)), "rantaiHash tanpa urutanKetat harus ditolak");
 });
 
 // ----------------------------------------------------------------- jalankan

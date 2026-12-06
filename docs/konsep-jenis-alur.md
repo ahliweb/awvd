@@ -2,11 +2,11 @@
 
 ## Metadata
 
-- Version: `v1.2.0`
-- Last updated: `2026-11-07`
-- Changeset: `Menghubungkan konsep.json dengan modul transisi: bagian Transisi dan gerak di brief, field kurangiGerak, profil gerak dari audiens.profil, serta profil dan transisi di keluaran preset (isu #28).`
+- Version: `v1.3.0`
+- Last updated: `2026-12-06`
+- Changeset: `Alur B-roll ringkas (broll-ringkas): tiga gerbang metafora, still, dan render yang dikunci hash, skema visual-spec.json dan subperintah periksa-spec (#153, KP-131). Sebelumnya: Menghubungkan konsep.json dengan modul transisi: bagian Transisi dan gerak di brief, field kurangiGerak, profil gerak dari audiens.profil, serta profil dan transisi di keluaran preset (isu #28).`
 
-Saat mendesain konsep video ada dua pilihan awal: **jenis video** (formal, edukasi, kreatif, promo, dan seterusnya) dan **alur produksi** (dari ringkas sampai formal berjenjang). Keduanya adalah data, bukan kode: [`data/jenis-video.json`](../data/jenis-video.json) memuat 13 jenis beserta presetnya, dan [`data/alur-produksi.json`](../data/alur-produksi.json) memuat 5 alur beserta tahap, gate, RACI, dan artefaknya. `scripts/konsep.mjs` (`bun run konsep`) memakai data itu untuk membuat `konsep.json`, memeriksanya, menulis brief, dan mencatat persetujuan; `bun run periksa --konsep` memakainya sebagai ambang QC. Penyesuaian menurut audiens (ukuran teks, cps, kontras, kepadatan elemen) ada di [`data/audiens.json`](../data/audiens.json) dan dijelaskan di [visual-audiens.md](visual-audiens.md).
+Saat mendesain konsep video ada dua pilihan awal: **jenis video** (formal, edukasi, kreatif, promo, dan seterusnya) dan **alur produksi** (dari ringkas sampai formal berjenjang). Keduanya adalah data, bukan kode: [`data/jenis-video.json`](../data/jenis-video.json) memuat 13 jenis beserta presetnya, dan [`data/alur-produksi.json`](../data/alur-produksi.json) memuat 6 alur beserta tahap, gate, RACI, dan artefaknya. `scripts/konsep.mjs` (`bun run konsep`) memakai data itu untuk membuat `konsep.json`, memeriksanya, menulis brief, dan mencatat persetujuan; `bun run periksa --konsep` memakainya sebagai ambang QC. Penyesuaian menurut audiens (ukuran teks, cps, kontras, kepadatan elemen) ada di [`data/audiens.json`](../data/audiens.json) dan dijelaskan di [visual-audiens.md](visual-audiens.md).
 
 ```mermaid
 flowchart LR
@@ -31,6 +31,7 @@ bun run konsep -- daftar [jenis|alur|audiens [kunci]]
 bun run konsep -- periksa konsep.json [--video F]
 bun run konsep -- brief konsep.json [--out brief.md]
 bun run konsep -- setuju konsep.json --gate G --oleh "Peran" --tanggal YYYY-MM-DD [--berkas F] [--catatan T]
+bun run konsep -- periksa-spec visual-spec.json
 bun run konsep -- preset konsep.json
 bun run konsep -- sinkron-preset [--periksa] [--keluar F]
 ```
@@ -38,10 +39,11 @@ bun run konsep -- sinkron-preset [--periksa] [--keluar F]
 | Subperintah | Fungsi |
 | --- | --- |
 | `baru` | Membuat `konsep.json` dari preset: field isian kosong (tujuan, audiens, pesan utama, CTA, ...), pilihan yang terisi dari preset (durasi target, rasio, caption, musik, kenyaringan), dan satu entri `persetujuan` per gate alur. Tanpa `--jenis`/`--alur` mencetak tabel pilihan dan exit `2`. Menolak menimpa berkas yang ada tanpa `--timpa`. Alur di luar rekomendasi jenis diterima dengan catatan. Dengan `--audiens` (satu atau beberapa profil dari `data/audiens.json`, dipisah koma) `audiens.profil` terisi dan `caption.cps` diturunkan ke nilai efektif yang paling ketat (mis. `anak` memberi 13). |
-| `daftar` | Tabel 13 jenis (dengan alur yang cocok) dan 5 alur. `daftar jenis promo` atau `daftar alur formal` menampilkan rincian, termasuk tingkat bukti tiap nilai. `daftar audiens` menampilkan lima profil audiens dan `daftar audiens anak` rincian beserta buktinya. |
+| `daftar` | Tabel 13 jenis (dengan alur yang cocok) dan 6 alur. `daftar jenis promo` atau `daftar alur formal` menampilkan rincian, termasuk tingkat bukti tiap nilai. `daftar audiens` menampilkan lima profil audiens dan `daftar audiens anak` rincian beserta buktinya. |
 | `periksa` | Validasi skema: jenis dan alur dikenal, tahap sah, rasio sesuai preset, durasi target tidak melebihi durasi maks, `override` hanya untuk kunci preset yang ada (tipe dan enum dicek, kontras tidak boleh di bawah 4,5:1) dan butuh `overrideAlasan`, `tts-daring` dilarang untuk jenis `internal` atau `kepatuhan.sensitif`, tidak ada pola data pribadi (surel, NIK 16 digit, NIP 18 digit, nomor telepon; nilainya tidak ikut dicetak), serta konsistensi persetujuan. Bila `audiens.profil` ada, isinya harus profil yang dikenal; `caption.cps` di atas batas profil dan `kontrasMin` di bawah kebutuhan profil hanya `PERINGATAN`. Isian inti (judul, tujuan, audiens, pesan utama, CTA; untuk alur instruksional juga `tujuanBelajar`; untuk alur formal juga `kepatuhan.dasarHukum`) hanya peringatan pada tahap pertama dan menjadi galat setelah brief dilewati. `--video F` membandingkan hash SHA-256 video dengan hash gate berhash terakhir. Exit `0` atau `2`. |
 | `brief` | Brief Markdown deterministik: ringkasan, tujuan, audiens (beserta profil audiens, penyesuaian efektif, dan konteks `ukuranTeks` bila ada), pesan, struktur adegan, preset terpilih beserta tingkat bukti dan rujukan (nilai yang ditimpa ditandai), aturan teknis, kepatuhan, rencana tahap dengan checklist gate dan RACI, tabel persetujuan, dan kriteria selesai. Kolom kosong ditandai `[isi]`; tidak ada cap waktu. |
 | `setuju` | Mencatat persetujuan satu gate. `--tanggal` wajib (tidak memakai jam sistem agar hasilnya deterministik). Gate berhash (`G5` dan `G6` pada alur formal) wajib `--berkas`; yang dicatat adalah SHA-256 berkas itu. Tahap maju ke tahap sesudah gate. Persetujuan ditolak bila konsep belum cukup lengkap untuk tahap berikutnya. Alur `formal` menolak gate di luar urutan; alur lain hanya memberi catatan. Persetujuan yang sudah ada tidak bisa diubah: perubahan sesudah disahkan berarti versi baru dengan pengesahan ulang. |
+| `periksa-spec` | Memvalidasi `visual-spec.json` (skema alur `broll-ringkas`, lihat [Alur B-roll ringkas](#alur-b-roll-ringkas)); gagal tertutup, tiap galat berawalan jalur kunci (mis. `gerak[2].elemen: ...`). Exit `0` sah, `2` galat. |
 | `preset` | Mencetak `{ jenis, preset }` berisi preset efektif (preset jenis ditambah `override`) sebagai JSON, untuk disuntikkan ke komposisi lewat `--props-file`. Bila `audiens.profil` terisi, ditambah blok `audiens` (`profil`, `efektif`, `konteksUkuranTeks`). Selalu memuat `profil` (profil gerak transisi, mis. `standar`) dan `transisi` (preset transisi per peran), lihat [Transisi dan gerak](#transisi-dan-gerak). |
 | `sinkron-preset` | Menulis `scripts/preset-jenis.js` dari `data/jenis-video.json`; dengan `--periksa` hanya memeriksa dan exit `1` bila salinan basi. |
 
@@ -101,8 +103,58 @@ Urutan tahap (pra-produksi, produksi, pasca-produksi, distribusi, evaluasi) dan 
 | Instruksional (`instruksional`) | GA, GD, GV1, GV2, GV3, GI, GE | 2 | sedang-tinggi | `edukasi`, `panduan`, `internal` | 7 |
 | Formal (`formal`) | G1, G2, G3, R1, R2, G4, G5, G6 | 2 | tinggi | `formal`, `data`, `psa` | 10 |
 | Dokumenter (`dokumenter`) | G1, G2, R1, R2, G3, G4 | 3 | tinggi | `dokumenter` | 10 |
+| B-roll ringkas (`broll-ringkas`) | G1 (metafora), G2 (still), G3 (render), semuanya berhash | 1 | rendah | klip pendek apa pun (tidak ada jenis yang menjadikannya bawaan; pilih dengan `baru --alur broll-ringkas`) | 4 |
 
 Peran RACI memakai kode `PS` (pemilik/sponsor isi), `PM` (produser), `PN` (penulis naskah), `DS` (desainer gerak/operator awvd), `AU` (audio), `AH` (ahli materi), `KP` (kepatuhan/humas), `PJ` (pejabat pengesah), dan `QC`; satu orang boleh memegang beberapa peran. Alur `formal` menolak gate di luar urutan dan mewajibkan hash pada `G5` dan `G6` (versi yang disahkan harus sama dengan video terbit, diperiksa lewat `periksa konsep.json --video`). Pengesahan berjenjang oleh beberapa pejabat belum didukung sebagai beberapa tanda tangan per gate: satu gate mencatat satu penyetuju.
+
+### Alur B-roll ringkas
+
+Alur `broll-ringkas` (#153, KP-131) untuk klip pendek yang tampilannya perlu disepakati secara murah sebelum render penuh. Tiga gerbang berurutan, dari murah ke mahal, masing-masing mengunci berkas yang disetujui dengan SHA-256:
+
+```mermaid
+flowchart LR
+    S[visual-spec.json<br/>teks] --> G1{G1 Metafora<br/>PS}
+    G1 --> P[still.png<br/>gambar diam] --> G2{G2 Still<br/>PS}
+    G2 --> V[klip.mp4<br/>render] --> G3{G3 Render<br/>QC}
+    G3 --> T[T4 pakai atau unggah]
+    G3 -.->|hash spec atau PNG berubah| X[ditolak, kode 2]
+```
+
+| Gerbang | Artefak (`setuju --berkas`) | Yang diperiksa sebelum dicatat |
+| --- | --- | --- |
+| `G1` Metafora | `visual-spec.json` | Lolos skema `visual-spec` (sama dengan `periksa-spec`) |
+| `G2` Still | PNG | Tanda berkas PNG; hash spec G1 belum berubah |
+| `G3` Render | MP4 | Kotak `ftyp` MP4; hash spec G1 dan PNG G2 belum berubah |
+
+Aturan: (1) `urutanKetat`: G3 sebelum G2 (atau G2 sebelum G1) ditolak dengan exit `2` dan berkas konsep tidak berubah. (2) `rantaiHash`: berkas tiap gerbang harus berada di folder yang sama dengan `konsep.json`; `setuju` pada gerbang berikutnya dan `periksa` memeriksa ulang hash semua gerbang yang sudah disetujui, sehingga mengubah (atau menghapus) spec atau PNG sesudah disetujui menghasilkan galat `hash ... berubah sesudah disetujui` dan gerbang render tidak bisa dicatat; perubahan berarti versi baru dengan persetujuan ulang. (3) Persetujuan tidak dapat diubah dan tanggal datang dari `--tanggal` (tanpa jam sistem), sama dengan alur lain. (4) `periksa konsep.json --video klip.mp4` memverifikasi MP4 terhadap hash G3.
+
+Skema `visual-spec.json` (milik awvd, divalidasi oleh `periksa-spec` dan oleh `setuju --gate G1`; kunci tak dikenal ditolak):
+
+| Kunci | Isi |
+| --- | --- |
+| `versi` | `1` |
+| `id` | huruf kecil, angka, tanda hubung |
+| `makna` | pesan yang ingin dikomunikasikan (teks, maks. 300 karakter) |
+| `metafora` | `{ gagasan, alasan }`: gambaran visual dan alasan pemilihannya |
+| `durasiDetik` | angka positif, maksimal 30 |
+| `rasio` | `16:9`, `9:16`, `1:1`, atau `4:5` |
+| `elemen` | 1 sampai 12 objek `{ id, jenis, deskripsi }`; `jenis` salah satu `bentuk`, `teks`, `ikon`, `gambar`; `id` unik |
+| `gerak` | 1 sampai 24 langkah `{ elemen, aksi, awalDetik, akhirDetik }`; `elemen` merujuk `id` yang ada, `aksi` salah satu `masuk`, `keluar`, `geser`, `skala`, `pudar`, `tahan`, `0 <= awalDetik < akhirDetik <= durasiDetik` |
+
+Contoh fiktif: [`templates/konsep-contoh/visual-spec.json`](../templates/konsep-contoh/visual-spec.json). Alur kerja (tanggal dan peran fiktif):
+
+```bash
+bun run konsep -- baru --jenis sosial --alur broll-ringkas --judul "Kunci dan pintu" --out konsep.json
+bun run konsep -- periksa-spec visual-spec.json
+bun run konsep -- setuju konsep.json --gate G1 --oleh PS --tanggal 2026-12-06 --berkas visual-spec.json
+bun run render komposisi.html --still 60 --out still.png     # atau bun run lembar untuk banyak shot
+bun run konsep -- setuju konsep.json --gate G2 --oleh PS --tanggal 2026-12-06 --berkas still.png
+bun run render komposisi.html --out klip.mp4
+bun run periksa klip.mp4 --konsep konsep.json
+bun run konsep -- setuju konsep.json --gate G3 --oleh QC --tanggal 2026-12-06 --berkas klip.mp4
+```
+
+Pada tahap still, lembar kontak ([lembar-kontak.md](lembar-kontak.md)) dan modul gaya ([gaya-prosedural.md](gaya-prosedural.md)) boleh dipakai sebagai alat; keduanya tidak diwajibkan. Alur ini tidak membuat gambar atau video: semuanya dibuat dengan awvd atau berkas milik sendiri, tanpa model daring.
 
 ## Tingkat bukti
 
@@ -183,10 +235,15 @@ Berkas itu tidak boleh diedit tangan. Setelah mengubah `data/jenis-video.json`, 
 - Preset adalah bantuan keputusan, bukan standar. Hanya `periksa` yang menegakkan ambang, dan hanya sebagian (lihat [pemeriksaan-mutu.md](pemeriksaan-mutu.md)); `pemeriksaanTambahan` di data (logo, istilah pra-latih, nomor langkah, dan sejenisnya) adalah daftar periksa manual di brief.
 - Tidak ada hubungan otomatis antara `konsep.json` dan komposisi selain preset (termasuk profil gerak dan preset transisi) yang disuntikkan lewat props; komposisi yang tidak membaca `props.profil` atau `props.transisi` mengabaikannya.
 - Preset transisi per jenis dan pemetaan profil audiens ke profil gerak adalah keputusan desain tanpa riset; `periksa` tidak menilai pilihan transisi, dan tidak ada pemeriksa otomatis bahwa komposisi benar-benar memakai `props.profil`.
-- `setuju` mencatat siapa, kapan, dan hash artefak; ia tidak memverifikasi identitas penyetuju (bukan tanda tangan digital).
+- `setuju` mencatat siapa, kapan, dan hash artefak; ia tidak memverifikasi identitas penyetuju (bukan tanda tangan digital). Kunci hash alur `broll-ringkas` mencocokkan berkas di disk dengan hash yang tercatat di `konsep.json`; tidak ada yang mencegah `konsep.json` disunting tangan (gunakan riwayat git untuk itu), dan kesesuaian still dengan spec adalah penilaian manusia di gerbang, bukan pemeriksaan otomatis.
+- Alur `broll-ringkas` hanya memeriksa bentuk berkas (PNG, kotak `ftyp` MP4, skema spec); ia tidak menilai isi gambar atau video.
 - Data pribadi: `periksa` menyaring pola umum (surel, NIK, NIP, telepon), bukan jaminan; konsep dan brief di repo awvd wajib berdata fiktif.
 
 ## Changelog
+
+### 2026-12-06 - v1.3.0
+
+- Alur baru `broll-ringkas` (#153, KP-131): tiga gerbang berurutan G1 metafora (`visual-spec.json`), G2 still (PNG), G3 render (MP4), semuanya berhash dengan kunci rantai (mengubah spec atau PNG sesudah disetujui ditolak), skema `visual-spec.json`, dan subperintah `periksa-spec`. Alur dan gerbang lama tidak berubah. Jumlah alur menjadi 6.
 
 ### 2026-11-07 - v1.2.0
 
