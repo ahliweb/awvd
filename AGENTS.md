@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.13.1`
+- Version: `v1.14.0`
 - Last updated: `2026-12-07`
-- Changeset: `Papan koordinasi kini issue #195 (tersemat): klaim pekerjaan dan kunci rilis dicatat di sana sebelum membuat branch atau merge rilis.`
+- Changeset: `§Rilis dan Deployment: rilis bertag pertama v0.1.0, kebijakan Semantic Versioning untuk 0.y.z, tag tidak dipindah, repo proyek boleh mengunci tag (KP-147). Sebelumnya: Papan koordinasi kini issue #195 (tersemat): klaim pekerjaan dan kunci rilis dicatat di sana sebelum membuat branch atau merge rilis.`
 
 awvd adalah renderer video MP4 dari kode web (lihat [README.md](README.md)). Aturan di dokumen ini menurunkan **pedoman internal AhliWeb** (tidak publik): eksekusi terkelola orchestrator (skill `eksekusi-terkelola`), standar dokumen (skill `standar-dokumen-repo`), standar koordinasi kontributor, standar dokumen formal, dan prosedur pemakaian awvd (skill `video-terprogram`). Nomor keputusan `DL-0xx` merujuk decision log internal tersebut. Isi yang dibutuhkan agent sudah dituangkan di sini, jadi agent di repo ini tidak perlu mengakses pedoman internal.
 
@@ -169,13 +169,13 @@ flowchart TD
 
 - **Deployment: tidak berlaku.** awvd adalah alat CLI yang dijalankan lokal dan di CI. Tidak ada server, environment staging/production, atau GitHub Deployment, sehingga gerbang release readiness produk tidak berlaku.
 - **Penempatan di alur pengembangan produk:** awvd adalah alat internal, bukan produk berdata pengguna. Jalur yang dipakai adalah jalur ringkas: issue (bila perlu), implementasi, lalu PR dan CI. Pekerjaan yang kelak menyentuh data pribadi atau layanan daring harus dinilai ulang lebih dulu.
-- **Rilis:** belum ada tag maupun GitHub Release. `package.json` berversi `0.1.0` dan semua perubahan software dicatat di `CHANGELOG.md` bagian `[Unreleased]`. Keputusan perlu atau tidaknya rilis bertag ada di tangan pemilik.
+- **Rilis:** rilis bertag pertama `v0.1.0` (2026-12-07, GitHub Release, KP-147). Versi software mengikuti Semantic Versioning: selama `0.y.z`, perubahan tak kompatibel pada protokol runtime, flag CLI, atau skema data menaikkan minor dan perbaikan menaikkan patch; `1.0.0` (API dinyatakan stabil) hanya atas keputusan pemilik. Perubahan sesudah rilis dicatat di `CHANGELOG.md` bagian `[Unreleased]`. Keputusan kapan rilis berikutnya ada di tangan pemilik. Tag yang sudah dibuat tidak dipindah atau dihapus.
 - **Bila rilis diputuskan:**
   1. Ambil kunci rilis (papan koordinasi, atau umumkan ke pemilik bila belum ada papan) dan pastikan tidak ada merge lain selama rilis berjalan.
   2. Lewat PR rilis: pindahkan isi `[Unreleased]` ke `## [X.Y.Z] - YYYY-MM-DD`, lalu naikkan `version` di `package.json`.
   3. Setelah merge dan check SUCCESS, buat tag `vX.Y.Z` pada commit merge, lalu GitHub Release. Jangan lampirkan MP4 ke repo; aset rilis hanya bila pemilik memintanya.
   4. Verifikasi tag dan Release benar-benar ada (`gh release view vX.Y.Z`) sebelum menyatakan "sudah rilis", lalu lepas kunci.
-- **Penguncian oleh repo proyek:** repo proyek mengunci awvd ke SHA commit ([docs/arsitektur.md](docs/arsitektur.md) §Memakai awvd di repo proyek). Bila kelak ada tag rilis, repo proyek boleh mengunci tag. Karena itu perubahan jalur `scripts/` dan protokol runtime wajib ditandai di `CHANGELOG.md`.
+- **Penguncian oleh repo proyek:** repo proyek mengunci awvd ke SHA commit ([docs/arsitektur.md](docs/arsitektur.md) §Memakai awvd di repo proyek). Repo proyek juga boleh mengunci tag rilis (mis. `v0.1.0`). Karena itu perubahan jalur `scripts/` dan protokol runtime wajib ditandai di `CHANGELOG.md`.
 - Repo ini **tidak** memakai Release Changeset (`.changeset/`).
 
 ## Lisensi dan Aset
@@ -311,6 +311,10 @@ flowchart TD
 Template PR di `.github/pull_request_template.md` memuat checklist ini.
 
 ## Changelog
+
+### 2026-12-07 - v1.14.0
+
+- §Rilis dan Deployment: rilis bertag pertama `v0.1.0` (2026-12-07); kebijakan Semantic Versioning selama `0.y.z` (tak kompatibel menaikkan minor, perbaikan menaikkan patch, `1.0.0` atas keputusan pemilik); tag tidak dipindah atau dihapus; repo proyek boleh mengunci tag rilis (KP-147).
 
 ### 2026-12-07 - v1.13.1
 
