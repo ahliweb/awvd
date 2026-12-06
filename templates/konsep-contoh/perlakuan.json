@@ -1,0 +1,25 @@
+{
+  "versi": 1,
+  "konsepId": "demo-sop-tautan",
+  "logline": "Seorang staf baru menambah tautan di portal latihan dalam tiga langkah singkat (contoh fiktif).",
+  "struktur": {
+    "kandidat": [
+      { "id": "langkah", "nama": "Tiga langkah berurutan", "ringkasan": "Satu bidikan per langkah, dari membuka menu sampai memastikan tautan aktif." },
+      { "id": "sebelum-sesudah", "nama": "Sebelum dan sesudah", "ringkasan": "Mulai dari halaman kosong, lompat ke hasil jadi, lalu mundur menunjukkan caranya." }
+    ],
+    "terpilih": "langkah",
+    "alasan": "Tujuan belajar berupa prosedur berurutan; urutan langkah paling mudah diikuti pemula."
+  },
+  "bidikan": [
+    { "id": "buka-menu", "durasiDetik": 40, "framing": "lebar", "kamera": "tetap", "teksLayar": "Buka menu Tautan", "alasan": "Memberi konteks letak menu sebelum masuk ke detail." },
+    { "id": "isi-bidang", "durasiDetik": 60, "framing": "dekat", "kamera": "zoom-masuk", "teksLayar": "Isi tiga bidang wajib", "alasan": "Tiga bidang kecil perlu diperbesar agar terbaca." },
+    { "id": "jeda-napas", "durasiDetik": 10, "framing": "sedang", "kamera": "tetap", "alasan": "Memberi waktu mencerna sebelum langkah terakhir.", "jeda": true },
+    { "id": "cek-aktif", "durasiDetik": 40, "framing": "sedang", "kamera": "geser", "teksLayar": "Pastikan tautan aktif", "alasan": "Menutup prosedur dengan bukti bahwa tautan berfungsi." }
+  ],
+  "isyarat": [
+    { "detik": 40, "isyarat": "ganti bidikan saat narasi menyebut bidang wajib" },
+    { "detik": 110, "isyarat": "diam sejenak sebelum langkah terakhir" }
+  ],
+  "suara": { "narasi": "TTS lokal, nada percakapan", "musik": "tidak ada", "efek": "klik halus pada tiap langkah" },
+  "gaya": "bersih-datar"
+}

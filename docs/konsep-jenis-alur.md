@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.3.0`
+- Version: `v1.4.0`
 - Last updated: `2026-12-06`
-- Changeset: `Alur B-roll ringkas (broll-ringkas): tiga gerbang metafora, still, dan render yang dikunci hash, skema visual-spec.json dan subperintah periksa-spec (#153, KP-131). Sebelumnya: Menghubungkan konsep.json dengan modul transisi: bagian Transisi dan gerak di brief, field kurangiGerak, profil gerak dari audiens.profil, serta profil dan transisi di keluaran preset (isu #28).`
+- Changeset: `Artefak opsional perlakuan.json dan fakta.json: subperintah perlakuan (baru, periksa) dan fakta (periksa), pencocokan angka naskah, field konsep.json perlakuan dan fakta, bagian Perlakuan di brief (#173, KP-141). Sebelumnya: Alur B-roll ringkas (broll-ringkas): tiga gerbang metafora, still, dan render yang dikunci hash, skema visual-spec.json dan subperintah periksa-spec (#153, KP-131).`
 
 Saat mendesain konsep video ada dua pilihan awal: **jenis video** (formal, edukasi, kreatif, promo, dan seterusnya) dan **alur produksi** (dari ringkas sampai formal berjenjang). Keduanya adalah data, bukan kode: [`data/jenis-video.json`](../data/jenis-video.json) memuat 13 jenis beserta presetnya, dan [`data/alur-produksi.json`](../data/alur-produksi.json) memuat 6 alur beserta tahap, gate, RACI, dan artefaknya. `scripts/konsep.mjs` (`bun run konsep`) memakai data itu untuk membuat `konsep.json`, memeriksanya, menulis brief, dan mencatat persetujuan; `bun run periksa --konsep` memakainya sebagai ambang QC. Penyesuaian menurut audiens (ukuran teks, cps, kontras, kepadatan elemen) ada di [`data/audiens.json`](../data/audiens.json) dan dijelaskan di [visual-audiens.md](visual-audiens.md).
 
@@ -32,6 +32,9 @@ bun run konsep -- periksa konsep.json [--video F]
 bun run konsep -- brief konsep.json [--out brief.md]
 bun run konsep -- setuju konsep.json --gate G --oleh "Peran" --tanggal YYYY-MM-DD [--berkas F] [--catatan T]
 bun run konsep -- periksa-spec visual-spec.json
+bun run konsep -- perlakuan baru konsep.json --out perlakuan.json [--timpa]
+bun run konsep -- perlakuan periksa perlakuan.json --konsep konsep.json
+bun run konsep -- fakta periksa fakta.json [--naskah naskah.json]
 bun run konsep -- preset konsep.json
 bun run konsep -- sinkron-preset [--periksa] [--keluar F]
 ```
@@ -44,6 +47,7 @@ bun run konsep -- sinkron-preset [--periksa] [--keluar F]
 | `brief` | Brief Markdown deterministik: ringkasan, tujuan, audiens (beserta profil audiens, penyesuaian efektif, dan konteks `ukuranTeks` bila ada), pesan, struktur adegan, preset terpilih beserta tingkat bukti dan rujukan (nilai yang ditimpa ditandai), aturan teknis, kepatuhan, rencana tahap dengan checklist gate dan RACI, tabel persetujuan, dan kriteria selesai. Kolom kosong ditandai `[isi]`; tidak ada cap waktu. |
 | `setuju` | Mencatat persetujuan satu gate. `--tanggal` wajib (tidak memakai jam sistem agar hasilnya deterministik). Gate berhash (`G5` dan `G6` pada alur formal) wajib `--berkas`; yang dicatat adalah SHA-256 berkas itu. Tahap maju ke tahap sesudah gate. Persetujuan ditolak bila konsep belum cukup lengkap untuk tahap berikutnya. Alur `formal` menolak gate di luar urutan; alur lain hanya memberi catatan. Persetujuan yang sudah ada tidak bisa diubah: perubahan sesudah disahkan berarti versi baru dengan pengesahan ulang. |
 | `periksa-spec` | Memvalidasi `visual-spec.json` (skema alur `broll-ringkas`, lihat [Alur B-roll ringkas](#alur-b-roll-ringkas)); gagal tertutup, tiap galat berawalan jalur kunci (mis. `gerak[2].elemen: ...`). Exit `0` sah, `2` galat. |
+| `perlakuan`, `fakta` | Artefak opsional (bukan gerbang): `perlakuan baru` membuat kerangka, `perlakuan periksa --konsep` dan `fakta periksa [--naskah]` memvalidasi; exit `0` sah, `2` galat. Lihat [Perlakuan dan lembar fakta](#perlakuan-dan-lembar-fakta). |
 | `preset` | Mencetak `{ jenis, preset }` berisi preset efektif (preset jenis ditambah `override`) sebagai JSON, untuk disuntikkan ke komposisi lewat `--props-file`. Bila `audiens.profil` terisi, ditambah blok `audiens` (`profil`, `efektif`, `konteksUkuranTeks`). Selalu memuat `profil` (profil gerak transisi, mis. `standar`) dan `transisi` (preset transisi per peran), lihat [Transisi dan gerak](#transisi-dan-gerak). |
 | `sinkron-preset` | Menulis `scripts/preset-jenis.js` dari `data/jenis-video.json`; dengan `--periksa` hanya memeriksa dan exit `1` bila salinan basi. |
 
@@ -69,6 +73,7 @@ bun run periksa out/final.mp4 --konsep konsep.json --subtitle caption.vtt
 | `narasi`, `musik`, `kenyaringan`, `caption` | Pilihan proyek yang terisi dari preset. `narasi.mode`: `tanpa`, `tts-lokal`, `tts-daring`, `rekaman`. `caption`: `burnIn`, `cps`, `mode` (`pop-on` atau `sorot-kata`), `bahasa`. `kenyaringan`: `web` atau `siaran`. |
 | `kurangiGerak` | Opsional, boolean (bawaan `false`; `baru` menuliskan `false`). `true` memaksa profil gerak `kurangiGerak` pada transisi (lihat [Transisi dan gerak](#transisi-dan-gerak)). |
 | `kepatuhan` | `dasarHukum[]`, `izinPotret`, `klaim`, `dataNyata` (harus `false` pada contoh dan templat), `sensitif`. |
+| `perlakuan`, `fakta` | Opsional, jalur berkas relatif terhadap folder `konsep.json` ke `perlakuan.json` dan `fakta.json`; `periksa` memvalidasi isinya dan `brief` meringkas perlakuan (lihat [Perlakuan dan lembar fakta](#perlakuan-dan-lembar-fakta)). Tanpa field ini perilaku konsep tidak berubah. |
 | `persetujuan[]` | Satu entri per gate: `gate`, `nama`, `peranDiminta`, `status` (`menunggu` atau `disetujui`), `oleh`, `tanggal`, `hash`, `berkas`, `catatan`. |
 | `override{}`, `overrideAlasan` | Penimpa nilai preset yang tidak tercakup field di atas (mis. `transisi`, `easing`, `tipografi`, `kontrasMin`, `durasiMaks`). Kunci harus ada di preset; alasan wajib. Preset tidak memaksa, tetapi batas aksesibilitas (kontras minimal 4,5:1) tidak boleh diturunkan. |
 
@@ -156,6 +161,73 @@ bun run konsep -- setuju konsep.json --gate G3 --oleh QC --tanggal 2026-12-06 --
 
 Pada tahap still, lembar kontak ([lembar-kontak.md](lembar-kontak.md)) dan modul gaya ([gaya-prosedural.md](gaya-prosedural.md)) boleh dipakai sebagai alat; keduanya tidak diwajibkan. Alur ini tidak membuat gambar atau video: semuanya dibuat dengan awvd atau berkas milik sendiri, tanpa model daring.
 
+## Perlakuan dan lembar fakta
+
+Dua artefak **opsional** di samping `konsep.json` (#173, KP-141). Keduanya bukan gerbang: alur dan gerbang yang ada tidak berubah, dan konsep yang tidak merujuknya berperilaku persis seperti sebelumnya (`periksa`, `brief`, dan `preset` menghasilkan keluaran yang sama byte demi byte). Semuanya berjalan lokal, tanpa jaringan dan tanpa jam sistem.
+
+```mermaid
+flowchart LR
+    K[konsep.json<br/>perlakuan, fakta opsional] -->|periksa| P[perlakuan.json]
+    K -->|periksa| F[fakta.json]
+    P -->|durasi, cps| V1{valid?}
+    F --> V2{valid?}
+    N[naskah.json<br/>dibaca saja] -->|angka| M[cocokkan angka]
+    F --> M
+    V1 -->|ringkasan| B[brief.md]
+```
+
+### Perlakuan (`perlakuan.json`)
+
+```bash
+bun run konsep -- perlakuan baru konsep.json --out perlakuan.json [--timpa]
+bun run konsep -- perlakuan periksa perlakuan.json --konsep konsep.json
+```
+
+`perlakuan baru` menulis kerangka deterministik: tiga bidikan berdurasi sama (jumlahnya `durasiTarget`), dua struktur kandidat, dan semua isian `[isi]`; kerangka sengaja gagal `periksa` sampai semua `[isi]` diganti. Contoh terisi (fiktif) ada di `templates/konsep-contoh/perlakuan.json`.
+
+| Field | Isi |
+| --- | --- |
+| `versi`, `konsepId`, `logline` | `versi` `1`; `konsepId` (opsional) harus sama dengan `id` konsep; logline satu kalimat, wajib. |
+| `fps` | Opsional, bilangan bulat 1..120; dasar konversi `durasiFrame` (bawaan: fps preset konsep). |
+| `struktur` | `kandidat[]` (minimal dua, masing-masing `id`, `nama`, `ringkasan`), `terpilih` (id salah satu kandidat), dan `alasan` memilih. |
+| `bidikan[]` | `id` unik; tepat satu dari `durasiDetik` (angka > 0) atau `durasiFrame` (bilangan bulat > 0); `framing` (`lebar`, `sedang`, `dekat`, `detail`, `atas`, `ekstrem-lebar`); `kamera` (`tetap`, `geser`, `zoom-masuk`, `zoom-keluar`, `ikut`); `teksLayar` opsional; `alasan` wajib; `jeda: true` opsional untuk ruang napas. |
+| `isyarat[]` | Opsional: `{ detik, isyarat }` peta isyarat ke detik; detik tidak boleh melewati total durasi. |
+| `suara` | Opsional: `narasi`, `musik`, `efek` (teks bebas). |
+| `gaya` | Opsional: id gaya (huruf kecil, angka, tanda hubung) atau jalur berkas `gaya-visual.json`. **Hanya format yang dicek**; berkasnya tidak dibaca. |
+
+`periksa` gagal (exit `2`, tiap galat berawalan jalur kunci) bila: total durasi bidikan menyimpang dari `durasiTarget` konsep lebih dari toleransi (yang lebih besar dari 0,5 s dan 2% target); ada bidikan tanpa `alasan`; `teksLayar` terlalu panjang untuk durasi bidikannya; kunci tidak dikenal, id ganda, enum tak sah, struktur tak lengkap, atau ada isian `[isi]`; atau ada pola data pribadi (pemeriksa yang sama dengan konsep). Perlakuan tanpa bidikan `jeda` hanya `PERINGATAN`. Batas baca teks layar memakai `durasiBaca` runtime pada cps yang paling ketat dari preset, profil audiens, dan `caption.cps` konsep; teks `[isi]` dilewati karena ditolak sendiri.
+
+### Lembar fakta (`fakta.json`)
+
+```bash
+bun run konsep -- fakta periksa fakta.json [--naskah naskah.json]
+```
+
+`fakta.json` adalah array entri: `id` unik, `klaim`, `nilai` (opsional; angka, atau teks berisi tepat satu angka seperti `"45%"` atau `"Rp5.000"`), `satuan` (opsional), `sumber[]` (`judul`, `penerbit`, `url` opsional, `diaksesPada` `YYYY-MM-DD`, `kutipan` opsional), `status` (`terverifikasi`, `perlu-cek`, `ditolak`), dan `catatan` opsional. Gagal bila entri `terverifikasi` tidak punya sumber atau sumbernya tanpa `diaksesPada`, `diaksesPada` bukan tanggal sah, id ganda, `url` tidak berbentuk `http(s)://domain/...`, atau ada pola data pribadi. Entri `perlu-cek` tanpa sumber hanya peringatan. URL **tidak** diverifikasi daring dan tanggal akses datang dari data (bukan jam sistem). Contoh: `templates/konsep-contoh/fakta.json`.
+
+Dengan `--naskah` (skema `naskah.json`, lihat [narasi-caption.md](narasi-caption.md); hanya dibaca), angka di tiap kalimat dicocokkan dengan `nilai` entri:
+
+| Keadaan angka | Hasil |
+| --- | --- |
+| Tidak ada entri bernilai sama | `PERINGATAN` |
+| Cocok dengan entri `terverifikasi` | aman |
+| Cocok hanya dengan entri `perlu-cek` | galat |
+| Cocok dengan entri `ditolak` | galat |
+
+Normalisasi angka Indonesia: titik pemisah ribuan dan koma desimal (`1.234,5` menjadi 1234,5; `1.234.567` menjadi 1234567), `45%` atau `45 persen` bernilai 45 dengan satuan persen, `Rp5.000` atau `Rp 5.000` bernilai 5000 dengan satuan rupiah. Satuan dibandingkan hanya bila kedua sisi punya satuan (persen atau rupiah). Dari `bacaan` kalimat, angka yang ditulis dengan kata ikut dicocokkan bila mudah (`sembilan puluh persen`, `lima ribu rupiah`, `tiga koma lima persen`).
+
+Batas pencocokan (hasilnya bantuan tinjau, bukan bukti kebenaran):
+
+- Angka pada teks naskah, bukan di layar; mencocokkan angka di layar lewat browser (mis. `bun run cek`) belum ada.
+- Angka dekoratif (tahun, nomor urut, "12 tautan contoh") memberi peringatan palsu; abaikan atau masukkan ke lembar fakta.
+- Angka dalam kata hanya dari `bacaan`; kata bilangan tunggal tanpa penanda ("satu wadah", "dua langkah") dilewati, begitu pula tanggal, jam, rentang (`5-10`), dan angka yang menempel pada huruf (`G1`, `COVID-19`).
+- Titik diikuti tiga digit dibaca pemisah ribuan (`1.500` menjadi 1500); titik lain dibaca desimal (`3.5`).
+- Kecocokan hanya pada nilai angka; kemiripan makna klaim tidak dinilai.
+
+### Merujuk dari konsep.json
+
+Field opsional `perlakuan` dan `fakta` berisi jalur berkas relatif terhadap folder `konsep.json`. `periksa konsep.json` lalu ikut memvalidasi berkas itu (galat berawalan `perlakuan:` atau `fakta:`; berkas hilang atau bukan JSON gagal). `brief` menambahkan bagian `## Perlakuan` (logline, struktur terpilih, ringkasan bidikan, dan status validasinya) hanya bila `perlakuan` terisi.
+
 ## Tingkat bukti
 
 Setiap atribut preset membawa `bukti.tingkat` dan `bukti.rujukan`:
@@ -237,9 +309,14 @@ Berkas itu tidak boleh diedit tangan. Setelah mengubah `data/jenis-video.json`, 
 - Preset transisi per jenis dan pemetaan profil audiens ke profil gerak adalah keputusan desain tanpa riset; `periksa` tidak menilai pilihan transisi, dan tidak ada pemeriksa otomatis bahwa komposisi benar-benar memakai `props.profil`.
 - `setuju` mencatat siapa, kapan, dan hash artefak; ia tidak memverifikasi identitas penyetuju (bukan tanda tangan digital). Kunci hash alur `broll-ringkas` mencocokkan berkas di disk dengan hash yang tercatat di `konsep.json`; tidak ada yang mencegah `konsep.json` disunting tangan (gunakan riwayat git untuk itu), dan kesesuaian still dengan spec adalah penilaian manusia di gerbang, bukan pemeriksaan otomatis.
 - Alur `broll-ringkas` hanya memeriksa bentuk berkas (PNG, kotak `ftyp` MP4, skema spec); ia tidak menilai isi gambar atau video.
+- Perlakuan dan lembar fakta opsional dan tidak menjadi gerbang; `periksa` hanya memeriksa bentuk, durasi, dan batas baca, bukan mutu gagasan atau kebenaran klaim, dan tidak memverifikasi URL. Aturan pencocokan angka dan batasnya ada di [Perlakuan dan lembar fakta](#lembar-fakta-faktajson).
 - Data pribadi: `periksa` menyaring pola umum (surel, NIK, NIP, telepon), bukan jaminan; konsep dan brief di repo awvd wajib berdata fiktif.
 
 ## Changelog
+
+### 2026-12-06 - v1.4.0
+
+- Bagian baru Perlakuan dan lembar fakta (#173, KP-141): subperintah `perlakuan baru|periksa` dan `fakta periksa [--naskah]`, validator perlakuan (total durasi terhadap target, alasan tiap bidikan, batas baca teks layar), validator lembar fakta, pencocokan angka naskah berformat Indonesia, field opsional `perlakuan` dan `fakta` di `konsep.json`, dan bagian `## Perlakuan` di `brief`. Tanpa gerbang baru; konsep tanpa rujukan tidak berubah.
 
 ### 2026-12-06 - v1.3.0
 
