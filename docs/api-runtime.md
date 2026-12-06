@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.8.0`
+- Version: `v1.9.0`
 - Last updated: `2026-12-06`
-- Changeset: `Bagian Props dan skema props: kontrak props yang diterima komposisi, skema props opsional (bawaan diterapkan renderer, kunci tak dikenal ditolak), dan batas ?props= (F8/08, #127, KP-124). Sebelumnya: Menambahkan tahan, benihDidih, kurvaMonoton, dan sampul (F8/01) ke tabel API.`
+- Changeset: `Bagian Frame pecahan (subFrame): `defineVideo({ subFrame: true })`, `renderFrame(frame, { pecahan: true })`, rentang, dan perilaku tiap helper pada frame pecahan (motion blur `--blur-gerak`, F9/08, #157, KP-135); API lama tidak berubah. Sebelumnya: Bagian Props dan skema props (F8/08, #127, KP-124).`
 
 Referensi API `scripts/runtime.js`, yang dimuat komposisi lewat `<script src=".../scripts/runtime.js">`. Konsep komposisi dan protokol dengan renderer ada di [arsitektur.md](arsitektur.md); dasar riset dan checklist pemakaian helper ada di [pedoman-produksi.md](pedoman-produksi.md).
 
@@ -16,9 +16,9 @@ Semua fungsi tersedia sebagai global dan di `window.VideoTerprogram`.
 
 | API | Keterangan |
 | --- | --- |
-| `defineVideo({ width, height, fps, durationInFrames, render(frame, ctx) })` | Mendaftarkan komposisi dan membuat `window.video`. Semua angka wajib positif; `durationInFrames` bilangan bulat; `render` wajib fungsi. Melempar galat bila tidak valid. |
-| `ctx` (argumen kedua `render`) | `{ fps, durationInFrames, width, height, props, detik }`; `detik = frame / fps`. |
-| `window.video` | `{ width, height, fps, durationInFrames, renderFrame(n) }`. `renderFrame` membulatkan `n`, menolak di luar `0..durationInFrames-1`, dan menjalankan render secara berurutan (satu pada satu waktu). |
+| `defineVideo({ width, height, fps, durationInFrames, subFrame = false, render(frame, ctx) })` | Mendaftarkan komposisi dan membuat `window.video`. Semua angka wajib positif; `durationInFrames` bilangan bulat; `render` wajib fungsi; `subFrame` (opsional) harus `true` atau `false` dan menyatakan bahwa `render` aman dipanggil dengan frame pecahan ([Frame pecahan](#frame-pecahan-subframe)). Melempar galat bila tidak valid. |
+| `ctx` (argumen kedua `render`) | `{ fps, durationInFrames, width, height, props, detik }`; `detik = frame / fps` (juga untuk frame pecahan). |
+| `window.video` | `{ width, height, fps, durationInFrames, subFrame, renderFrame(n, opsi) }`. `renderFrame(n)` membulatkan `n`, menolak di luar `0..durationInFrames-1`, dan menjalankan render secara berurutan (satu pada satu waktu). `renderFrame(f, { pecahan: true })` memakai `f` pecahan apa adanya, hanya bila `subFrame` true. `subFrame` adalah `true` bila komposisi menyatakannya, selain itu `false`. |
 | `interpolasi(frame, masukan[], keluaran[], { clamp = true, easing })` | Pemetaan piecewise-linear. `masukan` naik tegas, panjang sama dengan `keluaran`, minimal 2 titik. `clamp: false` mengekstrapolasi linear. Easing hanya berlaku di dalam segmen. |
 | `keyframe(frame, [{ pada, nilai, easing? }], { clamp = true, easing })` | Lintasan nilai sembarang properti dengan easing per segmen. `pada` = frame (angka terhingga, naik tegas, boleh pecahan); `nilai` = angka atau larik angka (panjang sama di semua titik, mis. `[x, y]` atau `[r, g, b]`; hasil larik baru tiap panggilan). `easing` pada titik i berlaku untuk segmen i ke i+1 dan berupa nama easing, `[x1, y1, x2, y2]`, atau fungsi; titik terakhir tidak boleh punya `easing`. Titik tanpa `easing` memakai `opsi.easing`, lalu linear. Nilai di setiap titik persis `nilai`-nya (tanpa galat pembulatan easing), di antara titik mengikuti easing segmen; `clamp: false` mengekstrapolasi linear dari segmen pertama atau terakhir. Argumen tak sah (kurang dari 2 titik, `pada` tak naik, tipe nilai campur, easing tak dikenal) melempar galat. Pemakaian ulang `easing.*`; murni dari frame. Contoh: `keyframe(frame, [{ pada: 0, nilai: [0, 0], easing: "keluarCubic" }, { pada: 30, nilai: [100, 40], easing: "linear" }, { pada: 60, nilai: [100, 0] }])`. |
 | `easing.*` | `linear`, `masukQuad`, `keluarQuad`, `masukKeluarQuad`, `masukCubic`, `keluarCubic`, `masukKeluarCubic`, `masukBack`, `keluarBack`, `keluarElastis`, dan `bezier(x1, y1, x2, y2)` (setara `cubic-bezier` CSS). |
@@ -105,6 +105,23 @@ const peta = petaWaktuKlip(ramp, 61); // peta[60] === 119, frame sumber terbesar
 
 **Audio.** `petaWaktuKlip` hanya memetakan gambar. `scripts/audio.mjs` memakai fungsi yang sama untuk meregangkan audio klip ber-speed (konstan dan ramp) dengan `atempo` sinkron dalam 1 frame, jangkauan 0,5 sampai 4x ([video-tertanam-audio.md](video-tertanam-audio.md#audio-klip-ber-speed-atempo)). Reverse dan freeze tidak punya pemetaan audio, jadi klip itu harus dibisukan di rencana audio agar suara tidak lepas dari gambar.
 
+## Frame pecahan (subFrame)
+
+Dipakai motion blur sub-frame (`render.mjs --blur-gerak N`, [cli.md](cli.md#motion-blur-sub-frame)). Bersifat aditif dan opt-in; komposisi yang tidak menyatakannya tidak berubah sedikit pun.
+
+- **Pernyataan.** `defineVideo({ ..., subFrame: true })` berarti `render(frame, ctx)` adalah fungsi kontinu dari waktu dan aman menerima `frame` pecahan. `window.video.subFrame` meneruskannya ke renderer; `--blur-gerak` pada komposisi tanpa pernyataan ini ditolak dengan kode keluar 2.
+- **Protokol.** `renderFrame(frame)` tanpa opsi membulatkan `frame` seperti dulu (`render` selalu menerima bilangan bulat). `renderFrame(frame, { pecahan: true })` memakai `frame` apa adanya (`ctx.frame` pecahan, `ctx.detik = frame / fps`); pada komposisi tanpa `subFrame: true` panggilan itu ditolak dengan galat jelas. Tidak ada `ctx` baru: yang berubah hanya nilai `frame` dan `detik`.
+- **Rentang.** Sama untuk kedua bentuk: `Math.round(frame)` harus di `0..durationInFrames-1`. Frame pecahan karena itu boleh berada di `[-0,5; durationInFrames - 0,5)`: frame 0 dapat menerima -0,25 dan frame terakhir `durationInFrames - 1 + 0,25`, sehingga komposisi yang mengindeks larik atau berkas dengan `frame` harus membulatkannya sendiri (`Math.floor` atau `Math.round`).
+- **Helper pada frame pecahan** (tidak ada yang membulatkan diam-diam):
+
+| Perilaku | Helper | Catatan |
+| --- | --- | --- |
+| Kontinu | `interpolasi`, `keyframe`, `kurvaMonoton`, `pegas`, `urutan`, `fade`, `sampul`, `berjenjang`, `ms`, `easing.*`, `kenBurns`, dan `Kamera.*` (`kamera.js`) | Hasilnya fungsi kontinu dari `frame`; inilah yang dirata-ratakan blur. |
+| Tangga (lantai) | `tahan`, `benihDidih`, `indeksFrameKlip` tanpa `opsi.waktu` | Memakai `floor` dari frame. Sampel dalam satu kelompok memberi hasil sama; sampel yang melewati batas kelompok memberi dua pose, dua seed, atau dua frame klip, jadi pada frame batas blur mencampur keduanya. Bulatkan `frame` sendiri sebelum memanggilnya bila itu tak diinginkan. |
+| Bilangan bulat | `frameSumber` dan `indeksFrameKlip` dengan `opsi.waktu` | Menolak `frameLokal` pecahan dengan galat jelas: aritmetikanya bilangan bulat dan blur klip sumber tidak dipalsukan. |
+
+- **Tidak berubah:** mode URL `?preview` dan `?frame=N` (frame bulat), aturan determinisme, dan keluaran komposisi mana pun saat `--blur-gerak` tidak dipakai.
+
 ## Props dan skema props
 
 `ctx.props` (argumen kedua `render`) adalah objek yang sama dengan `window.videoProps`: dari `--props`/`--props-file` (atau `?props=` saat pratinjau), dan bila komposisi punya **skema props** (`props.skema.json` di foldernya atau `--skema-props`), yaitu props yang sudah divalidasi dan diberi nilai bawaan oleh `render.mjs` sebelum Chromium diluncurkan. Komposisi dengan skema boleh langsung membaca `ctx.props.kunci` tanpa menulis bawaan di kode; kuncinya terjamin ada, berjenis benar, dan dalam batas. Tanpa skema `ctx.props` tetap JSON bebas seperti sebelumnya dan komposisi menjaga bawaannya sendiri (mis. `Object.assign({ judul: "..." }, ctx.props)`).
@@ -144,6 +161,10 @@ Sumber tiap helper (rincian dan tingkat buktinya ada di baris tabel di atas dan 
 | `presetJenis` | Preset bertingkat bukti ([konsep-jenis-alur.md](konsep-jenis-alur.md#tingkat-bukti)) |
 
 ## Changelog
+
+### 2026-12-06 - v1.9.0
+
+- Bagian Frame pecahan (subFrame) (F9/08, #157, KP-135): `defineVideo({ subFrame })`, `renderFrame(frame, { pecahan: true })`, `window.video.subFrame`, rentang frame pecahan, dan tabel perilaku helper (kontinu, tangga, bilangan bulat). Aditif; tanpa `subFrame: true` perilaku runtime tidak berubah.
 
 ### 2026-12-06 - v1.8.0
 

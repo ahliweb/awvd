@@ -20,6 +20,26 @@ export const KUALITAS_JPEG = 95;
 
 const BATAS_DAFTAR_BLOKIR = 20;
 
+// -------------------------------------------------------------- motion blur sub-frame
+/** Sudut rana bawaan `--blur-gerak` (derajat): rana terbuka separuh durasi frame, seperti kamera film 180 derajat. */
+export const SUDUT_RANA_BAWAAN = 180;
+/** Rentang jumlah sampel sub-frame per frame untuk `--blur-gerak N`. */
+export const SAMPEL_BLUR_MIN = 2;
+export const SAMPEL_BLUR_MAKS = 16;
+
+/**
+ * Frame pecahan (relatif terhadap nomor frame, bukan absolut) untuk N sampel pada sudut rana tertentu.
+ * Rana terbuka s = sudut / 360 frame, DIPUSATKAN pada instan frame (offset 0 = isi frame tanpa blur). Interval
+ * rana dibagi N bagian sama panjang dan sampel k diambil di tengah bagian ke-k:
+ *   offset(k) = ((2k + 1) / (2N) - 1/2) * s   untuk k = 0..N-1
+ * Offsetnya simetris terhadap 0 dan seluruhnya di [-s/2, s/2], jadi sudut <= 360 menjaga frame pecahan di
+ * dalam [n - 0,5; n + 0,5] (rentang yang diterima renderFrame). Bobot rata (rana kotak); perata-rataan di ffmpeg.
+ */
+export function offsetSampel(jumlah, sudut = SUDUT_RANA_BAWAAN) {
+  const s = sudut / 360;
+  return Array.from({ length: jumlah }, (_, k) => ((2 * k + 1) / (2 * jumlah) - 0.5) * s);
+}
+
 // ---------------------------------------------------------------- URL komposisi
 /** @throws {Error} dengan properti kode = 2 bila berkas komposisi tidak ada */
 export function urlKomposisi(arg) {
@@ -136,8 +156,8 @@ export const filterPerkecil = (w, h) => `scale=${w}:${h}:flags=lanczos+accurate_
  * @param {{catat(url: string): void, tidakBisa(alasan: string): void}} [p.lacak] pelacak berkas untuk cache
  *   segmen (render-cache.mjs); hanya mendengarkan peristiwa jaringan, tidak mengubah halaman atau keluaran
  *
- * Objek sesi yang dikembalikan: { cfg, versiBrowser, periksaDom, ambil, hangatkan, jaring, sinkron, tutup,
- * evaluasi }. `evaluasi(fn, arg)` adalah hook baca-saja untuk alat pemeriksa seperti cek.mjs (KP-125):
+ * Objek sesi yang dikembalikan: { cfg, subFrame, versiBrowser, periksaDom, ambil, hangatkan, jaring, sinkron, tutup,
+ * evaluasi }. `ambil(n, pecahan = false)`: dengan pecahan true, n boleh pecahan (sampel motion blur; lihat offsetSampel). `evaluasi(fn, arg)` adalah hook baca-saja untuk alat pemeriksa seperti cek.mjs (KP-125):
  *   - `fn` HARUS fungsi JavaScript (bukan string) yang ditulis di kode awvd sendiri. Teks fungsi dikirim ke
  *     halaman, jadi `fn` tidak boleh merujuk variabel di luar dirinya. Fungsi dari input pengguna (props,
  *     argumen CLI, berkas komposisi) tidak boleh dilewatkan; string ditolak dengan TypeError.
@@ -205,9 +225,9 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
         "Pastikan komposisi memuat runtime.js dan memanggil defineVideo(...).",
       );
     }
-    const cfg = await page.evaluate(() => {
+    const { subFrame, ...cfg } = await page.evaluate(() => {
       const v = window.video;
-      return { width: v.width, height: v.height, fps: v.fps, durationInFrames: v.durationInFrames };
+      return { width: v.width, height: v.height, fps: v.fps, durationInFrames: v.durationInFrames, subFrame: v.subFrame === true };
     });
     for (const k of ["width", "height", "fps", "durationInFrames"]) {
       if (!Number.isFinite(cfg[k]) || cfg[k] <= 0) throw new Error(`window.video.${k} tidak valid: ${cfg[k]}`);
@@ -248,9 +268,11 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
     const cdp = await context.newCDPSession(page);
     if (transparan) await cdp.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
     const param = tangkap === "jpeg" ? { format: "jpeg", quality: KUALITAS_JPEG } : { format: "png", optimizeForSpeed: true };
-    const ambil = async (n) => {
-      await page.evaluate(async (f) => {
-        await window.video.renderFrame(f);
+    // `pecahan` true: frame pecahan untuk sampel motion blur (hanya komposisi ber-subFrame, lihat runtime.js);
+    // bawaan false memanggil renderFrame(n) persis seperti sebelumnya.
+    const ambil = async (n, pecahan = false) => {
+      await page.evaluate(async ([f, pecahanHalaman]) => {
+        await window.video.renderFrame(f, pecahanHalaman ? { pecahan: true } : undefined);
         // jaring pengaman: face yang baru ditambahkan di dalam render() dimuat sebelum tangkapan
         const fs = document.fonts;
         if (fs.size) {
@@ -258,7 +280,7 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
           if (belum.length) await Promise.allSettled(belum.map((x) => x.load()));
           if (fs.status === "loading") await fs.ready;
         }
-      }, n);
+      }, [n, pecahan]);
       const { data } = await cdp.send("Page.captureScreenshot", {
         ...param,
         // skala >= 1 lewat clip.scale: layout tetap w x h, raster dibuat ulang tajam pada ukuran akhir
@@ -280,6 +302,8 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
 
     return {
       cfg,
+      /** Komposisi menyatakan defineVideo({ subFrame: true }); bukan bagian cfg agar kunci cache tak berubah. */
+      subFrame,
       versiBrowser: browser.version(),
       /** Elemen yang isinya tak terlacak lengkap lewat peristiwa jaringan; teks alasan atau null. */
       periksaDom: async () => {

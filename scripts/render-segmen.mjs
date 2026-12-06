@@ -14,6 +14,13 @@
  *          (ffmpeg hanya dipakai bila --skala < 1, untuk memperkecil); `--digit` lebar nomor
  * `--transparan` (webm dan png) membuat latar bawaan halaman transparan saat tangkapan.
  *
+ * Motion blur sub-frame (`--blur-gerak N [--sudut-rana S]`, KP-135, hanya mp4; bawaan mati = jalur di atas
+ * persis): tiap frame ditangkap N kali pada frame pecahan `offsetSampel(N, S)` (komposisi ber-subFrame), N
+ * tangkapan per frame dikirim ke ffmpeg pada laju fps x N, lalu `tmix` (bobot rata, bilangan bulat) merata-
+ * ratakan tiap N tangkapan menjadi satu frame sebelum encode yang sama. Hanya frame ke-N dari tiap kelompok yang
+ * dipertahankan (jendela penuh), jadi segmen tetap tidak bergantung segmen lain. Berkas `--md5` memuat satu
+ * baris per TANGKAPAN (`<frame>.<sampel> <md5>`), bukan per frame.
+ *
  * Dengan `--deps F` (cache segmen): semua berkas lokal yang diminta halaman selama proses ini hidup
  * dicatat, lalu manifest berkas + sha256 ditulis ke F (render-cache.mjs). Hanya mendengarkan peristiwa
  * jaringan; tidak memengaruhi piksel.
@@ -27,7 +34,7 @@ import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cariBrowser } from "./browser.js";
 import { buatPelacak } from "./render-cache.mjs";
-import { bukaSesi, buatJaring, filterPerkecil, hostAsal, klasifikasiGalat, urlKomposisi } from "./render-sesi.mjs";
+import { bukaSesi, buatJaring, filterPerkecil, hostAsal, klasifikasiGalat, offsetSampel, urlKomposisi } from "./render-sesi.mjs";
 
 // Parameter encode per segmen. Dipatok agar keluaran tidak bergantung jumlah inti mesin:
 // -threads 2 membuat x264 memakai jumlah thread tetap (thread otomatis mengubah byte keluaran).
@@ -51,6 +58,8 @@ const { values: o, positionals } = parseArgs({
     format: { type: "string", default: "mp4" },
     transparan: { type: "boolean", default: false },
     digit: { type: "string", default: "6" },
+    "blur-gerak": { type: "string" },
+    "sudut-rana": { type: "string" },
   },
 });
 
@@ -66,15 +75,32 @@ const digit = Number(o.digit);
 const tmpAntara = `${o.out}.antara.nut`; // gif: tangkapan tanpa rugi untuk dua pass
 const tmpPalet = `${o.out}.palet.png`;
 const lacak = o.deps ? buatPelacak() : null;
+// Motion blur sub-frame (KP-135): 0 = mati (jalur lama persis). Hanya mp4; render.mjs sudah memvalidasi, ini jaring pengaman.
+const BLUR = o["blur-gerak"] === undefined ? 0 : Number(o["blur-gerak"]);
+const OFFSET_BLUR = BLUR ? offsetSampel(BLUR, Number(o["sudut-rana"])) : [];
+if (BLUR && (!Number.isInteger(BLUR) || BLUR < 2 || FORMAT !== "mp4" || !Number.isFinite(OFFSET_BLUR[0]))) {
+  console.error("render-segmen.mjs: --blur-gerak butuh bilangan bulat >= 2, --sudut-rana angka, dan --format mp4");
+  process.exit(2);
+}
+/** Laju masukan ffmpeg: fps (bawaan) atau fps x N bila tiap frame terdiri atas N tangkapan sub-frame. */
+const lajuMasukan = (fps) => (BLUR ? String(Number((fps * BLUR).toPrecision(12))) : String(fps));
+/**
+ * Awal rantai filter motion blur: rata-ratakan jendela N tangkapan (bobot 1 semua, pembagi tetap), simpan hanya
+ * keluaran ke-N tiap kelompok (jendela penuh), beri PTS kelipatan N (= waktu frame), lalu kembali ke rgb24 agar
+ * rantai berikutnya sama dengan jalur tanpa blur. Kosong bila blur mati.
+ */
+const awalBlur = BLUR
+  ? `tmix=frames=${BLUR}:weights='${Array(BLUR).fill(1).join(" ")}',select='eq(mod(n,${BLUR}),${BLUR - 1})',setpts=PTS-${BLUR - 1},format=rgb24,`
+  : "";
 
 function argumenFfmpeg({ fps, w, h }) {
-  const a = ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(fps),
+  const a = ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", lajuMasukan(fps),
     "-c:v", o.tangkap === "jpeg" ? "mjpeg" : "png", "-i", "-", "-map", "0:v"];
   // Crop dulu: dimensi ganjil dipotong 1 px ke genap (yuv420p mewajibkan genap).
   // Lalu RGB penuh (sRGB dari browser) -> YUV BT.709 rentang TV, eksplisit.
   // Skala < 1: perkecil dari tangkapan skala 1 ke w x h (RGB, sebelum konversi warna).
   const perkecil = skala < 1 ? `${filterPerkecil(w, h)},` : "";
-  a.push("-vf", `${perkecil}crop=trunc(iw/2)*2:trunc(ih/2)*2,scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709`);
+  a.push("-vf", `${awalBlur}${perkecil}crop=trunc(iw/2)*2:trunc(ih/2)*2,scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709`);
   // Profil sesuai YouTube Help "Recommended upload encoding settings": H.264 High,
   // 4:2:0, progresif, B-frame 2, GOP tertutup = setengah fps, SDR BT.709.
   a.push(
@@ -169,6 +195,7 @@ try {
   if (sampai >= cfg.durationInFrames) throw new Error(`segmen ${dari}..${sampai} di luar komposisi 0..${cfg.durationInFrames - 1}`);
   const lebar = Math.round(cfg.width * skala);
   const tinggi = Math.round(cfg.height * skala);
+  if (BLUR && !sesi.subFrame) throw new Error("komposisi tidak menyatakan defineVideo({ subFrame: true }); --blur-gerak tidak dapat dipakai");
 
   await sesi.hangatkan(dari);
 
@@ -188,6 +215,17 @@ try {
   const md5 = o.md5 ? [] : null;
   for (let n = dari; n <= sampai; n++) {
     if (ffmpegMati) break;
+    if (BLUR) {
+      // N tangkapan pada frame pecahan n + offset; urutan tulis = urutan sampel (jendela tmix = satu frame)
+      for (let k = 0; k < BLUR && !ffmpegMati; k++) {
+        const buf = await sesi.ambil(n + OFFSET_BLUR[k], true);
+        if (md5) md5.push(`${n}.${k} ${new Bun.CryptoHasher("md5").update(buf).digest("hex")}`);
+        ffmpeg.stdin.write(buf);
+        await ffmpeg.stdin.flush();
+      }
+      process.stdout.write(`P ${n - dari + 1}\n`);
+      continue;
+    }
     const buf = await sesi.ambil(n);
     if (md5) md5.push(`${n} ${new Bun.CryptoHasher("md5").update(buf).digest("hex")}`);
     if (ffmpeg) {

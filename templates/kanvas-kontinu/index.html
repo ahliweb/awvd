@@ -108,8 +108,10 @@
 
   function angkaTeks(v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
 
+  // subFrame: true menyatakan render(frame) kontinu dari waktu (semua gerak dari Kamera.jalur, interpolasi,
+  // dan pegas), jadi aman untuk motion blur `--blur-gerak N`. Tanpa flag itu, keluaran tidak berubah.
   defineVideo({
-    width: W, height: H, fps: FPS, durationInFrames: DURASI,
+    width: W, height: H, fps: FPS, durationInFrames: DURASI, subFrame: true,
     render: function (frame) {
       var s = Kamera.jalur(frame, titik, { lebar: W, tinggi: H, fps: FPS, kurangiGerak: KURANGI,
         getar: GETAR > 0 ? { besar: GETAR, kunci: "kanvas" } : null });
