@@ -3,7 +3,7 @@
 ## Metadata
 
 - Version: `v1.32.0`
-- Last updated: `2026-12-06`
+- Last updated: `2026-12-07`
 - Changeset: `F10 selesai (F10/01–F10/06); paritas fitur memuat potong per kata, tokoh beranimasi, gaya visual konsisten, perlakuan dan lembar fakta, serta kontinuitas elemen antar-potongan. Sebelumnya: Fase baru F10 Penyutradaraan terstruktur (epik #168, KP-136) dari empat kandidat ditunda terakhir dengan cakupan pilihan pemilik; Kandidat ditunda kini memuat bagian di luar cakupan F10; milestone F1 sampai F10.`
 
 ## Visi
@@ -51,7 +51,7 @@ Status memakai `rencana | berjalan | selesai | ditunda | dibatalkan`.
 | F7 | F7 Tinjau mutu otomatis | Alat tinjau dan pemeriksaan otomatis sebelum dan sesudah render, dari riset rujukan eksternal ([riset-rujukan-eksternal.md](riset-rujukan-eksternal.md)) | Lint statis komposisi, lembar kontak, pemeriksaan kontinuitas di `periksa` (hitam, beku, senyap, potongan keras), audit komposisi di browser (tata letak, kontras, keterbacaan), dan uji independensi frame ter-merge dengan uji dan dokumen | selesai (F7/01–F7/08, 2026-12-06) | [#111](https://github.com/ahliweb/awvd/issues/111) |
 | F8 | F8 Gaya, gerak, dan suara prosedural | Helper dan modul generik yang murni dari nomor frame atau ber-seed, dari riset rujukan eksternal | Helper gerak runtime, modul gaya prosedural dan kamera kanvas kontinu dengan templat generik, efek suara prosedural dan trek efek di rencana audio, audit ketukan, analisis audio per frame, dan skema props bertipe ter-merge dengan uji dan dokumen | selesai (F8/01–F8/08, 2026-12-06) | [#112](https://github.com/ahliweb/awvd/issues/112) |
 | F9 | F9 Keluaran dan produksi lanjutan | Kemampuan keluaran dan produksi yang ditunda dari riset rujukan eksternal, dikerjakan atas keputusan pemilik (KP-127) | Kunci berkas keluaran, render massal dari daftar props, rencana potong jeda senyap, alur persetujuan bertahap B-roll ringkas, adaptor Lottie opsional, Dockerfile render referensi, format keluaran webm beralfa/urutan PNG/gif, dan motion blur sub-frame opt-in ter-merge dengan uji dan dokumen; keluaran bawaan tanpa flag baru tetap byte-identik | selesai (F9/01–F9/08, 2026-12-06) | [#149](https://github.com/ahliweb/awvd/issues/149) |
-| F10 | F10 Penyutradaraan terstruktur | Alat penyutradaraan berbasis data dari empat kandidat ditunda terakhir riset rujukan eksternal, dengan cakupan yang diputuskan pemilik per kandidat (KP-136) | Potong per kata dan pengisi ucapan dari stempel kata (hasil wajib ditinjau manusia), rig tokoh generik dengan pose dan emosi sebagai data serta satu tokoh contoh asli, gaya visual sebagai data tervalidasi, artefak perlakuan dan lembar fakta opt-in di `bun run konsep`, dan metadata elemen terbawa per batas di `timeline.json` ter-merge dengan uji dan dokumen; keluaran fitur yang ada tidak berubah | selesai (F10/01–F10/06, 2026-12-06) | [#168](https://github.com/ahliweb/awvd/issues/168) |
+| F10 | F10 Penyutradaraan terstruktur | Alat penyutradaraan berbasis data dari empat kandidat ditunda terakhir riset rujukan eksternal, dengan cakupan yang diputuskan pemilik per kandidat (KP-136) | Potong per kata dan pengisi ucapan dari stempel kata (hasil wajib ditinjau manusia), rig tokoh generik dengan pose dan emosi sebagai data serta satu tokoh contoh asli, gaya visual sebagai data tervalidasi, artefak perlakuan dan lembar fakta opt-in di `bun run konsep`, dan metadata elemen terbawa per batas di `timeline.json` ter-merge dengan uji dan dokumen; keluaran fitur yang ada tidak berubah | selesai (F10/01–F10/06, 2026-12-07) | [#168](https://github.com/ahliweb/awvd/issues/168) |
 
 ```mermaid
 flowchart LR
@@ -80,7 +80,7 @@ F7 dan F8 berasal dari [riset rujukan eksternal](riset-rujukan-eksternal.md) pad
 
 F9 berisi delapan kandidat yang semula ditunda (lihat [Kandidat ditunda](#kandidat-ditunda)), dipindah atas keputusan pemilik pada 2026-12-06 (KP-127). Kunci keluaran (F9/01), format keluaran (F9/07), dan motion blur (F9/08) menyentuh pipa `render.mjs` dan dikerjakan berurutan; sisanya boleh paralel.
 
-F10 berisi empat kandidat ditunda terakhir, dipindah pada 2026-12-06 dengan cakupan yang dipilih pemilik per kandidat (KP-136), dan selesai hari itu. Templat tokoh contoh (F10/03) menunggu rig tokoh (F10/02); sisanya berjalan paralel karena berkasnya terpisah. Selama fase ini juga diperbaiki uji kunci berkas keluaran yang flaky ([#181](https://github.com/ahliweb/awvd/issues/181)).
+F10 berisi empat kandidat ditunda terakhir, dipindah pada 2026-12-06 dengan cakupan yang dipilih pemilik per kandidat (KP-136), dan selesai pada 2026-12-07. Templat tokoh contoh (F10/03) menunggu rig tokoh (F10/02); sisanya berjalan paralel karena berkasnya terpisah. Selama fase ini juga diperbaiki uji kunci berkas keluaran yang flaky ([#181](https://github.com/ahliweb/awvd/issues/181)).
 
 ## Paritas fitur
 
@@ -133,7 +133,7 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 
 ## Kandidat ditunda
 
-Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tetapi belum dijadikan issue karena risiko, biaya, atau perlu keputusan pemilik. F7 dan F8 selesai pada 2026-12-06. Pada hari yang sama pemilik memindahkan delapan kandidat ke fase F9 (KP-127, selesai 2026-12-06) dan empat kandidat terakhir ke fase F10 (KP-136, selesai 2026-12-06) dengan cakupan yang dipilih per kandidat:
+Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tetapi belum dijadikan issue karena risiko, biaya, atau perlu keputusan pemilik. F7 dan F8 selesai pada 2026-12-06. Pada hari yang sama pemilik memindahkan delapan kandidat ke fase F9 (KP-127, selesai 2026-12-06) dan empat kandidat terakhir ke fase F10 (KP-136, selesai 2026-12-07) dengan cakupan yang dipilih per kandidat:
 
 | Kandidat | Cakupan F10 (KP-136) | Issue |
 | --- | --- | --- |
@@ -169,7 +169,7 @@ Bagian yang sengaja tidak masuk cakupan F10 tetap ditunda sampai ada kebutuhan k
 
 ## Changelog
 
-### 2026-12-06 - v1.32.0
+### 2026-12-07 - v1.32.0
 
 - F10 Penyutradaraan terstruktur selesai (F10/01–F10/06, PR #176 sampai #180 dan #183); paritas fitur memuat potong per kata, tokoh beranimasi, gaya visual konsisten, perlakuan dan lembar fakta, serta kontinuitas elemen antar-potongan; catatan perbaikan uji kunci keluaran (#181).
 

@@ -3,7 +3,7 @@
 ## Metadata
 
 - Version: `v1.13.0`
-- Last updated: `2026-12-06`
+- Last updated: `2026-12-07`
 - Changeset: `Peta pemicu memuat alat F10 (potong per kata, rig tokoh, gaya visual sebagai data, perlakuan dan lembar fakta, elemen terbawa); area tak boleh paralel menambah tokoh, gaya visual, konsep-artefak, dan potong-kata. Sebelumnya: §Git dan PR: milestone satu per fase F1..F10.`
 
 awvd adalah renderer video MP4 dari kode web (lihat [README.md](README.md)). Aturan di dokumen ini menurunkan **pedoman internal AhliWeb** (tidak publik): eksekusi terkelola orchestrator (skill `eksekusi-terkelola`), standar dokumen (skill `standar-dokumen-repo`), standar koordinasi kontributor, standar dokumen formal, dan prosedur pemakaian awvd (skill `video-terprogram`). Nomor keputusan `DL-0xx` merujuk decision log internal tersebut. Isi yang dibutuhkan agent sudah dituangkan di sini, jadi agent di repo ini tidak perlu mengakses pedoman internal.
@@ -312,7 +312,7 @@ Template PR di `.github/pull_request_template.md` memuat checklist ini.
 
 ## Changelog
 
-### 2026-12-06 - v1.13.0
+### 2026-12-07 - v1.13.0
 
 - Peta pemicu: baris potong per kata, rig tokoh, gaya visual sebagai data, perlakuan dan lembar fakta, serta elemen terbawa per batas di timeline (F10).
 - Penerapan di awvd: `scripts/tokoh.js` bersama templat dan dokumennya; `scripts/gaya-visual.js` bersama CLI, data, `scripts/gaya.js`, dan dokumennya; `scripts/konsep.mjs` bersama `scripts/konsep-artefak.mjs`; `scripts/potong-kata.mjs` bersama `scripts/potong-senyap.mjs` tidak dikerjakan paralel.

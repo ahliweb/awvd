@@ -3,7 +3,7 @@
 ## Metadata
 
 - Version: `v1.19.0`
-- Last updated: `2026-12-06`
+- Last updated: `2026-12-07`
 - Changeset: `Tabel Perintah lain memuat bun run potong-kata dan bun run gaya-visual, serta subperintah perlakuan dan fakta di baris bun run konsep (F10). Sebelumnya: Kunci berkas keluaran dibuat atomik beserta isinya lewat berkas sementara dan `link` (#181, pelengkap KP-128).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
@@ -251,7 +251,7 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 
 ## Changelog
 
-### 2026-12-06 - v1.19.0
+### 2026-12-07 - v1.19.0
 
 - Tabel Perintah lain memuat `bun run potong-kata` (#169), `bun run gaya-visual` (#172), dan subperintah `perlakuan` serta `fakta` di baris `bun run konsep` (#173); `render.mjs` tidak berubah.
 

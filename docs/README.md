@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.53.0`
-- Last updated: `2026-12-06`
-- Changeset: `Kolom Versi tokoh.md v1.1.0 (templat contoh tokoh-contoh, #171), log-keputusan.md v1.64.0 (KP-139), dan baris README.md (indeks ini) v1.53.0. Sebelumnya: Dokumen baru gaya-visual.md v1.0.0 (F10/04, #172); kolom Versi gaya-prosedural.md v1.1.0, log-keputusan.md v1.63.0 (KP-140), dan baris README.md sendiri v1.52.0.`
+- Version: `v1.54.0`
+- Last updated: `2026-12-07`
+- Changeset: `Kolom Versi roadmap.md v1.32.0 (F10 selesai), cli.md v1.19.0, timeline.md v1.7.1, riset-rujukan-eksternal.md v1.3.1, dan baris README.md (indeks ini) v1.54.0. Sebelumnya: Kolom Versi tokoh.md v1.1.0 (templat contoh tokoh-contoh, #171), log-keputusan.md v1.64.0 (KP-139), dan baris README.md (indeks ini) v1.53.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -16,7 +16,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | --- | --- | --- |
 | [arsitektur.md](arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`/`renderFrame`, pemblokiran jaringan, aturan determinisme, peran upstream, memakai awvd di repo proyek | `v1.8.0` |
 | [api-runtime.md](api-runtime.md) | Referensi seluruh API `scripts/runtime.js`, pemetaan waktu klip, frame pecahan (`subFrame`), mode URL, sumber riset helper | `v1.9.0` |
-| [cli.md](cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode BT.709, kenyaringan, daftar perintah lain | `v1.18.1` |
+| [cli.md](cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode BT.709, kenyaringan, daftar perintah lain | `v1.19.0` |
 | [aset.md](aset.md) | `bun run aset`: manifest `aset.json`, matriks lisensi, SVG berdaftar-izin, resolusi, sRGB, atribusi, helper runtime (logo, ikon, kredit, font) | `v1.1.0` |
 | [lint-komposisi.md](lint-komposisi.md) | `bun run lint-komposisi`: lint statis komposisi tanpa browser (determinisme dan jaringan), kode temuan, pengecualian `awvd-lint-izin` | `v1.0.0` |
 | [pemeriksaan-mutu.md](pemeriksaan-mutu.md) | `bun run periksa` (termasuk `--konsep`): pemeriksaan, ambang, kilatan fotosensitif, hitam, beku, senyap, potongan, kadens | `v1.2.0` |
@@ -34,7 +34,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.15.0` |
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.10.0` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.3.1` |
-| [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F10 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.31.0` |
+| [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F10 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.32.0` |
 | [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.64.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.3.1` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
@@ -43,18 +43,18 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [potong-kata.md](potong-kata.md) | `bun run potong-kata`: rencana potong per kata dari stempel kata (pengisi ucapan dan kata pilihan) berformat sama dengan potong-senyap, basis waktu eksplisit, bantalan, gabungan dengan senyap, tinjauan manusia sebelum penerapan ke timeline, batas bukti | `v1.0.0` |
 | [sfx.md](sfx.md) | `bun run sfx`: sintesis efek suara prosedural (klik, pop, whoosh, thump, ding, kertas, ketik) ke WAV 48 kHz tanpa sampel pihak ketiga, skema `sfx.json` fail-closed, determinisme byte, batas bukti | `v1.0.0` |
 | [reframe.md](reframe.md) | Reframe 16:9 ke 9:16: crop berkeyframe deterministik, skema `reframe.json`, `window.Reframe`, saran fokus opsional tanpa model, templat `reframe-contoh` | `v1.0.0` |
-| [timeline.md](timeline.md) | `timeline.json` (skema 1): track, butir, transisi tumpang tindih, pemetaan waktu klip; validator `bun run timeline periksa`, aturan R01-R18 dan W01-W11 (termasuk elemen terbawa per batas), kebijakan kutipan turunan; templat render generik `templates/timeline/` dan rencana audio turunan (peran audio `efek`) | `v1.7.0` |
+| [timeline.md](timeline.md) | `timeline.json` (skema 1): track, butir, transisi tumpang tindih, pemetaan waktu klip; validator `bun run timeline periksa`, aturan R01-R18 dan W01-W11 (termasuk elemen terbawa per batas), kebijakan kutipan turunan; templat render generik `templates/timeline/` dan rencana audio turunan (peran audio `efek`) | `v1.7.1` |
 | [penyunting.md](penyunting.md) | Penyunting pratinjau lokal F6: `bun run penyunting` (server `Bun.serve` berpengerasan, scrubber, grid track, frame identik piksel dengan render; penyuntingan dasar pindah, potong, ubah durasi, urungkan; ekspor `<nama>.sunting.json` hanya bila validator lolos; jalur tanpa seret; aksesibilitas yang diterapkan; penyimpangan dari rancangan) | `v2.2.0` |
 | [segmentasi-latar.md](segmentasi-latar.md) | Hapus latar lokal F5: modul segmentasi dan registri model bersha256 (#88), efek klip `hapusLatar` (#89; kondisi nyata, penyimpangan dari rancangan, uji dengan ORT palsu), inventaris model dan lisensi, uji CPU sintetis dan batas bukti, ORT opsional, EMA, keamanan sha256, data pribadi | `v1.2.0` |
 | [props-skema.md](props-skema.md) | Skema props bertipe `props.skema.json`: jenis entri, bawaan, kunci wajib dan tak dikenal, validasi fail-closed di `render.mjs` sebelum Chromium, `--skema-props`, `bun run props periksa`, hubungan dengan kunci cache, skema contoh | `v1.0.0` |
 | [render-massal.md](render-massal.md) | `bun run render-massal`: satu MP4 per butir daftar props, validasi semua butir sebelum render, manifest deterministik berkunci, `--lanjut`, `--serentak`, kode keluar, batasan | `v1.0.0` |
 | [lembar-kontak.md](lembar-kontak.md) | `bun run lembar`: lembar kontak banyak frame dalam satu PNG dari satu sesi browser, pemilih frame, manifest, sel identik piksel dengan `--still`, kode keluar | `v1.0.0` |
-| [riset-rujukan-eksternal.md](riset-rujukan-eksternal.md) | Riset lima repo rujukan (HyperFrames, OneTake, Collage B-roll, Claude Animation Base, Lemo-Opuscar): lisensi dan batas pemakaian, ide yang diadopsi sebagai F7 dan F8, yang sengaja tidak diambil | `v1.3.0` |
+| [riset-rujukan-eksternal.md](riset-rujukan-eksternal.md) | Riset lima repo rujukan (HyperFrames, OneTake, Collage B-roll, Claude Animation Base, Lemo-Opuscar): lisensi dan batas pemakaian, ide yang diadopsi sebagai F7 dan F8, yang sengaja tidak diambil | `v1.3.1` |
 | [gaya-prosedural.md](gaya-prosedural.md) | Modul `scripts/gaya.js` (`window.Gaya`): halftone, tekstur kertas, tepi kertas sobek, pita, guratan mendidih, templat `kolase-kertas`, biaya render filter | `v1.1.0` |
 | [gaya-visual.md](gaya-visual.md) | Gaya visual sebagai data tervalidasi (`scripts/gaya-visual.js`, `data/gaya-visual.json`): skema palet, tipografi, gerak, kamera, tekstur, suara; validasi kontras dan buta warna; CLI `bun run gaya-visual`; `Gaya.dariData` dan `Gaya.variabelCss`; templat `gaya-galeri` | `v1.0.0` |
 | [lottie.md](lottie.md) | Adaptor opsional `scripts/lottie.js` (`window.Lottie`): animasi Lottie lokal digambar per nomor frame lewat lottie-web, pemetaan fps sumber ke komposisi, templat `lottie-contoh` | `v1.0.0` |
 | [docker.md](docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian `docker build`/`docker run`, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.53.0` |
+| [README.md](README.md) | Indeks ini | `v1.54.0` |
 
 ## Peta dokumen
 
@@ -136,6 +136,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-07 - v1.54.0
+
+- Kolom Versi `roadmap.md` v1.32.0 (F10 selesai), `cli.md` v1.19.0 (baris `potong-kata` dan `gaya-visual`), `timeline.md` v1.7.1, `riset-rujukan-eksternal.md` v1.3.1, dan baris `README.md` (indeks ini) v1.54.0.
 
 ### 2026-12-06 - v1.53.0
 

@@ -3,7 +3,7 @@
 ## Metadata
 
 - Version: `v1.7.1`
-- Last updated: `2026-12-06`
+- Last updated: `2026-12-07`
 - Changeset: `Penunjuk ke bun run potong-kata di bagian Memotong jeda senyap (#169). Sebelumnya: Bagian Elemen terbawa per batas (F10/06, #174, KP-142): bidang opsional `elemen` dan `bawa` pada butir visual, aturan R18, peringatan W10 dan W11, contoh `timeline-elemen.json`.`
 
 `timeline.json` adalah rencana video yang bisa ditinjau sebagai data: daftar track berisi butir (klip video, gambar, warna, teks, kredit, audio) dengan posisi absolut dalam frame. Dokumen ini menjelaskan format dan validatornya, `bun run timeline periksa`, yang menolak timeline yang salah **sebelum Chromium diluncurkan**, dengan pola yang sama seperti `aset.json` dan `sumber.json`.
@@ -375,7 +375,7 @@ Dua pilihan implementasi yang menyertainya: validator ditulis tangan tanpa depen
 
 ## Changelog
 
-### 2026-12-06 - v1.7.1
+### 2026-12-07 - v1.7.1
 
 - Bagian Memotong jeda senyap menunjuk `bun run potong-kata` (potong per kata dan pengisi ucapan dari stempel kata, #169).
 
