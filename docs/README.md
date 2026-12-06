@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.48.1`
+- Version: `v1.49.1`
 - Last updated: `2026-12-06`
-- Changeset: `Kolom Versi cli.md v1.18.1 dan baris README.md sendiri v1.48.1. Sebelumnya: Kolom Versi konsep-jenis-alur.md v1.4.0 (perlakuan dan lembar fakta, #173), pedoman-produksi.md v1.3.1, log-keputusan.md v1.59.0 (KP-141), dan baris README.md sendiri v1.48.0.`
+- Changeset: `Kolom Versi cli.md v1.18.1 (kunci berkas keluaran atomik beserta isinya, #181) dan baris README.md (indeks ini) v1.49.1. Sebelumnya: Mendaftarkan tokoh.md (v1.0.0, F10/02, #170); kolom Versi aksesibilitas.md v1.13.0, log-keputusan.md v1.60.0, dan baris README.md (indeks ini) v1.49.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -29,12 +29,13 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [visual-audiens.md](visual-audiens.md) | Profil audiens, ukuran teks, buta warna dan jarak warna, ketajaman (garis 2 px, 4:2:0, supersampling), efek dekoratif | `v1.1.0` |
 | [transisi-animasi.md](transisi-animasi.md) | Modul `scripts/transisi.js`: 21 transisi, 13 animasi elemen, kustomisasi, profil dan `kurangiGerak`, biaya kompresi | `v1.1.0` |
 | [kamera-kontinu.md](kamera-kontinu.md) | Modul `scripts/kamera.js` (`window.Kamera`): kamera dunia 2D kontinu (jalur, keLayar, keDunia, bingkaiKe, getar ber-seed, periksaLaju), `kurangiGerak`, hubungan dengan `kenBurns`, `Transisi.kamera`, dan `kameraSasaran`, templat `kanvas-kontinu` | `v1.0.0` |
-| [aksesibilitas.md](aksesibilitas.md) | Subtitle, kontras, kilatan, kontrol pratinjau, gerak, teks alternatif aset, peta fitur aksesibilitas | `v1.12.0` |
+| [tokoh.md](tokoh.md) | Modul `scripts/tokoh.js` (`window.Tokoh`): rig tokoh generik (kerangka, 8 pose, 12 emosi, urutan kunci dengan antisipasi dan take, kedip dan napas ber-seed, helper wajah), `kurangiGerak`, membawa tokoh sendiri | `v1.0.0` |
+| [aksesibilitas.md](aksesibilitas.md) | Subtitle, kontras, kilatan, kontrol pratinjau, gerak, teks alternatif aset, peta fitur aksesibilitas | `v1.13.0` |
 | [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.15.0` |
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.10.0` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.3.1` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F10 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.31.0` |
-| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.59.0` |
+| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.60.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.3.1` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [analisis-audio.md](analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.1` |
@@ -51,7 +52,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [gaya-prosedural.md](gaya-prosedural.md) | Modul `scripts/gaya.js` (`window.Gaya`): halftone, tekstur kertas, tepi kertas sobek, pita, guratan mendidih, templat `kolase-kertas`, biaya render filter | `v1.0.0` |
 | [lottie.md](lottie.md) | Adaptor opsional `scripts/lottie.js` (`window.Lottie`): animasi Lottie lokal digambar per nomor frame lewat lottie-web, pemetaan fps sumber ke komposisi, templat `lottie-contoh` | `v1.0.0` |
 | [docker.md](docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian `docker build`/`docker run`, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.48.1` |
+| [README.md](README.md) | Indeks ini | `v1.49.1` |
 
 ## Peta dokumen
 
@@ -64,6 +65,7 @@ flowchart TD
     A --> API[api-runtime]
     API --> TRA[transisi-animasi]
     API --> KAM[kamera-kontinu]
+    API --> TOK[tokoh]
     A --> CLI[cli]
     CLI --> QC[pemeriksaan-mutu]
     A --> LNT[lint-komposisi]
@@ -132,9 +134,13 @@ flowchart TD
 
 ## Changelog
 
-### 2026-12-06 - v1.48.1
+### 2026-12-06 - v1.49.1
 
-- Kolom Versi `cli.md` v1.18.1 (kunci berkas keluaran atomik beserta isinya, #181) dan baris `README.md` (indeks ini) v1.48.1.
+- Kolom Versi `cli.md` v1.18.1 (kunci berkas keluaran tercipta atomik beserta isinya, #181) dan baris `README.md` (indeks ini) v1.49.1.
+
+### 2026-12-06 - v1.49.0
+
+- Mendaftarkan `tokoh.md` (v1.0.0, F10/02, #170) di indeks dan peta dokumen; kolom Versi `aksesibilitas.md` v1.13.0, `log-keputusan.md` v1.60.0 (KP-138), dan baris `README.md` (indeks ini) v1.49.0.
 
 ### 2026-12-06 - v1.48.0
 
