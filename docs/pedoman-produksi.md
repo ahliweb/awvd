@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.2.0`
+- Version: `v1.3.0`
 - Last updated: `2026-12-06`
-- Changeset: `Bagian 8 baru, Video panduan langkah demi langkah (templat panduan-langkah: pola isi, manifest koordinat fail-closed, teknik visual, ukuran teks dan waktu baca dari profil audiens, pemutar bab dan transkrip, distribusi MP4 di belakang CDN dengan pemeriksaan Range 206). Sebelumnya: Menyelaraskan batas cps Netflix Indonesia (subtitle 17/13, SDH 20/17) dan menghapus catatan kesenjangan cps; menambahkan butir visual (ukuran teks, buta warna, garis 2 px, efek dekoratif, audiens) beserta checklist dan rujukan ke visual-audiens.md.`
+- Changeset: `Menambahkan subbagian Tinjau gerak dengan lembar kontak di bagian 4 (alur tinjau memakai bun run lembar: 8 frame merata untuk gambaran, sekitar transisi untuk detail). Sebelumnya: Bagian 8 baru, Video panduan langkah demi langkah (templat panduan-langkah: pola isi, manifest koordinat fail-closed, teknik visual, ukuran teks dan waktu baca dari profil audiens, pemutar bab dan transkrip, distribusi MP4 di belakang CDN dengan pemeriksaan Range 206).`
 
 Pedoman ini merangkum literatur ilmiah dan standar industri untuk video penjelasan, panduan, dan promo pendek berbasis motion graphics. Setiap butir diberi tingkat bukti dan dipetakan ke fitur awvd yang **sudah ada** (helper runtime, flag renderer, `bun run periksa`, SOP, klip dan audio, konsep), sehingga bisa diterapkan langsung di komposisi. Fitur yang belum ada hanya disebut di bagian [Rencana](#rencana), tanpa janji tanggal.
 
@@ -64,6 +64,10 @@ flowchart LR
 | Transisi bertahap (staging) membantu mengikuti perubahan; animasi menimbulkan beban transien. | [riset empiris] Heer & Robertson 2007 | Satu perubahan pada satu waktu (`berjenjang()`); teks harus diam selama dibaca |
 | Angka UI diambil dari antarmuka interaktif; penerapannya di video adalah ekstrapolasi. Transisi besar 400-800 ms adalah pilihan gaya. | [praktik] | - |
 | Pan dan zoom foto diam (Ken Burns): tidak ada bukti eksperimen bahwa efek ini memengaruhi pemahaman atau atensi. | [praktik] | `kenBurns()`; gaya estetika, parameter zoom 1,0 ke 1,1-1,3 dengan gerak lambat |
+
+### Tinjau gerak dengan lembar kontak
+
+Meninjau gerak lewat satu frame per panggilan (`render.mjs --still`) mahal dan tidak seragam. Pakai [`bun run lembar`](lembar-kontak.md) untuk melihat banyak frame sekaligus: mulai dengan `--rata 8` untuk gambaran seluruh video, lalu `--sekitar F:3` di sekitar transisi atau momen yang dicurigai, dan baca `lembar.json` untuk memetakan sel ke frame dan detik. Sel identik piksel dengan `--still`, jadi temuan di lembar berlaku untuk video. Lembar adalah alat tinjau (mata manusia atau agent yang membaca gambar), bukan pengganti `bun run periksa` untuk kilatan, kontras, dan area aman.
 
 ## 5. Audio
 
@@ -261,6 +265,10 @@ Belum ada di awvd, sedang dalam pengerjaan atau pertimbangan, **tanpa janji tang
 - AES TD1004/TD1008 dibaca lewat ringkasan sekunder; BBC Subtitle Guidelines, SMPTE ST 2046-1, dan teks ITU-R BS.1770/BT.709 belum dibaca langsung.
 
 ## Changelog
+
+### 2026-12-06 - v1.3.0
+
+- Menambahkan subbagian Tinjau gerak dengan lembar kontak di bagian 4 (`bun run lembar`, #114).
 
 ### 2026-12-06 - v1.2.0
 

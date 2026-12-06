@@ -141,6 +141,10 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
       "--force-color-profile=srgb",
       "--font-render-hinting=none",
       "--hide-scrollbars",
+      // Raster parsial menggambar ulang hanya bagian tile yang tak valid di atas isi tangkapan sebelumnya,
+      // sehingga piksel sebuah frame bergantung pada riwayat tangkapan (urutan, lompatan, awal-dingin).
+      // Dengan raster penuh tangkapan frame N sama untuk urutan apa pun (KP-116, uji-independensi-frame.mjs).
+      "--disable-partial-raster",
     ],
   }).catch((e) => { throw new Error(`gagal meluncurkan browser (${exe}): ${e.message}`); });
 
@@ -248,9 +252,11 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
       return Buffer.from(data, "base64");
     };
 
-    // Dua tangkapan pertama sebuah proses Chromium dapat berbeda beberapa piksel dari frame yang sama
-    // di tengah proses (efek awal-dingin rasterisasi). Pemanasan: render dan tangkap dua frame terdekat
-    // sebelum `mulai` (dua frame pertama komposisi bila `mulai` < 2), lalu buang hasilnya.
+    // Pemanasan: render dan tangkap dua frame terdekat sebelum `mulai` (dua frame pertama komposisi bila
+    // `mulai` < 2), lalu buang hasilnya. Sebelum raster parsial dimatikan, dua tangkapan pertama sebuah
+    // proses Chromium dapat berbeda beberapa piksel dari frame yang sama di tengah proses (efek awal-dingin);
+    // kini terukur sama (KP-116), tetapi pemanasan dipertahankan sebagai jaring pengaman (mencabutnya
+    // keputusan terpisah).
     const hangatkan = async (mulai) => {
       const awal = Math.max(0, mulai - JUMLAH_PEMANASAN);
       for (let n = awal; n < awal + JUMLAH_PEMANASAN && n < cfg.durationInFrames; n++) await ambil(n);
