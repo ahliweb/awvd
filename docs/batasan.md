@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.13.0`
+- Version: `v1.14.0`
 - Last updated: `2026-12-06`
-- Changeset: `Batasan format keluaran: WebM beralfa, urutan PNG, dan GIF (serial, tanpa cache, alfa, palet 256 warna, dukungan penampil; F9/07, #156). Sebelumnya: Batasan di dokumen lain: penunjuk ke batasan gaya prosedural (biaya render filter, bitrate tekstur; #121).`
+- Changeset: `Batasan format keluaran: WebM beralfa, urutan PNG, dan GIF (serial, tanpa cache, alfa, palet 256 warna, dukungan penampil; F9/07, #156). Sebelumnya: Batasan di dokumen lain: penunjuk ke citra render referensi Docker (MP4 kontainer tidak dijamin identik dengan luar kontainer; #155).`
 
 Batasan lintas fitur. Batasan khusus tiap fitur ada di dokumen fiturnya (lihat bagian akhir).
 
@@ -38,6 +38,7 @@ Batasan lintas fitur. Batasan khusus tiap fitur ada di dokumen fiturnya (lihat b
 | Timeline deklaratif (`timeline.json`, validator; render menyusul) | [timeline.md](timeline.md#batasan) |
 | Mempelajari gaya video dan kutipan wajar | [pelajari-reaction.md](pelajari-reaction.md#batasan) |
 | Segmentasi latar lokal (hanya Linux x64; bukti hanya sintetis; ORT opsional) | [segmentasi-latar.md](segmentasi-latar.md#batas-bukti) dan [bagian ini](#segmentasi-latar-lokal) |
+| Citra render referensi Docker (MP4 kontainer tidak dijamin identik dengan luar kontainer; bukti satu komposisi, linux/amd64) | [docker.md](docker.md#batasan) |
 | Gaya prosedural (biaya render filter `feTurbulence` dan bayangan, bitrate tekstur, gotcha `id` filter) | [gaya-prosedural.md](gaya-prosedural.md#batasan) |
 
 ## Segmentasi latar lokal
@@ -54,9 +55,13 @@ Modul `scripts/segmentasi-lib.js` ([segmentasi-latar.md](segmentasi-latar.md#mod
 
 ## Changelog
 
-### 2026-12-06 - v1.13.0
+### 2026-12-06 - v1.14.0
 
 - Butir keluaran diperbarui: `--format webm|png|gif` dan batasannya (serial, tanpa cache segmen, dukungan alfa penampil, palet GIF, byte per versi ffmpeg; F9/07, #156).
+
+### 2026-12-06 - v1.13.0
+
+- Batasan di dokumen lain: penunjuk ke [docker.md](docker.md#batasan) (citra render referensi, #155).
 
 ### 2026-12-06 - v1.12.0
 
