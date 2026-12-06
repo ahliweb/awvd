@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.12.0`
+- Version: `v1.13.0`
 - Last updated: `2026-12-06`
-- Changeset: `Batasan di dokumen lain: penunjuk ke batasan gaya prosedural (biaya render filter, bitrate tekstur; #121). Sebelumnya: Batasan renderer disesuaikan dengan raster penuh (--disable-partial-raster, #119): selisih awal-dingin terukur nol pada dua templat; ketergantungan frame pada riwayat tangkapan belum terukur di komposisi lain.`
+- Changeset: `Batasan format keluaran: WebM beralfa, urutan PNG, dan GIF (serial, tanpa cache, alfa, palet 256 warna, dukungan penampil; F9/07, #156). Sebelumnya: Batasan di dokumen lain: penunjuk ke batasan gaya prosedural (biaya render filter, bitrate tekstur; #121).`
 
 Batasan lintas fitur. Batasan khusus tiap fitur ada di dokumen fiturnya (lihat bagian akhir).
 
@@ -16,7 +16,7 @@ Batasan lintas fitur. Batasan khusus tiap fitur ada di dokumen fiturnya (lihat b
 - Cache segmen (`--cache-segmen`, [cli.md](cli.md#cache-segmen)): opt-in; hanya segmen video-saja (audio, subtitle, dan kenyaringan selalu diproses ulang di tahap akhir). Kebenarannya bersandar pada determinisme komposisi: masukan yang lolos dari kunci (sumber acak atau waktu di komposisi, keadaan luar yang tak lewat berkas lokal) membuat segmen basi terpakai. Kunci memuat versi Chromium, ffmpeg, libx264, font sistem, platform, dan `TZ`/`LANG`, jadi cache tidak dimaksudkan untuk dibagi lintas mesin (kesamaan piksel lintas GPU atau driver belum diuji) dan hit hilang bila salah satunya berubah (mis. pembaruan paket font). Halaman dengan `iframe`, `video`, `audio`, `object`, `embed`, Web Worker, atau berkas yang berubah selama render tidak disimpan ke cache (selalu dirender ulang), dan komposisi `http(s)` mematikan cache. Pemeriksaan berkas bergantung pada ukuran dan mtime (nanodetik) untuk mendeteksi perubahan selama render; sistem berkas dengan mtime kasar dapat luput dari perubahan dalam rentang yang sangat singkat. Belum diuji pada komposisi klip tertanam nyata berukuran besar (hash ribuan frame klip per render ulang menambah waktu verifikasi). Tidak ada pembersihan selain `--cache-maks` (pangkas LRU).
 - Hanya Linux yang diuji.
 - Elemen `<video>` di DOM tidak di-seek per frame. Untuk video di dalam video pakai fitur klip tertanam ([video-tertanam-audio.md](video-tertanam-audio.md): frame diekstrak ke cache lalu digambar per nomor frame); untuk gambar diam pakai `<img>` atau `<canvas>`.
-- Keluaran hanya H.264 (MP4) dan PNG (still). Tidak ada WebM/ProRes/GIF.
+- Keluaran bawaan H.264 (MP4); `--format` menambah WebM VP9 beralfa, urutan PNG, dan GIF ([cli.md](cli.md#format-keluaran)). Tidak ada ProRes, HDR, atau alfa di MP4. Batasan format tambahan: (1) `webm` dan `gif` dirender serial oleh satu pekerja (tanpa segmen paralel dan tanpa cache segmen), jadi lebih lambat dari mp4 untuk klip panjang; hanya `png` dan `mp4` yang paralel. (2) Dukungan alfa VP9 bergantung penampil dan penyunting dan tidak diuji di repo ini (yang diuji: tag AlphaMode dan piksel terdekode lewat ffmpeg); bila penampil tak mendukung, pakai urutan PNG. `ffprobe` dengan dekoder bawaan melapor `yuv420p` untuk webm beralfa; alfa terlihat lewat tag `ALPHA_MODE` atau dekoder libvpx. (3) Tangkapan transparan memakai antialias teks abu-abu (tanpa subpiksel) dan alfa terkuantisasi VP9 (konversi RGB ke YUV 4:2:0 melemahkan tepi tajam 1 px; piksel opak bergeser hingga beberapa nilai terhadap PNG). (4) GIF dibatasi 256 warna per berkas, jeda 1/100 detik (fps di atas 50 tidak cocok), latar selalu opak, dan ukuran berkas bisa jauh lebih besar dari webm. (5) Determinisme per byte webm dan gif diuji pada ffmpeg dan libvpx terpasang di mesin ini; versi ffmpeg lain dapat menghasilkan byte berbeda walau gambarnya sama (sama seperti MP4 dan x264).
 - Hanya SDR BT.709; tidak ada HDR atau ruang warna lain. Normalisasi kenyaringan memakai `loudnorm` linear; bila mode linear tidak dapat dicapai tanpa melewati batas true peak, ffmpeg beralih ke mode dinamis, dan hasil ukur bisa menyimpang dari target (periksa laporan `kenyaringan:`). Hasil dikodekan AAC setelah normalisasi, jadi true peak akhir dapat berbeda sedikit.
 - Tidak ada akses jaringan saat render: semua permintaan selain `file:`, `data:`, `about:`, `blob:` diblokir dan menggagalkan render (kode keluar `3`; [cli.md](cli.md#jaringan-dan-font)). Font web, CDN, dan gambar jarak jauh harus diunduh manual dan dimasukkan sebagai aset lokal ([aset.md](aset.md)); `--izinkan-jaringan` hanya untuk pratinjau.
 - Resolusi dasar diambil dari `width`/`height` komposisi; ubah ukuran akhir dengan `--skala`. `--skala` di atas 1 membuat raster tajam pada ukuran akhir tetapi keluaran ikut membesar; `--skala` di bawah 1 menangkap pada skala 1 lalu memperkecil lewat `ffmpeg` (deterministik; waktu render sama dengan skala 1, bukan lebih cepat); supersampling (render lebih besar lalu diperkecil ke ukuran keluaran) belum didukung renderer. Garis berwarna 1 px melemah pada 4:2:0 (pakai >= 2 px); lihat [visual-audiens.md](visual-audiens.md#ketajaman-dan-encode).
@@ -53,6 +53,10 @@ Modul `scripts/segmentasi-lib.js` ([segmentasi-latar.md](segmentasi-latar.md#mod
 - `halus` hanya feather (`boxblur` 0..32 piksel) pada mask; erosi, mode "tahan", dan despill belum ada. Hash bobot yang dikunci adalah hash berkas konversi komunitas, bukan rilis resmi penulis.
 
 ## Changelog
+
+### 2026-12-06 - v1.13.0
+
+- Butir keluaran diperbarui: `--format webm|png|gif` dan batasannya (serial, tanpa cache segmen, dukungan alfa penampil, palet GIF, byte per versi ffmpeg; F9/07, #156).
 
 ### 2026-12-06 - v1.12.0
 
