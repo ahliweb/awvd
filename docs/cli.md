@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.12.0`
+- Version: `v1.13.0`
 - Last updated: `2026-12-06`
-- Changeset: `Baris perintah bun run analisis-audio di tabel Perintah lain (#126). Sebelumnya: Raster parsial dimatikan di sesi render (--disable-partial-raster): tangkapan frame tidak bergantung riwayat; pemanasan 2 frame tetap sebagai jaring pengaman (#119, KP-116).`
+- Changeset: `Flag --skema-props, penemuan props.skema.json di folder komposisi, validasi props sebelum Chromium (kode keluar 2 dengan jalur kunci), nilai bawaan skema diterapkan sebelum probe dan kunci cache, dan baris bun run props periksa (F8/08, #127, KP-124). Sebelumnya: Baris perintah bun run analisis-audio di tabel Perintah lain (#126).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -17,7 +17,8 @@ bun scripts/render.mjs <komposisi.html|URL> --out hasil.mp4 [opsi]
 | Flag | Bawaan | Keterangan |
 | --- | --- | --- |
 | `--out F` | wajib | Berkas keluaran (`.mp4`, atau `.png` bersama `--still`). Folder tujuan dibuat otomatis bila belum ada. |
-| `--props JSON` / `--props-file F` | `{}` | Props komposisi; pakai salah satu, harus objek JSON. |
+| `--props JSON` / `--props-file F` | `{}` | Props komposisi; pakai salah satu, harus objek JSON. Bila komposisi punya skema props (lihat `--skema-props`), props divalidasi dan diberi nilai bawaan sebelum Chromium diluncurkan. |
+| `--skema-props F` | `props.skema.json` di folder komposisi lokal, bila ada | Skema props bertipe ([props-skema.md](props-skema.md)): props divalidasi **sebelum Chromium diluncurkan** (juga `--still`); jenis salah, kunci wajib hilang, dan kunci tak dikenal menghentikan render dengan kode keluar `2` dan jalur kuncinya di pesan; nilai bawaan skema diterapkan ke props yang disuntikkan ke halaman, dipakai pekerja, dan masuk kunci cache segmen. `--skema-props` menggantikan berkas pendamping dan satu-satunya cara untuk komposisi `http(s)`. Tanpa skema, perilaku dan byte MP4 tidak berubah. Periksa tanpa render: `bun run props periksa`. |
 | `--dari N` / `--sampai M` | `0` / frame terakhir | Rentang frame (inklusif). Audio dan subtitle diselaraskan ke frame awal. |
 | `--skala X` | `1` | Faktor skala keluaran (min 0,1); layout tetap. `X >= 1`: raster dibuat ulang tajam pada ukuran akhir. `X < 1`: tangkapan skala 1 diperkecil `ffmpeg` (lanczos), sehingga deterministik. Dimensi ganjil dipotong 1 px ke genap. |
 | `--crf N` | `18` | Kualitas x264, `0..51`. |
@@ -110,7 +111,7 @@ flowchart TD
 | Kelompok | Isi |
 | --- | --- |
 | Lingkungan | versi Chromium (dari browser yang dipakai probe) dan `playwright-core`; seluruh keluaran `ffmpeg -version` dan string versi libx264 yang dibaca dari keluaran encode uji; hash isi `render-segmen.mjs` dan `render-sesi.mjs` (parameter encode, tangkapan, pemblokiran jaringan); sidik font sistem (nama, ukuran, mtime setiap berkas yang dikenal `fc-list`, dan hasil `fc-match` untuk `sans-serif`, `serif`, `monospace`, `emoji`, `system-ui`); platform dan arsitektur; `TZ`, `LANG`, `LC_ALL`, `LANGUAGE` |
-| Masukan render | URL komposisi (jalur mutlak, termasuk query), props **persis** seperti teks JSON yang dibaca halaman (urutan kunci berbeda berarti kunci berbeda), `width`/`height`/`fps`/`durationInFrames`, `--skala`, `--crf`, `--tangkap`, ukuran segmen |
+| Masukan render | URL komposisi (jalur mutlak, termasuk query), props **persis** seperti teks JSON yang dibaca halaman, yaitu setelah nilai bawaan skema props diterapkan (urutan kunci berbeda berarti kunci berbeda; props hasil skema berurutan kanonik, jadi `{}` dan props eksplisit yang setara memakai entri yang sama), `width`/`height`/`fps`/`durationInFrames`, `--skala`, `--crf`, `--tangkap`, ukuran segmen |
 | Per segmen | rentang `dari`..`sampai` |
 
 **Berkas yang dimuat halaman: manifest per segmen, direkam saat render.** Kunci global tidak dapat memuat daftar berkas yang dibaca halaman, karena probe hanya melihat berkas yang dimuat saat halaman dibuka dan tidak melihat berkas yang dimuat malas per frame (mis. frame klip lewat `klipGambar`, atau `fetch` yang dipicu frame tertentu). Karena itu tiap pekerja merekam setiap permintaan `file:` yang dibuat proses Chromium-nya sepanjang hidupnya (muat halaman, pemanasan, semua frame): dokumen, skrip, CSS, `@import`, font, gambar, media, `fetch`, modul, iframe, dan permintaan worker, termasuk yang gagal atau berkas yang tidak ada. Saat selesai, ia menulis manifest `jalur`, `ada`, dan `sha256` ke `meta.json` entri. Entri sah hanya bila setiap berkas masih berisi hal yang sama dan berkas yang dulu tidak ada masih tidak ada. Karena komposisi deterministik, eksekusi yang membaca isi berkas yang sama membaca berkas yang sama dan menghasilkan piksel yang sama. Akibatnya mengubah berkas yang hanya dimuat dari frame tertentu hanya membatalkan segmen yang memuatnya, sedangkan HTML, `runtime.js`, atau aset yang dimuat di setiap segmen membatalkan semuanya. Pengukuran (Chromium 158): `request` konteks Playwright mencakup semua jenis di atas.
@@ -137,7 +138,7 @@ Piksel PNG sRGB rentang penuh dari browser dikonversi eksplisit ke YUV 4:2:0 mat
 
 ## Kode keluar
 
-Kode keluar `0` bila berhasil, `2` untuk argumen tidak valid (termasuk `--paralel` bukan bilangan bulat `>= 1`, `--cache-maks` bukan bilangan `> 0`, dan `--tangkap` selain `png`/`jpeg`), `3` bila ada permintaan jaringan yang diblokir (lihat di bawah), `1` untuk galat saat render lainnya (termasuk halaman tanpa `window.video` setelah 15 detik, `@font-face` yang gagal dimuat, satu pekerja segmen yang gagal, dan gabungan segmen yang gagal verifikasi), `130` bila dihentikan Ctrl+C (SIGINT) dan `143` bila dihentikan SIGTERM.
+Kode keluar `0` bila berhasil, `2` untuk argumen tidak valid (termasuk props yang tidak sah menurut skema props atau skema props yang tidak sah atau hilang, selalu sebelum Chromium diluncurkan; `--paralel` bukan bilangan bulat `>= 1`, `--cache-maks` bukan bilangan `> 0`, dan `--tangkap` selain `png`/`jpeg`), `3` bila ada permintaan jaringan yang diblokir (lihat di bawah), `1` untuk galat saat render lainnya (termasuk halaman tanpa `window.video` setelah 15 detik, `@font-face` yang gagal dimuat, satu pekerja segmen yang gagal, dan gabungan segmen yang gagal verifikasi), `130` bila dihentikan Ctrl+C (SIGINT) dan `143` bila dihentikan SIGTERM.
 
 ## Jaringan dan font
 
@@ -169,10 +170,15 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run pelajari <video-lokal> --sumber-sah CARA` | Statistik gaya dari video lokal yang sah dimiliki (ritme potongan, palet, kenyaringan, pola); laporan JSON/Markdown | [pelajari-reaction.md](pelajari-reaction.md) |
 | `bun run kutipan -- periksa\|hash <sumber.json>` | Periksa kebijakan kutipan wajar; hitung hash gerbang hukum GH | [pelajari-reaction.md](pelajari-reaction.md#bun-run-kutipan) |
 | `bun run konsep -- <subperintah>` | Konsep video: jenis, alur, brief, persetujuan | [konsep-jenis-alur.md](konsep-jenis-alur.md) |
+| `bun run props periksa <props.json> [--skema F] [--json] [--out F]` | Periksa props terhadap skema props bertipe (validator yang sama dengan `render.mjs`, tanpa browser); `--out` menulis props dengan nilai bawaan diterapkan; kode keluar 0 sah, 2 tidak sah | [props-skema.md](props-skema.md) |
 | `bun run aset tambah\|impor\|periksa` | Aset (gambar, logo, ikon, SVG, font, audio): manifest `aset.json`, validasi, pembersih SVG, konversi sRGB, atribusi | [aset.md](aset.md) |
 | `bun run uji` | Seluruh uji otomatis | [README](../README.md#perintah-utama) |
 
 ## Changelog
+
+### 2026-12-06 - v1.13.0
+
+- Flag `--skema-props` dan penemuan otomatis `props.skema.json` di folder komposisi: props divalidasi sebelum Chromium diluncurkan (kode keluar 2 dengan jalur kunci), nilai bawaan skema diterapkan sebelum probe, pekerja, dan kunci cache segmen; baris `bun run props periksa` di Perintah lain (F8/08, #127, KP-124). Tanpa skema, perilaku, pesan, kunci cache, dan byte MP4 tidak berubah.
 
 ### 2026-12-06 - v1.12.0
 

@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.0.1`
-- Last updated: `2026-11-07`
-- Changeset: `Ukuran teks templat dinaikkan agar memenuhi ukuranTeks() untuk audiens umum; tetap tanpa aset pihak ketiga.`
+- Version: `v1.0.2`
+- Last updated: `2026-12-06`
+- Changeset: `Menambahkan props.skema.json (skema props bertipe, data fiktif buatan sendiri; #127). Sebelumnya: Ukuran teks templat dinaikkan agar memenuhi ukuranTeks() untuk audiens umum; tetap tanpa aset pihak ketiga.`
 
 Catatan sumber dan lisensi setiap aset pihak ketiga yang dipakai templat ini (AGENTS.md §Lisensi dan Aset).
 
@@ -15,6 +15,10 @@ Catatan sumber dan lisensi setiap aset pihak ketiga yang dipakai templat ini (AG
 Templat ini tidak memuat aset pihak ketiga. Font diambil dari font sistem lewat `font-family: system-ui, ...` dan tidak didistribusikan. Teks di `props.json` adalah data fiktif buatan sendiri.
 
 ## Changelog
+
+### 2026-12-06 - v1.0.2
+
+- Templat menambah `props.skema.json` (skema props bertipe, KP-124, #127): berkas data buatan sendiri tanpa aset pihak ketiga.
 
 ### 2026-11-07 - v1.0.1
 
