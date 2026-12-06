@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.70.0`
+- Version: `v2.71.0`
 - Last updated: `2026-12-07`
-- Changeset: `Indeks dokumentasi memperbarui versi arsitektur.md v1.9.0, cli.md v1.20.0, batasan.md v1.16.0, log-keputusan.md v1.67.0 (KP-145, #189), dan docs/README.md v1.57.0. Sebelumnya: Indeks dokumentasi memperbarui versi cek-komposisi.md v1.2.1 (identitas blok mode sapuan cek --sapu, #185) dan log-keputusan.md v1.66.0 (KP-143).`
+- Changeset: `Indeks dokumentasi memperbarui versi arsitektur.md v1.9.0, cli.md v1.20.0, batasan.md v1.16.0 (tunggu gambar baru sebelum tangkapan, #189), log-keputusan.md v1.68.0 (KP-145), dan docs/README.md v1.58.0. Sebelumnya: Indeks dokumentasi memperbarui versi narasi-caption.md v1.4.0 (caption.pinjamMaks, #190), log-keputusan.md v1.67.0 (KP-146), dan docs/README.md v1.57.0.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -89,7 +89,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.57.0` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.58.0` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.9.0` |
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.9.0` |
 | [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.20.0` |
@@ -111,8 +111,8 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/lisensi-kepatuhan.md](docs/lisensi-kepatuhan.md) | Lisensi, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga | `v1.10.0` |
 | [docs/pedoman-produksi.md](docs/pedoman-produksi.md) | Pedoman produksi berbasis riset dan checklist | `v1.3.1` |
 | [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F10, paritas fitur, kandidat ditunda, label dan milestone | `v1.32.0` |
-| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.67.0` |
-| [docs/narasi-caption.md](docs/narasi-caption.md) | `bun run narasi`: `naskah.json`, estimasi berjangkar jeda, cue VTT/SRT dengan lint cps, rencana audio, mode dan posisi caption | `v1.3.1` |
+| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.68.0` |
+| [docs/narasi-caption.md](docs/narasi-caption.md) | `bun run narasi`: `naskah.json`, estimasi berjangkar jeda, cue VTT/SRT dengan lint cps, rencana audio, mode dan posisi caption | `v1.4.0` |
 | [docs/ketukan.md](docs/ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [docs/analisis-audio.md](docs/analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.1` |
 | [docs/potong-senyap.md](docs/potong-senyap.md) | `bun run potong-senyap`: rencana potong jeda senyap dari analisis audio dan penerapannya ke satu butir klip video di `timeline.json` | `v1.1.0` |
@@ -215,9 +215,13 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 
 ## Changelog
 
+### 2026-12-07 - v2.71.0
+
+- Indeks dokumentasi memperbarui versi `arsitektur.md` v1.9.0, `cli.md` v1.20.0, `batasan.md` v1.16.0 (renderer menunggu `<img>` baru atau berganti src sebelum tangkapan, #189), `log-keputusan.md` v1.68.0 (KP-145), dan `docs/README.md` v1.58.0.
+
 ### 2026-12-07 - v2.70.0
 
-- Indeks dokumentasi memperbarui versi `arsitektur.md` v1.9.0, `cli.md` v1.20.0, `batasan.md` v1.16.0, `log-keputusan.md` v1.67.0 (KP-145, #189), dan `docs/README.md` v1.57.0.
+- Indeks dokumentasi memperbarui versi `narasi-caption.md` v1.4.0 (opsi `caption.pinjamMaks`, #190), `log-keputusan.md` v1.67.0 (KP-146), dan `docs/README.md` v1.57.0.
 
 ### 2026-12-07 - v2.69.0
 

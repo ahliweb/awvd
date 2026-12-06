@@ -273,6 +273,67 @@ tes("susunCue: perpanjangan cps dibulatkan ke atas ke frame utuh (regresi 14,02 
   tegas(dua[0].akhirFrame <= dua[1].mulaiFrame - 2, "celah ke cue berikut terjaga");
 });
 
+tes("susunCue: peminjaman waktu terbatas dari cue sekalimat (kurang 3 frame lolos, bergeser 3 frame)", () => {
+  // cue 1 (31 karakter, berakhir koma) butuh 55 frame pada 17 cps; cue 2 menempel pada frame 54
+  // sehingga cue 1 hanya mendapat 52 frame (17,88 cps): kurang 3 frame
+  const buat = (mulaiB, { kalimat = 0, adegan = "a", penutur = "narator", dtB = 0.33 } = {}) => {
+    const a = kataSintetik(["Pertama singkirkan barang lama."], { dt: 0.34 });
+    a[a.length - 1].tp = "koma";
+    const b = kataSintetik(["lalu rapikan meja kerja anda sekarang."], { dt: dtB, mulai: mulaiB, adegan, penutur });
+    b.forEach((x) => { x.kalimat = kalimat; });
+    return [...a, ...b];
+  };
+  const opsi = { fps: 30, cps: 17, totalFrame: 600 };
+  const kode = (cues, o) => periksaCue(cues, o).filter((c) => c.kode === "cps" || c.kode === "mulai-bergeser").map((c) => `${c.n}:${c.kode}:${c.tingkat}`);
+
+  // dengan peminjaman mati: gagal pada cue 1, tidak bergeser
+  const mati = susunCue(buat(1.8), { ...opsi, pinjamMaks: 0 });
+  samaDengan(kode(mati, { ...opsi, pinjamMaks: 0 }), ["1:cps:gagal"], "pinjamMaks 0 tetap gagal");
+  samaDengan(mati.map((c) => c.mulaiFrame), [0, 54], "pinjamMaks 0 tidak menggeser");
+  // bawaan 0,1 s: cue 2 bergeser tepat 3 frame, kedua cue lolos, peringatan mulai-bergeser
+  const bawaan = susunCue(buat(1.8), opsi);
+  samaDengan(bawaan.map((c) => [c.mulaiFrame, c.bergeserFrame]), [[0, 0], [57, 3]], "cue 2 bergeser 3 frame");
+  samaDengan(kode(bawaan, opsi), ["2:mulai-bergeser:peringatan"], "lolos dengan peringatan");
+  tegas(bawaan.every((c) => c.cps <= 17 + 1e-9), "kedua cue lolos cps");
+  tegas(bawaan[0].akhirFrame <= bawaan[1].mulaiFrame - 2, "celah terjaga");
+  // yang lolos sejak awal tidak bergeser dan identik dengan peminjaman mati
+  const lolos = susunCue(buat(1.9), opsi);
+  samaDengan(lolos, susunCue(buat(1.9), { ...opsi, pinjamMaks: 0 }), "keluaran yang lolos tidak berubah");
+  samaDengan(lolos.map((c) => c.bergeserFrame), [0, 0], "tidak bergeser bila sudah lolos");
+
+  // kurang 4 frame > batas 3 frame: tetap gagal; batas dilonggarkan 0,2 s: lolos dengan geser 4 frame
+  const empat = buat(1.75);
+  samaDengan(kode(susunCue(empat, opsi), opsi), ["1:cps:gagal"], "kurang lebih dari batas pinjam tetap gagal");
+  const longgar = susunCue(empat, { ...opsi, pinjamMaks: 0.2 });
+  samaDengan(longgar.map((c) => c.bergeserFrame), [0, 4], "batas 0,2 s menutup 4 frame");
+  // cue berikutnya yang sendiri melebihi cps: tidak dikorbankan, cue 1 tetap gagal
+  const cepat = buat(1.8, { dtB: 0.2 });
+  const cc = susunCue(cepat, opsi);
+  samaDengan(cc.map((c) => c.bergeserFrame), [0, 0], "cue berikut yang terlalu cepat tidak meminjam");
+  tegas(kode(cc, opsi).includes("1:cps:gagal"), "cue 1 tetap gagal");
+  // lintas kalimat, adegan, atau penutur: tidak meminjam
+  for (const [nama, ekstra] of [["kalimat", { kalimat: 1 }], ["adegan", { adegan: "b" }], ["penutur", { penutur: "x" }]]) {
+    const c = susunCue(buat(1.8, ekstra), opsi);
+    samaDengan(c.map((x) => x.bergeserFrame), [0, 0], `lintas ${nama} tidak meminjam`);
+    tegas(kode(c, opsi).includes("1:cps:gagal"), `lintas ${nama}: cue 1 tetap gagal`);
+  }
+});
+
+tes("validasiNaskah: caption.pinjamMaks fail-closed dan tidak muncul di batas bila bawaan", () => {
+  const dasar = naskahDasar(buatWav(j("pm.wav"), [["b", 1]]));
+  samaDengan(Object.hasOwn(validasiNaskah(dasar, tmp).naskah.batas, "pinjamMaks"), false, "bawaan tidak menambah bidang batas");
+  for (const nilai of [-0.01, 0.31, "0.1", Infinity]) {
+    const n = salin(dasar); n.caption = { pinjamMaks: nilai };
+    const v = validasiNaskah(n, tmp);
+    tegas(v.naskah === null, `pinjamMaks ${JSON.stringify(nilai)} harus ditolak`);
+    memuat(v.galat.join("\n"), "caption.pinjamMaks", `pesan galat ${JSON.stringify(nilai)}`);
+  }
+  for (const nilai of [0, 0.3, 0.05]) {
+    const n = salin(dasar); n.caption = { pinjamMaks: nilai };
+    samaDengan(validasiNaskah(n, tmp).naskah.batas.pinjamMaks, nilai, `pinjamMaks ${nilai} diterima`);
+  }
+});
+
 tes("susunCue: deterministik dan keluaran VTT/SRT terbaca runtime.js", () => {
   const kata = kataSintetik(["Selamat datang di panduan singkat merapikan meja kerja.", "Pertama, singkirkan barang yang tak dipakai."], { dt: 0.33, mulai: 0.3 });
   const opsi = { fps: 30, totalFrame: 600 };

@@ -69,7 +69,7 @@ daftarkanMesin("sherpa-onnx", mesinSherpa);
 // ------------------------------------------------------------------ skema naskah
 const KUNCI = {
   naskah: ["versi", "catatan", "fps", "bahasa", "klasifikasi", "jenisKonten", "ukuran", "audiens", "caption", "suara", "penutur", "adegan"],
-  caption: ["maksKarakter", "maksBaris", "cps", "tahanMaks", "mode", "posisi"],
+  caption: ["maksKarakter", "maksBaris", "cps", "tahanMaks", "pinjamMaks", "mode", "posisi"],
   suara: ["mesin", "konfigurasi", "cache", "kalibrasi", "jedaAwal", "jedaKalimat", "jedaAdegan"],
   penutur: ["nama", "italik", "label", "karakter"],
   adegan: ["id", "kalimat", "berkas", "durasiMin", "penutur", "posisi", "zonaCaption", "jangkarPenutur"],
@@ -136,6 +136,8 @@ export function validasiNaskah(n, dir, { data = muatData() } = {}) {
   }
   const tahanMaks = cap.tahanMaks ?? 0.5;
   if (!angka(tahanMaks) || tahanMaks < 0 || tahanMaks > 1.5) g("caption.tahanMaks harus angka 0..1,5 detik");
+  const pinjamMaks = cap.pinjamMaks ?? 0.1;
+  if (!angka(pinjamMaks) || pinjamMaks < 0 || pinjamMaks > 0.3) g(`caption.pinjamMaks harus angka 0..0,3 detik (0 mematikan peminjaman waktu; dapat ${JSON.stringify(cap.pinjamMaks)})`);
   const tampilNaskah = adalahObjek(cap) ? bacaTampilNaskah(cap, g) : {}; // mode dan posisi tampil (narasi-caption.mjs)
 
   // suara
@@ -258,7 +260,7 @@ export function validasiNaskah(n, dir, { data = muatData() } = {}) {
     galat, peringatan,
     naskah: {
       fps, bahasa, klasifikasi: n.klasifikasi, jenisKonten, audiens: [...profil], ukuran,
-      batas: { cps, maksKarakter, maksBaris, tahanMaks }, tampil: tampilNaskah,
+      batas: { cps, maksKarakter, maksBaris, tahanMaks, ...(pinjamMaks === 0.1 ? {} : { pinjamMaks }) }, tampil: tampilNaskah,
       suara: { mesin: namaMesin, kalibrasi, ...jeda, konfigurasi: adaptor?.konfigurasi ?? null, cache: suara.cache ? resolve(dir, suara.cache) : null },
       penutur, adegan,
     },
@@ -408,7 +410,7 @@ export async function buatNarasi(naskah, { dirKeluaran, sha256Naskah = null, ops
   }
 
   // 4) cue dan lint
-  const opsiCue = { fps, maksKarakter: batas.maksKarakter, maksBaris: batas.maksBaris, cps: batas.cps, tahanMaks: batas.tahanMaks, totalFrame, akhirAdegan, penutur };
+  const opsiCue = { fps, maksKarakter: batas.maksKarakter, maksBaris: batas.maksBaris, cps: batas.cps, tahanMaks: batas.tahanMaks, ...(batas.pinjamMaks === undefined ? {} : { pinjamMaks: batas.pinjamMaks }), totalFrame, akhirAdegan, penutur };
   const cues = susunCue(kata, opsiCue);
   const lint = periksaCue(cues, opsiCue);
   for (const c of lint) (c.tingkat === "gagal" ? gagal : peringatan).push(c.tingkat === "gagal" ? c : `cue ${c.n}: ${c.pesan}`);
@@ -438,7 +440,7 @@ export async function buatNarasi(naskah, { dirKeluaran, sha256Naskah = null, ops
       gagal: gagal.length, peringatan: peringatan.length },
     segmen: sumberSegmen,
     batasKalimat,
-    cue: cues.map((c) => ({ n: c.n, mulaiFrame: c.mulaiFrame, akhirFrame: c.akhirFrame, adegan: c.adegan, penutur: c.penutur, karakter: c.karakter, cps: r3(c.cps), teks: c.baris.join(" / ") })),
+    cue: cues.map((c) => ({ n: c.n, mulaiFrame: c.mulaiFrame, akhirFrame: c.akhirFrame, adegan: c.adegan, penutur: c.penutur, karakter: c.karakter, cps: r3(c.cps), teks: c.baris.join(" / "), ...(c.bergeserFrame ? { bergeserFrame: c.bergeserFrame } : {}) })),
     gagal: gagal.map((x) => ({ cue: x.n, kode: x.kode, pesan: x.pesan })),
     peringatan,
   };
