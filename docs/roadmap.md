@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.26.1`
-- Last updated: `2026-11-08`
-- Changeset: `Status F1 dikoreksi menjadi selesai (epik #17 dan semua sub-issue F1/01 sampai F1/10 sudah ditutup); kini F1 sampai F6 selesai. Sebelumnya: F5 berstatus selesai (epik #47 ditutup) dan F6/05 (#98) selesai: tombol unduh cadangan timeline hasil suntingan; F6 selesai (F6/01 sampai F6/05).`
+- Version: `v1.27.0`
+- Last updated: `2026-12-06`
+- Changeset: `Fase baru F7 Tinjau mutu otomatis (epik #111) dan F8 Gaya, gerak, dan suara prosedural (epik #112) dari riset rujukan eksternal (riset-rujukan-eksternal.md); bagian Kandidat ditunda; milestone F1 sampai F8. Sebelumnya: Status F1 dikoreksi menjadi selesai; kini F1 sampai F6 selesai.`
 
 ## Visi
 
@@ -48,6 +48,8 @@ Status memakai `rencana | berjalan | selesai | ditunda | dibatalkan`.
 | F4 | F4 Kinerja render | Render footage panjang dalam waktu layak | Render lewat segmen dengan MP4 byte-identik untuk jumlah pekerja berapa pun dan tangkapan PNG per frame identik dengan tangkapan serial (KP-068); percepatan terukur dan didokumentasikan | selesai | [#43](https://github.com/ahliweb/awvd/issues/43) |
 | F5 | F5 Fitur cerdas lokal | Fitur cerdas lokal yang opsional | ASR whisper.cpp opsional, deteksi ketukan, reframe, dan hapus latar opsional dengan model berlisensi permisif yang tidak dibundel; masing-masing beruji dan terdokumentasi | selesai (F5/01 sampai F5/06 selesai, epik ditutup; hapus latar: modul segmentasi ([#88](https://github.com/ahliweb/awvd/issues/88)) dan efek klip `hapusLatar` ([#89](https://github.com/ahliweb/awvd/issues/89)) ada, [segmentasi-latar.md](segmentasi-latar.md)) | [#47](https://github.com/ahliweb/awvd/issues/47) |
 | F6 | F6 Penyunting pratinjau | Alat bantu visual penyusun timeline | Halaman pratinjau lokal dengan scrubber dan daftar track yang mengekspor `timeline.json`; uji E2E Playwright lolos | selesai (F6/01 rancangan, F6/02 tampilan, F6/03 penyuntingan dan ekspor, dan F6/04 perbaikan tampilan butir sangat pendek, dan F6/05 tombol unduh cadangan selesai, [penyunting.md](penyunting.md); kriteria keluar terpenuhi) | [#52](https://github.com/ahliweb/awvd/issues/52) |
+| F7 | F7 Tinjau mutu otomatis | Alat tinjau dan pemeriksaan otomatis sebelum dan sesudah render, dari riset rujukan eksternal ([riset-rujukan-eksternal.md](riset-rujukan-eksternal.md)) | Lint statis komposisi, lembar kontak, pemeriksaan kontinuitas di `periksa` (hitam, beku, senyap, potongan keras), audit komposisi di browser (tata letak, kontras, keterbacaan), dan uji independensi frame ter-merge dengan uji dan dokumen | berjalan | [#111](https://github.com/ahliweb/awvd/issues/111) |
+| F8 | F8 Gaya, gerak, dan suara prosedural | Helper dan modul generik yang murni dari nomor frame atau ber-seed, dari riset rujukan eksternal | Helper gerak runtime, modul gaya prosedural dan kamera kanvas kontinu dengan templat generik, efek suara prosedural dan trek efek di rencana audio, audit ketukan, analisis audio per frame, dan skema props bertipe ter-merge dengan uji dan dokumen | berjalan | [#112](https://github.com/ahliweb/awvd/issues/112) |
 
 ```mermaid
 flowchart LR
@@ -59,9 +61,15 @@ flowchart LR
     F2 --> F5
     F2 --> F6[F6 Penyunting pratinjau]
     F4 -.->|disarankan sebelum footage panjang| F6
+    F4 --> F7[F7 Tinjau mutu otomatis]
+    F2 --> F7
+    F1 --> F8[F8 Gaya, gerak, dan suara]
+    F5 --> F8
 ```
 
 F3 boleh dimulai untuk butir yang tidak bergantung pada timeline (LUT, chroma key, peredam bising). Speed ramp (F3/05) memakai pemetaan frame F2/04 dan sudah selesai. F4 tidak bergantung pada F2 dan boleh berjalan paralel.
+
+F7 dan F8 berasal dari [riset rujukan eksternal](riset-rujukan-eksternal.md) pada 2026-12-06 dan boleh berjalan paralel. Di dalam fase, ketergantungan antar-issue tertulis di masing-masing issue (mis. F7/04 setelah F7/03 karena berkas yang sama, F8/02 dan F8/03 setelah F8/01).
 
 ## Paritas fitur
 
@@ -96,9 +104,26 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 | Hapus latar tanpa layar hijau | sebagian: modul segmentasi lokal ada (`scripts/segmentasi-lib.js`, registri `selfie` dan `modnet` bersha256, ORT opsional lewat `AWVD_ORT`, EMA deterministik, `bun run segmentasi periksa`; hanya Linux x64, uji sintetis) di [segmentasi-latar.md](segmentasi-latar.md); efek klip `hapusLatar` ada di `scripts/klip.mjs` ([#89](https://github.com/ahliweb/awvd/issues/89); mask beku ke PNG RGBA, render tidak memanggil model, [olah-klip.md](olah-klip.md#skema-efek)); kualitas mask pada orang nyata belum diukur | F5/04 (riset, selesai), F5/05 (selesai), F5/06 (selesai) |
 | Penyunting visual | ada (dasar): `bun run penyunting` menampilkan scrubber, daftar track, panel masalah dari validator, dan frame identik piksel dengan render (#54), serta menyunting dasar (pindah, potong butir sederhana, ubah durasi, urungkan dan ulangi; semua tanpa seret, seret hanya tambahan) dan mengekspor `timeline.json` hanya bila validator lolos (#55), serta tombol unduh cadangan dari peramban bila server gagal menulis (#98); bukan NLE penuh (tanpa menambah butir atau track, efek, keyframe visual, multi-seleksi, audio); [penyunting.md](penyunting.md) | F6/02, F6/03, F6/05 (selesai) |
 
+## Kandidat ditunda
+
+Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tetapi belum dijadikan issue karena risiko, biaya, atau perlu keputusan pemilik. Dinilai ulang saat F7 dan F8 selesai.
+
+| Kandidat | Alasan ditunda |
+| --- | --- |
+| Motion blur sub-frame (akumulasi beberapa waktu pecahan per frame) | Mengubah protokol `renderFrame` (kini membulatkan nomor frame), pipa ffmpeg, dan kunci cache; biaya render naik berkali lipat; perlu keputusan pemilik |
+| Adaptor sumber frame generik dan Lottie opsional | Determinisme pustaka pihak ketiga; menunggu lint (F7/01) dan uji independensi frame (F7/07) |
+| Format keluaran png-seq, webm beralfa, gif | Menyentuh pipa encode (risiko tinggi); belum ada kebutuhan konkret |
+| Render massal dari daftar props | Menunggu skema props (F8/08) |
+| Dockerfile render referensi | Pembangunan citra dan render kontainer termasuk CI berat (EKS-22); pin versi dan lisensi font perlu ditetapkan |
+| Potong berbasis transkrip (hapus kata, filler, jeda) | Menunggu analisis audio (F8/07); mutu stempel kata ASR pada suara manusia belum diukur |
+| Pustaka pose dan emosi tokoh generik | Ruang lingkup besar dan butuh desain tokoh asli; berisiko melampaui peran upstream |
+| Kunci berkas keluaran render (`<out>.lock`) | Menyentuh `render.mjs`; manfaat terbatas pada render serentak ke jalur yang sama |
+| Gaya visual sebagai data tervalidasi, artefak perlakuan dan lembar fakta | Menambah beban proses; dinilai setelah modul gaya (F8/02) ada |
+| Metadata elemen yang terbawa per batas di `timeline.json` | Nilai rendah tanpa pemeriksaan piksel; dinilai setelah F7/04 |
+
 ## Label dan milestone
 
-- **Milestone:** satu per fase (`F1` sampai `F6`). Deskripsinya memuat kriteria keluar.
+- **Milestone:** satu per fase (`F1` sampai `F8`). Deskripsinya memuat kriteria keluar.
 - **Label:** setiap issue punya tepat satu label dari masing-masing kelompok berikut:
   - `jenis:` (`feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor`, `riset`);
   - `prioritas:` (`P0` sampai `P3`);
@@ -112,6 +137,11 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 - **Formulir issue** ada di [`.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/): tugas, bug, riset, dan epik.
 
 ## Changelog
+
+### 2026-12-06 - v1.27.0
+
+- Fase baru F7 Tinjau mutu otomatis (epik #111, F7/01 sampai F7/07) dan F8 Gaya, gerak, dan suara prosedural (epik #112, F8/01 sampai F8/08) dari [riset rujukan eksternal](riset-rujukan-eksternal.md); diagram fase diperbarui.
+- Bagian baru Kandidat ditunda; milestone satu per fase `F1` sampai `F8`.
 
 ### 2026-11-08 - v1.26.1
 
