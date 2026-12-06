@@ -66,7 +66,7 @@ daftar("(a) render contoh 2 s + audio -> periksa exit 0 (encoding, kenyaringan, 
   const f = await videoBaik();
   const r = await periksaJson(f);
   tegas(r.kode === 0, `exit ${r.kode}: ${JSON.stringify(r.hasil?.pemeriksaan.map((p) => [p.id, p.status, p.rincian]))} ${r.err}`);
-  for (const id of ["encoding", "kenyaringan", "kilatan", "kilatan-merah"]) {
+  for (const id of ["encoding", "kenyaringan", "kilatan", "kilatan-merah", "hitam", "beku", "senyap"]) {
     tegas(status(r, id) === "LOLOS", `${id}: ${status(r, id)}`);
   }
   const siaran = await periksaJson(f, "--kenyaringan", "siaran");
@@ -205,6 +205,68 @@ daftar("(f) --json menghasilkan JSON valid; --jenis penjelasan/promo memengaruhi
   tegas(pr.status === "INFO", `durasi promo: ${pr.status}`);
   const teks = await jalankan(["bun", periksa, f]);
   tegas(/LOLOS\s+Encoding/.test(teks.out) && /bukan sertifikasi PEAT/.test(teks.out), "tabel teks tidak lengkap");
+});
+
+// Fixture hitam/beku/senyap: 160x90, 10 fps, audio sinus 48 kHz; murah dibuat dan dianalisis.
+// kotakHitam: [[mulai, akhir], ...] detik; senyapAt: idem untuk audio; beku: loop frame ke-20.
+async function buatKosong(nama, { detik, kotakHitam = [], senyapAt = [], beku = false, audio = true }) {
+  const f = join(tmp, nama);
+  const vf = [];
+  if (beku) vf.push(`loop=loop=${(detik - 5) * 10}:size=1:start=20`);
+  for (const [a, b] of kotakHitam) vf.push(`drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill:enable='between(t,${a},${b})'`);
+  const masukan = ["-f", "lavfi", "-i", `testsrc2=s=160x90:r=10:d=${beku ? 5 : detik}`];
+  if (audio) masukan.push("-f", "lavfi", "-i", `sine=frequency=440:duration=${detik}`);
+  const opsi = [...masukan];
+  if (vf.length) opsi.push("-vf", vf.join(","));
+  if (audio && senyapAt.length) opsi.push("-af", senyapAt.map(([a, b]) => `volume=enable='between(t,${a},${b})':volume=0`).join(","));
+  opsi.push("-c:v", "libx264", "-pix_fmt", "yuv420p");
+  if (audio) opsi.push("-c:a", "aac", "-ar", "48000");
+  await ffmpeg(...opsi, f);
+  return periksaJson(f);
+}
+
+daftar("(g) hitam 3 s di tengah -> PERINGATAN, rentang di tabel dan --json", async () => {
+  const r = await buatKosong("hitam-tengah.mp4", { detik: 12, kotakHitam: [[4, 7]] });
+  const h = r.cari("hitam");
+  tegas(h.status === "PERINGATAN", `hitam ${h.status}: ${h.ringkas}`);
+  const x = h.data.tengah[0];
+  tegas(x && Math.abs(x.mulai - 4) < 0.3 && Math.abs(x.durasi - 3) < 0.3, `rentang ${JSON.stringify(h.data.tengah)}`);
+  tegas(h.rincian.some((t) => /4\.\d+-7\.\d+ s/.test(t)), `rincian ${h.rincian}`);
+  tegas(h.wajib === true && h.status !== "GAGAL", "hitam wajib dan bukan GAGAL");
+});
+
+daftar("(g2) video hampir seluruhnya hitam -> hitam GAGAL, hasil GAGAL, exit 1", async () => {
+  const r = await buatKosong("hitam-penuh.mp4", { detik: 10, kotakHitam: [[0.3, 10]] });
+  tegas(status(r, "hitam") === "GAGAL", `hitam ${status(r, "hitam")}`);
+  tegas(r.hasil.lolos === false && r.kode === 1, `lolos ${r.hasil.lolos}, exit ${r.kode}`);
+  tegas(r.cari("hitam").data.rasio >= 0.9, `rasio ${r.cari("hitam").data.rasio}`);
+});
+
+daftar("(g3) hitam di tepi tidak ditandai; senyap di tepi tidak ditandai", async () => {
+  // hitam 2,5 s di awal (melebihi 2 s tapi menyentuh awal) dan 0,5 s di akhir; senyap 3,5 s di awal
+  const r = await buatKosong("tepi.mp4", { detik: 10, kotakHitam: [[0, 2.5], [9.5, 10]], senyapAt: [[0, 3.5]] });
+  const h = r.cari("hitam");
+  tegas(h.status === "LOLOS", `hitam ${h.status}: ${h.rincian}`);
+  tegas(h.data.rentang.some((x) => x.awal), `rentang ${JSON.stringify(h.data.rentang)}`);
+  tegas(status(r, "senyap") === "LOLOS", `senyap ${status(r, "senyap")}: ${r.cari("senyap").rincian}`);
+  tegas(r.cari("senyap").data.rentang.some((x) => x.awal), "senyap tepi harus tercatat di data.rentang");
+});
+
+daftar("(g4) frame beku 7 s -> beku PERINGATAN (tidak wajib)", async () => {
+  const r = await buatKosong("beku.mp4", { detik: 12, beku: true });
+  const b = r.cari("beku");
+  tegas(b.status === "PERINGATAN" && b.wajib === false, `beku ${b.status} wajib=${b.wajib}`);
+  tegas(b.data.rentang[0].durasi >= 6, `rentang ${JSON.stringify(b.data.rentang)}`);
+  tegas(status(r, "hitam") === "LOLOS" && status(r, "senyap") === "LOLOS", "hitam dan senyap harus lolos");
+});
+
+daftar("(g5) senyap 4 s di tengah -> PERINGATAN; tanpa audio -> LEWATI", async () => {
+  const r = await buatKosong("senyap.mp4", { detik: 12, senyapAt: [[4, 8]] });
+  const s = r.cari("senyap");
+  tegas(s.status === "PERINGATAN" && s.wajib === false, `senyap ${s.status}`);
+  tegas(Math.abs(s.data.tengah[0].mulai - 4) < 0.3 && Math.abs(s.data.tengah[0].durasi - 4) < 0.3, `rentang ${JSON.stringify(s.data.tengah)}`);
+  const tanpa = await buatKosong("tanpa-audio.mp4", { detik: 6, audio: false });
+  tegas(status(tanpa, "senyap") === "LEWATI", `tanpa audio ${status(tanpa, "senyap")}`);
 });
 
 const t0 = Date.now();
