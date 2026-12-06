@@ -4,13 +4,14 @@
  *
  *   bun scripts/periksa.mjs <video.mp4> [--subtitle F.vtt|.srt]
  *        [--kenyaringan web|siaran] [--jenis penjelasan|promo] [--cps 17]
- *        [--konsep konsep.json] [--json]
+ *        [--konsep konsep.json] [--timeline timeline.json] [--json]
  *
  * Pemeriksaan: encoding (YouTube Help), kenyaringan (EBU R 128, AES TD1004/TD1008),
  * kilatan fotosensitif (WCAG 2.2 SC 2.3.1, penyaringan konservatif), subtitle (Netflix
  * Timed Text Style Guide), durasi (Guo, Kim & Rubin 2014), serta bingkai hitam, frame beku,
  * dan senyap (blackdetect, freezedetect, silencedetect; ambang keputusan desain awvd,
- * KP-112). Memakai ffmpeg/ffprobe sistem.
+ * KP-112), serta potongan keras dan kadens shot (selisih antar-frame kisi 48x48; KP-113).
+ * Memakai ffmpeg/ffprobe sistem.
  * Dengan --konsep, ambang durasi (maks preset), cps, dan kenyaringan diambil dari konsep.json
  * (preset jenis + override), dan rasio video dibandingkan dengan rasio konsep.
  * Exit 0 bila semua pemeriksaan wajib lolos, 1 bila ada yang gagal, 2 untuk argumen salah
@@ -19,13 +20,15 @@
 import { parseArgs } from "node:util";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { bacaKonsepBerkas } from "./konsep.mjs";
 
 const PETUNJUK = `Pemakaian:
   bun scripts/periksa.mjs <video.mp4> [opsi]
 Opsi: --subtitle F(.vtt|.srt), --kenyaringan web|siaran (bawaan web),
-      --jenis penjelasan|promo, --cps N (bawaan 17), --konsep konsep.json, --json, -h/--help
+      --jenis penjelasan|promo, --cps N (bawaan 17), --konsep konsep.json,
+      --timeline timeline.json (batas shot yang dideklarasikan), --json, -h/--help
 Exit: 0 semua pemeriksaan wajib lolos, 1 ada yang gagal, 2 argumen salah/berkas tak terbaca.`;
 
 function keluarSalah(pesan) {
@@ -44,6 +47,7 @@ try {
       jenis: { type: "string" },
       cps: { type: "string" },
       konsep: { type: "string" },
+      timeline: { type: "string" },
       json: { type: "boolean", default: false },
       help: { type: "boolean", short: "h" },
     },
@@ -68,6 +72,17 @@ if (o.konsep !== undefined) {
   if (rk.galat.length) keluarSalah(`--konsep: konsep tidak valid: ${rk.galat.join("; ")} (periksa dengan: bun run konsep -- periksa ${o.konsep})`);
   konsep = rk.konsep;
   presetKonsep = rk.efektif;
+}
+// --timeline: batas butir dan transisi yang dideklarasikan (hanya dibaca; skema divalidasi).
+let timeline = null;
+if (o.timeline !== undefined) {
+  // impor malas: timeline.mjs berat (klip, aset, kutipan) dan hanya perlu bila flag dipakai
+  const { BATAS_BERKAS_BYTE, validasiSkema } = await import("./timeline.mjs");
+  if (!existsSync(o.timeline) || !statSync(o.timeline).isFile()) keluarSalah(`--timeline: berkas tidak ditemukan: ${o.timeline}`);
+  if (statSync(o.timeline).size > BATAS_BERKAS_BYTE) keluarSalah(`--timeline: berkas melebihi ${BATAS_BERKAS_BYTE / 1e6} MB`);
+  try { timeline = JSON.parse(readFileSync(o.timeline, "utf8")); } catch (e) { keluarSalah(`--timeline: bukan JSON valid: ${e.message}`); }
+  const gs = validasiSkema(timeline);
+  if (gs.length) keluarSalah(`--timeline: skema tidak valid: ${gs.slice(0, 3).map((x) => `${x.lok || "(akar)"}: ${x.pesan}`).join("; ")} (periksa dengan: bun run timeline periksa ${o.timeline})`);
 }
 o.kenyaringan ??= konsep?.kenyaringan ?? "web";
 o.cps ??= String(konsep?.caption?.cps ?? 17);
@@ -109,6 +124,18 @@ const KEKOSONGAN = {
   senyapNoise: "-50dB", // silencedetect n
   senyapPeringatanDetik: 3, // rentang senyap >= 3 s di tengah -> PERINGATAN
   tepi: 0.1, // toleransi (detik) menganggap rentang menyentuh awal/akhir
+};
+// Potongan keras dan kadens (KP-113): ambang keputusan desain awvd, bukan klaim bukti.
+// Selisih per frame = rata-rata |dRGB|/255 pada kisi 48x48 (0 sama, 1 hitam <-> putih).
+const POTONGAN = {
+  selisihMin: 0.10, // ambang mutlak: potongan bila selisih >= 10%
+  rasioMedian: 5, // dan >= 5x median selisih lokal (frame sekitar, tanpa frame itu)
+  rasioTetangga: 3, // dan >= 3x kedua frame tetangganya (puncak tunggal; transisi bertahap tidak)
+  jendelaLokal: 12, // frame di tiap sisi untuk median lokal
+  lantaiMedian: 0.005, // median di bawah ini dianggap 0,005 agar adegan statis tidak membagi nol
+  shotMin: 4, // kadens dinilai bila paling sedikit 4 shot
+  cvSeragam: 0.15, // koefisien variasi panjang shot di bawah ini -> PERINGATAN kadens seragam
+  toleransiFrame: 1, // potongan dianggap sesuai bila dalam 1 frame dari batas yang dideklarasikan
 };
 const BATAS_CUE = { barisMaks: 42, barisPerCue: 2, durasiMin: 5 / 6, durasiMaks: 7 };
 
@@ -334,12 +361,18 @@ async function periksaKilatan(file, fps) {
 
   const ukuranFrame = G * G * 3;
   const buf = new Uint8Array(ukuranFrame);
+  const sebelum = new Uint8Array(ukuranFrame);
+  const selisih = []; // selisih[i] = rata-rata |frame i - frame i-1| / 255 (untuk potongan, KP-113)
   let isi = 0;
   let nFrame = 0;
   const sel = new Float64Array(NS * NS * 3);
   const luasJendela = 4 * C * C; // sampel per jendela
 
   function prosesFrame() {
+    let jumlahSel = 0;
+    if (nFrame > 0) for (let i = 0; i < ukuranFrame; i++) jumlahSel += Math.abs(buf[i] - sebelum[i]);
+    selisih.push(jumlahSel / ukuranFrame / 255);
+    sebelum.set(buf);
     sel.fill(0);
     for (let y = 0; y < G; y++) {
       const baris = (y / C | 0) * NS;
@@ -423,7 +456,7 @@ async function periksaKilatan(file, fps) {
   const b = ringkasKelompok(merah, "kilatan-merah", "Kilatan merah (WCAG 2.3.1)");
   a.catatan = catatan;
   b.catatan = catatan;
-  return [a, b];
+  return { pemeriksaan: [a, b], selisih };
 }
 
 // ------------------------------------------------------------------ 4. subtitle
@@ -436,9 +469,10 @@ async function muatRuntime() {
     head: elemenTiruan(),
     documentElement: elemenTiruan(),
   };
+  // require (bukan import): timeline.mjs (--timeline) memuat runtime.js lewat require lebih dulu,
+  // dan import dinamis sesudahnya tidak mengisi window.VideoTerprogram; module.exports sama di keduanya.
   const akar = dirname(fileURLToPath(import.meta.url));
-  await import(pathToFileURL(join(akar, "runtime.js")).href);
-  return globalThis.window.VideoTerprogram;
+  return createRequire(import.meta.url)(join(akar, "runtime.js"));
 }
 
 async function periksaSubtitle(berkasSub) {
@@ -626,6 +660,105 @@ function periksaSenyap(a) {
       `tidak ada rentang senyap >= ${K.senyapPeringatanDetik} s di tengah (ambang ${K.senyapNoise})`, a.senyap.map(teksRentang), data);
 }
 
+// ------------------------------------------------------------------ 6b. potongan keras dan kadens
+// Memakai deret selisih antar-frame dari dekode kisi 48x48 milik pemeriksaan kilatan (satu
+// dekode, tanpa pass kedua; KP-113). Potongan = puncak tunggal yang tinggi secara mutlak dan
+// relatif terhadap median lokal; crossfade (selisih kecil dan merata) tidak terhitung.
+const median = (a) => {
+  const u = [...a].sort((x, y) => x - y);
+  const n = u.length;
+  return n === 0 ? 0 : n % 2 ? u[(n - 1) / 2] : (u[n / 2 - 1] + u[n / 2]) / 2;
+};
+
+function deteksiPotongan(selisih, fpsVideo) {
+  const P = POTONGAN;
+  const n = selisih.length;
+  const hasil = [];
+  for (let i = 1; i < n; i++) {
+    const d = selisih[i];
+    if (d < P.selisihMin - 1e-12) continue;
+    const kiri = i > 1 ? selisih[i - 1] : 0;
+    const kanan = i + 1 < n ? selisih[i + 1] : 0;
+    if (d < P.rasioTetangga * Math.max(kiri, kanan)) continue;
+    const sekitar = [];
+    for (let j = Math.max(1, i - P.jendelaLokal); j <= Math.min(n - 1, i + P.jendelaLokal); j++) if (j !== i) sekitar.push(selisih[j]);
+    if (d < P.rasioMedian * Math.max(median(sekitar), P.lantaiMedian)) continue;
+    hasil.push({ frame: i, detik: Number((i / fpsVideo).toFixed(3)), skor: Number(d.toFixed(4)) });
+  }
+  return hasil;
+}
+
+// Frame video (bilangan, mungkin pecahan) yang dianggap batas yang dideklarasikan timeline:
+// awal dan akhir tiap butir pada track non-audio yang aktif, serta rentang transisi masuk
+// [mulai, mulai + durasi transisi]. Waktu dikonversi lewat detik bila fps timeline berbeda.
+function batasTimeline(tl, fpsVideo) {
+  const konv = (f) => (f / tl.proyek.fps) * fpsVideo;
+  const titik = [];
+  const rentang = [];
+  for (const tr of tl.track) {
+    if (tr.jenis === "audio" || tr.aktif === false) continue;
+    for (const b of tr.butir) {
+      titik.push({ frame: konv(b.mulai), butir: b.id }, { frame: konv(b.mulai + b.durasi), butir: b.id });
+      if (b.transisi) rentang.push({ dari: konv(b.mulai), sampai: konv(b.mulai + b.transisi.durasi), butir: b.id, transisi: b.transisi.jenis });
+    }
+  }
+  return { titik, rentang };
+}
+
+function periksaPotongan(selisih, fpsVideo) {
+  const P = POTONGAN;
+  const potongan = deteksiPotongan(selisih, fpsVideo);
+  const nFrame = selisih.length;
+  const batas = [0, ...potongan.map((x) => x.frame), nFrame];
+  const shot = [];
+  for (let k = 1; k < batas.length; k++) shot.push(batas[k] - batas[k - 1]);
+  const rata = shot.reduce((t, x) => t + x, 0) / shot.length;
+  const cv = shot.length > 1 && rata > 0 ? Math.sqrt(shot.reduce((t, x) => t + (x - rata) ** 2, 0) / shot.length) / rata : null;
+
+  // pencocokan dengan timeline
+  let tak = [];
+  let cocok = null;
+  if (timeline) {
+    const bt = batasTimeline(timeline, fpsVideo);
+    const tol = P.toleransiFrame + 1e-9;
+    const sah = (f) => bt.titik.some((t) => Math.abs(t.frame - f) <= tol) || bt.rentang.some((r) => f >= r.dari - tol && f <= r.sampai + tol);
+    for (const x of potongan) if (!sah(x.frame)) tak.push(x);
+    cocok = { fpsTimeline: timeline.proyek.fps, titikBatas: bt.titik.length, rentangTransisi: bt.rentang.length, takTerduga: tak };
+  }
+
+  const teksP = (x) => `frame ${x.frame} (${fmt(x.detik, 2)} s), skor ${fmt(x.skor, 3)}`;
+  const dataP = {
+    potongan, ambang: { selisihMin: P.selisihMin, rasioMedian: P.rasioMedian, rasioTetangga: P.rasioTetangga },
+    frame: nFrame, fps: fpsVideo,
+  };
+  if (cocok) dataP.timeline = cocok;
+  let itemP;
+  if (tak.length) {
+    itemP = item("potongan", "Potongan keras", false, "PERINGATAN",
+      `${tak.length} potongan tak terduga dari ${potongan.length} (tidak dalam ${P.toleransiFrame} frame dari batas butir atau transisi di timeline)`,
+      tak.map(teksP), dataP);
+  } else {
+    itemP = item("potongan", "Potongan keras", false, "INFO",
+      potongan.length
+        ? `${potongan.length} potongan terdeteksi${timeline ? ", semuanya sesuai batas timeline" : ""}`
+        : "tidak ada potongan keras terdeteksi",
+      potongan.map(teksP), dataP);
+  }
+
+  const dataK = { shot: shot.length, panjangFrame: shot, cv: cv === null ? null : Number(cv.toFixed(3)), ambang: { shotMin: P.shotMin, cvSeragam: P.cvSeragam } };
+  let itemK;
+  if (shot.length < P.shotMin) {
+    itemK = item("kadens", "Kadens shot", false, "LEWATI", `${shot.length} shot; kadens dinilai mulai ${P.shotMin} shot`, [], dataK);
+  } else if (cv < P.cvSeragam - 1e-9) {
+    itemK = item("kadens", "Kadens shot", false, "PERINGATAN",
+      `${shot.length} shot hampir sama panjang (koefisien variasi ${fmt(cv, 2)} < ${P.cvSeragam}): ritme terasa mekanis`,
+      [`panjang shot (frame): ${shot.join(", ")}`], dataK);
+  } else {
+    itemK = item("kadens", "Kadens shot", false, "LOLOS", `${shot.length} shot, koefisien variasi panjang ${fmt(cv, 2)} (>= ${P.cvSeragam})`, [], dataK);
+  }
+  return [itemP, itemK];
+}
+
 // ------------------------------------------------------------------ main
 const t0 = Date.now();
 const pr = await jalankan(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", berkas]).catch((e) => {
@@ -650,16 +783,21 @@ const detikAudio = Number(probe.streams.find((s) => s.codec_type === "audio")?.d
 const [encoding, kenyaringan, kilatan, subtitle, filter] = await Promise.all([
   periksaEncoding(berkas, probe).catch((e) => galat("encoding", "Encoding", true, e)),
   periksaKenyaringan(berkas, probe).catch((e) => galat("kenyaringan", `Kenyaringan (${o.kenyaringan})`, true, e)),
-  periksaKilatan(berkas, fps).catch((e) => [galat("kilatan", "Kilatan umum (WCAG 2.3.1)", true, e), galat("kilatan-merah", "Kilatan merah (WCAG 2.3.1)", true, e)]),
+  periksaKilatan(berkas, fps).catch((e) => ({
+    pemeriksaan: [galat("kilatan", "Kilatan umum (WCAG 2.3.1)", true, e), galat("kilatan-merah", "Kilatan merah (WCAG 2.3.1)", true, e)],
+    selisih: null, galat: e,
+  })),
   o.subtitle ? periksaSubtitle(o.subtitle).catch((e) => galat("subtitle", "Subtitle", true, e)) : null,
   analisisFilter(berkas, probe, detikVideo, detikAudio).catch((e) => e),
 ]);
-const pemeriksaan = [encoding, kenyaringan, ...kilatan];
+const pemeriksaan = [encoding, kenyaringan, ...kilatan.pemeriksaan];
 if (filter instanceof Error) {
   pemeriksaan.push(galat("hitam", "Bingkai hitam", true, filter), galat("beku", "Frame beku", false, filter), galat("senyap", "Senyap", false, filter));
 } else {
   pemeriksaan.push(periksaHitam(filter, detikVideo), periksaBeku(filter), periksaSenyap(filter));
 }
+if (kilatan.selisih) pemeriksaan.push(...periksaPotongan(kilatan.selisih, fps));
+else pemeriksaan.push(galat("potongan", "Potongan keras", false, kilatan.galat), galat("kadens", "Kadens shot", false, kilatan.galat));
 if (subtitle) pemeriksaan.push(subtitle);
 pemeriksaan.push(periksaDurasi(durasiDetik));
 if (konsep) pemeriksaan.push(periksaRasio(v), infoBurnIn());

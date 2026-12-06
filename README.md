@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.40.0`
+- Version: `v2.41.0`
 - Last updated: `2026-12-06`
-- Changeset: `Lembar kontak bun run lembar (F7/02, #114): perintah, uji uji:lembar, §Struktur repo, dan indeks lembar-kontak.md v1.0.0, pedoman-produksi.md v1.3.0, log-keputusan.md v1.39.0, docs/README.md v1.27.0. Sebelumnya: Lint statis komposisi bun run lint-komposisi (F7/01, #113): perintah, uji uji:lint-komposisi, §Struktur repo, dan indeks lint-komposisi.md v1.0.0, arsitektur.md v1.4.0, log-keputusan.md v1.38.0, docs/README.md v1.26.0.`
+- Changeset: `§Perintah utama: bun run periksa memuat potongan keras dan kadens shot serta flag --timeline (#116); indeks pemeriksaan-mutu.md v1.2.0, log-keputusan.md v1.40.0, docs/README.md v1.28.0. Sebelumnya: Lembar kontak bun run lembar (F7/02, #114): perintah, uji uji:lembar, §Struktur repo, dan indeks lembar-kontak.md v1.0.0, pedoman-produksi.md v1.3.0, log-keputusan.md v1.39.0, docs/README.md v1.27.0.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -50,7 +50,7 @@ Server statis apa pun juga bisa dipakai. Satu frame saja: `?frame=60`. Props pra
 ## Perintah utama
 
 - `bun run render <komposisi> --out ... [--paralel N] [--tangkap png|jpeg] [--cache-segmen]`: render video atau still; selalu lewat segmen tetap yang dirender paralel oleh N pekerja (bawaan `min(4, inti/2)`), dan MP4 sama persis untuk N berapa pun; `--tangkap jpeg` hanya untuk pratinjau draf; `--cache-segmen` (opt-in, `--cache-dir`, `--cache-maks`) memakai ulang segmen yang sudah jadi pada render ulang yang identik atau lanjutan setelah gagal, MP4 tetap byte-identik ([docs/cli.md](docs/cli.md), [render paralel dan segmen](docs/cli.md#render-paralel-dan-segmen), [cache segmen](docs/cli.md#cache-segmen)). Uji: `bun run uji:render-paralel` (ikut `bun run uji`).
-- `bun run periksa <video.mp4>`: pemeriksaan mutu, termasuk bingkai hitam, frame beku, dan senyap ([docs/pemeriksaan-mutu.md](docs/pemeriksaan-mutu.md)).
+- `bun run periksa <video.mp4>`: pemeriksaan mutu, termasuk bingkai hitam, frame beku, senyap, potongan keras dan kadens shot (`--timeline` mencocokkan potongan dengan `timeline.json`) ([docs/pemeriksaan-mutu.md](docs/pemeriksaan-mutu.md)).
 - `bun run lint-komposisi <komposisi.html|folder> [--json] [--ketat]`: lint statis komposisi tanpa browser; melaporkan pelanggaran determinisme (`Date.now`, `Math.random`, timer, `requestAnimationFrame`) dan jaringan (URL non-lokal), komposisi tanpa `defineVideo`, serta peringatan CSS animation/transition, autoplay, dan `fetch`, dengan kode temuan stabil dan pengecualian per baris `awvd-lint-izin <KODE> <alasan>`; kode keluar 0 tanpa galat, 2 ada galat, 1 galat pemakaian ([docs/lint-komposisi.md](docs/lint-komposisi.md)).
 - `bun run cek <komposisi.html> [--sampel N] [--frame a,b] [--props JSON | --props-file F] [--audiens P] [--json] [--ketat]`: cek komposisi di browser sebelum render penuh, per elemen dan per frame: teks keluar kanvas dan galat halaman (galat, exit 2), serta peringatan teks di luar area aman, ukuran teks di bawah `ukuranTeks` untuk audiens, kontras teks terukur dari piksel tangkapan, dan frame 0 kosong; pengecualian `data-cek-izin="KODE alasan"` ([docs/cek-komposisi.md](docs/cek-komposisi.md)).
 - `bun run sop <sop.json> --out DIR`: SOP menjadi dokumen dan bahan video ([docs/sop.md](docs/sop.md)).
@@ -79,13 +79,13 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.27.0` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.28.0` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.4.0` |
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.7.0` |
 | [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.11.0` |
 | [docs/aset.md](docs/aset.md) | `bun run aset`: manifest `aset.json`, matriks lisensi, SVG, resolusi, sRGB, atribusi, helper runtime | `v1.1.0` |
 | [docs/lint-komposisi.md](docs/lint-komposisi.md) | `bun run lint-komposisi`: lint statis komposisi, kode temuan, pengecualian | `v1.0.0` |
-| [docs/pemeriksaan-mutu.md](docs/pemeriksaan-mutu.md) | `bun run periksa`: pemeriksaan, ambang, kilatan, hitam, beku, senyap | `v1.1.0` |
+| [docs/pemeriksaan-mutu.md](docs/pemeriksaan-mutu.md) | `bun run periksa`: pemeriksaan, ambang, kilatan, hitam, beku, senyap, potongan, kadens | `v1.2.0` |
 | [docs/cek-komposisi.md](docs/cek-komposisi.md) | `bun run cek`: cek komposisi di browser (teks luber, area aman, ukuran teks, kontras dari piksel), `data-cek-izin` | `v1.0.0` |
 | [docs/konsep-jenis-alur.md](docs/konsep-jenis-alur.md) | `bun run konsep`: 13 jenis video, 5 alur, tingkat bukti, profil audiens | `v1.2.0` |
 | [docs/sop.md](docs/sop.md) | SOP sebagai dokumen cetak dan bahan video | `v1.1.0` |
@@ -99,7 +99,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/lisensi-kepatuhan.md](docs/lisensi-kepatuhan.md) | Lisensi, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga | `v1.8.0` |
 | [docs/pedoman-produksi.md](docs/pedoman-produksi.md) | Pedoman produksi berbasis riset dan checklist | `v1.3.0` |
 | [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F8, paritas fitur, kandidat ditunda, label dan milestone | `v1.27.0` |
-| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.39.0` |
+| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.40.0` |
 | [docs/narasi-caption.md](docs/narasi-caption.md) | `bun run narasi`: `naskah.json`, estimasi berjangkar jeda, cue VTT/SRT dengan lint cps, rencana audio, mode dan posisi caption | `v1.3.1` |
 | [docs/ketukan.md](docs/ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [docs/sfx.md](docs/sfx.md) | `bun run sfx`: efek suara prosedural ke WAV, skema `sfx.json`, jenis efek, determinisme, batas bukti | `v1.0.0` |
@@ -179,6 +179,10 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 **Peringatan hukum: video pihak ketiga.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya); fitur sumber hanya menerima berkas yang sah Anda miliki, dengan manifest dan atribusi. Kutipan untuk video reaction dan ulasan diperiksa terhadap kebijakan internal yang terukur dan gerbang tinjauan hukum, bukan jaminan kutipan sah. Dokumentasi ini bukan nasihat hukum; rincian di [docs/pelajari-reaction.md](docs/pelajari-reaction.md).
 
 ## Changelog
+
+### 2026-12-06 - v2.41.0
+
+- §Perintah utama: `bun run periksa` memuat pemeriksaan potongan keras dan kadens shot serta flag `--timeline` (#116). Indeks dokumentasi memperbarui versi `pemeriksaan-mutu.md` v1.2.0, `log-keputusan.md` v1.40.0, dan `docs/README.md` v1.28.0.
 
 ### 2026-12-06 - v2.40.0
 
