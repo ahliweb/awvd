@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.13.0`
+- Version: `v1.15.0`
 - Last updated: `2026-12-06`
-- Changeset: `Flag --skema-props, penemuan props.skema.json di folder komposisi, validasi props sebelum Chromium (kode keluar 2 dengan jalur kunci), nilai bawaan skema diterapkan sebelum probe dan kunci cache, dan baris bun run props periksa (F8/08, #127, KP-124). Sebelumnya: Baris perintah bun run analisis-audio di tabel Perintah lain (#126).`
+- Changeset: `Baris perintah bun run render-massal di tabel Perintah lain (#151). Sebelumnya: Kunci berkas keluaran <out>.lock (kode keluar 4 untuk render kedua ke --out yang sama, kunci basi diambil alih, kunci dilepas saat selesai, galat, dan sinyal; F9/01, #150, KP-128).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -138,7 +138,18 @@ Piksel PNG sRGB rentang penuh dari browser dikonversi eksplisit ke YUV 4:2:0 mat
 
 ## Kode keluar
 
-Kode keluar `0` bila berhasil, `2` untuk argumen tidak valid (termasuk props yang tidak sah menurut skema props atau skema props yang tidak sah atau hilang, selalu sebelum Chromium diluncurkan; `--paralel` bukan bilangan bulat `>= 1`, `--cache-maks` bukan bilangan `> 0`, dan `--tangkap` selain `png`/`jpeg`), `3` bila ada permintaan jaringan yang diblokir (lihat di bawah), `1` untuk galat saat render lainnya (termasuk halaman tanpa `window.video` setelah 15 detik, `@font-face` yang gagal dimuat, satu pekerja segmen yang gagal, dan gabungan segmen yang gagal verifikasi), `130` bila dihentikan Ctrl+C (SIGINT) dan `143` bila dihentikan SIGTERM.
+Kode keluar `0` bila berhasil, `2` untuk argumen tidak valid (termasuk props yang tidak sah menurut skema props atau skema props yang tidak sah atau hilang, selalu sebelum Chromium diluncurkan; `--paralel` bukan bilangan bulat `>= 1`, `--cache-maks` bukan bilangan `> 0`, dan `--tangkap` selain `png`/`jpeg`), `3` bila ada permintaan jaringan yang diblokir (lihat di bawah), `4` bila `--out` sedang dikunci render lain (lihat [Kunci berkas keluaran](#kunci-berkas-keluaran)), `1` untuk galat saat render lainnya (termasuk halaman tanpa `window.video` setelah 15 detik, `@font-face` yang gagal dimuat, satu pekerja segmen yang gagal, dan gabungan segmen yang gagal verifikasi), `130` bila dihentikan Ctrl+C (SIGINT) dan `143` bila dihentikan SIGTERM.
+
+## Kunci berkas keluaran
+
+Dua `render.mjs` yang menulis ke `--out` yang sama akan saling menimpa berkas sementara (`<out>.sementara`) dan hasil akhir tanpa pesan. Karena itu setiap render (video maupun `--still`) mengambil kunci eksklusif `<out>.lock` di folder `--out` **sebelum** Chromium diluncurkan dan sebelum berkas apa pun ditulis:
+
+- **Render kedua ditolak** dengan kode keluar `4` dan pesan `--out ... sedang dipakai render lain (kunci ...: PID n, di host, mulai ...). Tunggu sampai selesai, atau pakai --out lain.` Ia tidak menyentuh berkas keluaran, berkas sementara, maupun kunci milik render pertama. Validasi argumen dan props (kode keluar `2`) terjadi sebelum kunci diambil, jadi tidak pernah membuat atau menghapus kunci.
+- **Atomik:** kunci dibuat dengan `open` eksklusif (`wx`). Isinya JSON (`pid`, `host`, `mulai`, `token`, `out`) hanya untuk diagnosis dan pemeriksaan kunci basi; isi kunci tidak memengaruhi keluaran, dan byte MP4 atau PNG tanpa kontensi sama persis dengan sebelum fitur ini. Nama jalur ke folder yang sama lewat symlink berbagi satu kunci (folder dinormalkan dengan `realpath`).
+- **Dilepas** saat render selesai, gagal, atau dihentikan SIGINT/SIGTERM (kode keluar `130`/`143`), setelah berkas sementara dibersihkan, dan hanya bila isi kunci masih memuat token pemegangnya (kunci milik render lain tidak pernah dihapus oleh kesalahan). Kunci tidak dilepas bila proses mati tanpa sempat membersihkan (mis. SIGKILL atau mesin mati); itu ditangani sebagai kunci basi.
+- **Kunci basi:** bila pemilik tercatat (PID, host sama) sudah tidak berjalan, kunci diambil alih dengan peringatan `kunci basi diambil alih: ...` dan render berjalan. Pemeriksaan hanya membaca (`process.kill(pid, 0)` tidak mengirim sinyal); renderer tidak pernah menghentikan proses mana pun karena kunci. Kunci dari host lain, atau dari PID yang kebetulan dipakai ulang proses lain, dianggap masih hidup (render ditolak, bukan menimpa); hapus berkas `.lock` itu secara manual bila yakin tidak ada render yang berjalan. Kunci yang kosong atau rusak ditolak selama lebih muda dari 10 detik (pemiliknya mungkin sedang menulis) dan diambil alih setelahnya.
+- **Cakupan:** hanya satu jalur `--out`. Folder cache segmen sudah aman per entri (penulisan atomik) dan tidak dikunci; berkas `--md5-tangkapan` tidak dikunci. Render ke `--out` berbeda tetap boleh berjalan serentak. Render massal (beberapa keluaran sekaligus) bukan bagian dari kunci ini.
+- Berkas `<out>.lock` ada selama render; jangan commit (folder `out/` sudah dikecualikan).
 
 ## Jaringan dan font
 
@@ -157,6 +168,7 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | Perintah | Fungsi | Dokumen |
 | --- | --- | --- |
 | `bun run periksa <video.mp4>` | Pemeriksaan mutu pasca-render | [pemeriksaan-mutu.md](pemeriksaan-mutu.md) |
+| `bun run render-massal <komposisi> --daftar daftar.json --out-dir DIR` | Satu MP4 per butir daftar props lewat subproses `render.mjs`, validasi semua butir lebih dulu, manifest deterministik, `--lanjut` | [render-massal.md](render-massal.md) |
 | `bun run sop <sop.json> --out DIR` | SOP menjadi dokumen cetak dan bahan video | [sop.md](sop.md) |
 | `bun run klip <sumber.json> --fps N [--draf]` | Validasi sumber (termasuk kebijakan kutipan dan gerbang GH) dan ekstraksi frame klip | [video-tertanam-audio.md](video-tertanam-audio.md) |
 | `bun run audio <rencana.json> --fps N --out F` | Perakit timeline audio | [video-tertanam-audio.md](video-tertanam-audio.md) |
@@ -175,6 +187,14 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run uji` | Seluruh uji otomatis | [README](../README.md#perintah-utama) |
 
 ## Changelog
+
+### 2026-12-06 - v1.15.0
+
+- Tabel Perintah lain memuat `bun run render-massal` (render massal dari daftar props, #151); `render.mjs` tidak berubah.
+
+### 2026-12-06 - v1.14.0
+
+- Bagian baru Kunci berkas keluaran dan kode keluar `4`: render kedua ke `--out` yang sama ditolak sebelum Chromium, kunci basi diambil alih dengan peringatan, kunci dilepas saat selesai, galat, dan sinyal (F9/01, #150, KP-128). **Memengaruhi repo proyek:** kode keluar baru dan berkas `<out>.lock` sementara di folder keluaran. Byte MP4 dan PNG tanpa kontensi tidak berubah.
 
 ### 2026-12-06 - v1.13.0
 
