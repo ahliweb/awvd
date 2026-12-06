@@ -195,7 +195,7 @@ Timeline tanpa `elemen` dan `bawa` menghasilkan laporan validator yang sama pers
 bun run timeline periksa templates/timeline-contoh/timeline-elemen.json --ketat
 ```
 
-Hubungan dengan alat lain: penyunting pratinjau menyalin butir utuh sehingga `elemen` dan `bawa` bertahan pada pindah, ubah durasi, potong, dan ekspor (butir hasil potong menyalin kedua bidang; batas antarpotongan tetap sah karena kedua sisi memiliki `elemen` yang sama). `potong-senyap` menyalin bidang butir yang tidak dikenalnya ke semua pecahan dengan cara yang sama. Pemeriksaan posisi atau ukuran elemen di browser bukan bagian dari fitur ini (itu ranah `bun run cek`).
+Hubungan dengan alat lain: penyunting pratinjau menyalin butir utuh sehingga `elemen` dan `bawa` bertahan pada pindah, ubah durasi, potong, dan ekspor (butir hasil potong menyalin kedua bidang; batas antarpotongan tetap sah karena kedua sisi memiliki `elemen` yang sama). `potong-senyap` (dan `potong-kata`, yang memakai penerapan yang sama) memperlakukan batas antar-pecahan sebagai potongan di dalam butir yang sama: pecahan pertama mempertahankan `bawa` asli butir (batas masuknya), dan pecahan berikutnya mendapat `bawa` sama dengan `elemen` butir, sehingga hasil penerapan tetap lolos `--ketat` tanpa W11. Pemeriksaan posisi atau ukuran elemen di browser bukan bagian dari fitur ini (itu ranah `bun run cek`).
 
 ## Templat render
 
@@ -375,7 +375,7 @@ Dua pilihan implementasi yang menyertainya: validator ditulis tangan tanpa depen
 
 ### 2026-12-06 - v1.7.0
 
-- Bagian baru Elemen terbawa per batas (F10/06, #174, KP-142): bidang opsional `elemen` dan `bawa` pada butir visual, aturan R18, peringatan W10 dan W11, contoh `timeline-elemen.json`. Timeline tanpa bidang baru tidak berubah.
+- Bagian baru Elemen terbawa per batas (F10/06, #174, KP-142): bidang opsional `elemen` dan `bawa` pada butir visual, aturan R18, peringatan W10 dan W11, contoh `timeline-elemen.json`. Pecahan hasil `potong-senyap` membawa `elemen` butirnya (`bawa` = `elemen` pada pecahan kedua dan seterusnya). Timeline tanpa bidang baru tidak berubah.
 
 ### 2026-12-06 - v1.6.0
 
