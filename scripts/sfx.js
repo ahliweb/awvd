@@ -29,7 +29,7 @@ export const BATAS = Object.freeze({
   durasi: [0.01, 10],
   gainDb: [-60, 12],
   pan: [-1, 1],
-  durasiTotal: 120,
+  durasiTotal: 3600,
   jumlahEfek: 2000,
 });
 
@@ -308,39 +308,65 @@ export function validasiSfx(data) {
   return { fps, total: panjang, efek };
 }
 
+/** Ukuran blok akumulasi jarang (sampel). Blok dialokasikan hanya saat ada efek yang menyentuhnya. */
+export const UKURAN_BLOK = 65536;
+
 /**
- * Campur efek ke stereo (pan daya-sama) lalu batasi puncak ke PUNCAK_DBFS dengan satu
- * pengali untuk seluruh campuran (tanpa kompresi). Hasil int16 per kanal.
- * @returns {{kiri:Int16Array, kanan:Int16Array, puncakDb:number}}
+ * Akumulasi jarang: jumlahkan efek (urutan efek dan urutan penjumlahan per sampel sama
+ * dengan akumulator padat), simpan hanya blok yang tersentuh, dan hitung puncak serta
+ * pengali pembatas.
  */
-export function campur({ total, efek }) {
-  const L = new Float64Array(total), R = new Float64Array(total);
+function akumulasi({ total, efek }) {
+  const blokL = new Map(), blokR = new Map();
   for (const e of efek) {
     const x = sintesis(e.jenis, { nada: e.nada, durasi: e.durasi, seed: e.seed });
     const gain = LEVEL_DASAR * 10 ** (e.gainDb / 20);
     const teta = ((e.pan + 1) * Math.PI) / 4;
     const gl = gain * Math.cos(teta), gr = gain * Math.sin(teta);
     const sampai = Math.min(x.length, total - e.awal);
-    for (let i = 0; i < sampai; i++) {
-      L[e.awal + i] += x[i] * gl;
-      R[e.awal + i] += x[i] * gr;
+    for (let i = 0; i < sampai; ) {
+      const pos = e.awal + i;
+      const b = Math.floor(pos / UKURAN_BLOK), o = pos - b * UKURAN_BLOK;
+      let L = blokL.get(b), R = blokR.get(b);
+      if (!L) { L = new Float64Array(UKURAN_BLOK); R = new Float64Array(UKURAN_BLOK); blokL.set(b, L); blokR.set(b, R); }
+      const jml = Math.min(UKURAN_BLOK - o, sampai - i);
+      for (let m = 0; m < jml; m++) {
+        L[o + m] += x[i + m] * gl;
+        R[o + m] += x[i + m] * gr;
+      }
+      i += jml;
     }
   }
   let puncak = 0;
-  for (let i = 0; i < total; i++) puncak = Math.max(puncak, Math.abs(L[i]), Math.abs(R[i]));
+  for (const [b, L] of blokL) {
+    const R = blokR.get(b);
+    for (let i = 0; i < UKURAN_BLOK; i++) puncak = Math.max(puncak, Math.abs(L[i]), Math.abs(R[i]));
+  }
   const langit = 10 ** (PUNCAK_DBFS / 20);
   const k = puncak > langit ? langit / puncak : 1;
-  const kuantisasi = (x) => {
-    const y = new Int16Array(total);
-    for (let i = 0; i < total; i++) y[i] = Math.max(-32768, Math.min(32767, Math.round(x[i] * k * 32767)));
-    return y;
-  };
-  return { kiri: kuantisasi(L), kanan: kuantisasi(R), puncakDb: puncak > 0 ? 20 * Math.log10(puncak * k) : -Infinity };
+  return { blokL, blokR, k, puncakDb: puncak > 0 ? 20 * Math.log10(puncak * k) : -Infinity };
 }
 
-/** WAV PCM 16-bit stereo 48 kHz: header kanonik 44 byte, tanpa chunk tambahan atau metadata. */
-export function tulisWav(kiri, kanan) {
-  const n = kiri.length;
+const kuantisasi = (v, k) => Math.max(-32768, Math.min(32767, Math.round(v * k * 32767)));
+
+/**
+ * Campur efek ke stereo (pan daya-sama) lalu batasi puncak ke PUNCAK_DBFS dengan satu
+ * pengali untuk seluruh campuran (tanpa kompresi). Hasil int16 per kanal.
+ * @returns {{kiri:Int16Array, kanan:Int16Array, puncakDb:number}}
+ */
+export function campur(rencana) {
+  const { total } = rencana;
+  const { blokL, blokR, k, puncakDb } = akumulasi(rencana);
+  const kiri = new Int16Array(total), kanan = new Int16Array(total);
+  for (const [b, L] of blokL) {
+    const R = blokR.get(b), dasar = b * UKURAN_BLOK, n = Math.min(UKURAN_BLOK, total - dasar);
+    for (let i = 0; i < n; i++) { kiri[dasar + i] = kuantisasi(L[i], k); kanan[dasar + i] = kuantisasi(R[i], k); }
+  }
+  return { kiri, kanan, puncakDb };
+}
+
+/** Header WAV PCM 16-bit stereo 48 kHz: kanonik 44 byte, tanpa chunk tambahan atau metadata. */
+function kepalaWav(n) {
   const data = n * 4;
   const buf = new Uint8Array(44 + data);
   const v = new DataView(buf.buffer);
@@ -349,6 +375,13 @@ export function tulisWav(kiri, kanan) {
   teks(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
   v.setUint32(24, SR, true); v.setUint32(28, SR * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
   teks(36, "data"); v.setUint32(40, data, true);
+  return { buf, v };
+}
+
+/** WAV PCM 16-bit stereo 48 kHz dari dua kanal int16. */
+export function tulisWav(kiri, kanan) {
+  const n = kiri.length;
+  const { buf, v } = kepalaWav(n);
   for (let i = 0; i < n; i++) {
     v.setInt16(44 + i * 4, kiri[i], true);
     v.setInt16(46 + i * 4, kanan[i], true);
@@ -356,9 +389,17 @@ export function tulisWav(kiri, kanan) {
   return buf;
 }
 
-/** Dari `sfx.json` (objek) langsung ke byte WAV. */
+/** Dari `sfx.json` (objek) langsung ke byte WAV; kuantisasi langsung ke buffer WAV tanpa Int16Array perantara. */
 export function renderSfx(data) {
   const rencana = validasiSfx(data);
-  const { kiri, kanan } = campur(rencana);
-  return { wav: tulisWav(kiri, kanan), rencana };
+  const { blokL, blokR, k } = akumulasi(rencana);
+  const { buf, v } = kepalaWav(rencana.total);
+  for (const [b, L] of blokL) {
+    const R = blokR.get(b), dasar = b * UKURAN_BLOK, n = Math.min(UKURAN_BLOK, rencana.total - dasar);
+    for (let i = 0; i < n; i++) {
+      v.setInt16(44 + (dasar + i) * 4, kuantisasi(L[i], k), true);
+      v.setInt16(46 + (dasar + i) * 4, kuantisasi(R[i], k), true);
+    }
+  }
+  return { wav: buf, rencana };
 }
