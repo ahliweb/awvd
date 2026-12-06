@@ -5,6 +5,8 @@
  *   (a) modul `kunci-keluaran.mjs`: ambil dan tolak, isi kunci, lepas hanya milik sendiri, kunci basi
  *       (PID mati, host sama) diambil alih, host lain dan PID hidup dianggap hidup, kunci rusak muda
  *       ditolak dan rusak tua diambil alih, jalur kunci sama lewat symlink folder;
+ *       termasuk (a6): kunci tercipta atomik beserta isinya (pembaca tak pernah melihat kunci kosong di
+ *       bawah kontensi) dan berkas sementara hilang di semua jalur;
  *   (b) dua render.mjs serentak ke `--out` yang sama (video dan --still): tepat satu sukses dan satu keluar
  *       dengan kode 4 dan pesan jelas; MP4 pemenang byte-identik dengan render tanpa kontensi; kunci hilang;
  *   (c) kunci milik proses hidup menolak render dengan kode 4 tanpa menyentuh berkas keluaran dan kunci;
@@ -68,7 +70,7 @@ function pelunculPalsu() {
   return exe;
 }
 
-const sisaSementara = (dir) => readdirSync(dir).filter((n) => n.includes(".sementara") || n.includes(".basi-"));
+const sisaSementara = (dir) => readdirSync(dir).filter((n) => n.includes(".sementara") || n.includes(".basi-") || n.includes(".baru-"));
 
 const uji = [];
 function daftar(nama, fn) { uji.push([nama, fn]); }
@@ -145,6 +147,44 @@ daftar("(a5) dua nama jalur ke folder yang sama (symlink) berbagi satu kunci", (
   const k = ambilKunci(j("a5-nyata", "x.mp4"));
   tegas(k.ok && !ambilKunci(j("a5-tautan", "x.mp4")).ok, "lewat symlink tetap ditolak");
   k.lepas();
+});
+
+daftar("(a6) kunci atomik beserta isinya: tak ada jendela kunci kosong di bawah kontensi; tanpa sisa berkas sementara", async () => {
+  const out = j("a6.mp4");
+  const kunci = jalurKunci(out);
+  // jalur sederhana: berhasil dan EEXIST tidak meninggalkan berkas sementara
+  const k = ambilKunci(out);
+  tegas(k.ok && sisaSementara(tmp).length === 0, `sisa setelah sukses: ${sisaSementara(tmp)}`);
+  tegas(!ambilKunci(out).ok && sisaSementara(tmp).length === 0, `sisa setelah EEXIST: ${sisaSementara(tmp)}`);
+  k.lepas();
+  // kontensi: dua pekerja (subproses milik uji ini) berulang ambil dan lepas kunci yang sama, sementara
+  // pembaca di sini memeriksa tiap kali kunci ada: isinya harus selalu JSON utuh berisi pid.
+  const kode = `import { ambilKunci } from ${JSON.stringify(join(akar, "scripts", "kunci-keluaran.mjs"))};
+let buruk = 0, menang = 0;
+for (let i = 0; i < 300; i++) {
+  const k = ambilKunci(${JSON.stringify(out)});
+  if (k.ok) { menang++; k.lepas(); } else if (/tidak terbaca/.test(k.pesan)) { buruk++; console.error(k.pesan); }
+}
+console.log(JSON.stringify({ buruk, menang }));`;
+  const pekerja = [0, 1].map(() => Bun.spawn(["bun", "-e", kode], { stdout: "pipe", stderr: "pipe", stdin: "ignore" }));
+  let selesai = false, dibaca = 0, rusak = 0;
+  const semua = Promise.all(pekerja.map(async (p) => ({ out: await new Response(p.stdout).text(), err: await new Response(p.stderr).text(), kode: await p.exited }))).then((r) => { selesai = true; return r; });
+  while (!selesai) {
+    let teks;
+    try { teks = readFileSync(kunci, "utf8"); } catch { await Bun.sleep(0); continue; }
+    dibaca++;
+    try { if (!(JSON.parse(teks).pid > 0)) rusak++; } catch { rusak++; }
+    await Bun.sleep(0);
+  }
+  const hasil = await semua;
+  for (const h of hasil) {
+    tegas(h.kode === 0, `pekerja gagal: ${h.kode} ${h.err}`);
+    const { buruk, menang } = JSON.parse(h.out.trim().split("\n").pop());
+    tegas(buruk === 0, `penolakan "isi kunci tidak terbaca": ${buruk} kali`);
+    tegas(menang > 0, "tiap pekerja pernah memegang kunci");
+  }
+  tegas(rusak === 0, `pembaca melihat kunci kosong atau rusak ${rusak} dari ${dibaca} bacaan`);
+  tegas(!existsSync(kunci) && sisaSementara(tmp).length === 0, `sisa setelah kontensi: ${sisaSementara(tmp)} ${existsSync(kunci)}`);
 });
 
 // ------------------------------------------------------- (b)-(f) render.mjs

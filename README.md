@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.62.0`
+- Version: `v2.62.1`
 - Last updated: `2026-12-06`
-- Changeset: `§Perintah utama dan §Struktur repo: rig tokoh generik scripts/tokoh.js dan bun run uji:tokoh (#170); indeks: tokoh.md v1.0.0, aksesibilitas.md v1.13.0, log-keputusan.md v1.60.0, docs/README.md v1.49.0. Sebelumnya: §Perintah utama: bun run konsep memuat subperintah opsional perlakuan dan fakta (#173) dan bun run uji:konsep-artefak ikut bun run uji; §Struktur repo: scripts/konsep-artefak.mjs. Indeks dokumentasi memperbarui versi konsep-jenis-alur.md v1.4.0, pedoman-produksi.md v1.3.1, log-keputusan.md v1.59.0, dan docs/README.md v1.48.0.`
+- Changeset: `Indeks dokumentasi memperbarui versi cli.md v1.18.1 (kunci berkas keluaran atomik beserta isinya, #181) dan docs/README.md v1.49.1. Sebelumnya: §Perintah utama dan §Struktur repo: rig tokoh generik scripts/tokoh.js dan bun run uji:tokoh (#170); indeks: tokoh.md v1.0.0, aksesibilitas.md v1.13.0, log-keputusan.md v1.60.0, docs/README.md v1.49.0.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -87,10 +87,10 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.49.0` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.49.1` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.8.0` |
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.9.0` |
-| [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.18.0` |
+| [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.18.1` |
 | [docs/aset.md](docs/aset.md) | `bun run aset`: manifest `aset.json`, matriks lisensi, SVG, resolusi, sRGB, atribusi, helper runtime | `v1.1.0` |
 | [docs/lint-komposisi.md](docs/lint-komposisi.md) | `bun run lint-komposisi`: lint statis komposisi, kode temuan, pengecualian | `v1.0.0` |
 | [docs/pemeriksaan-mutu.md](docs/pemeriksaan-mutu.md) | `bun run periksa`: pemeriksaan, ambang, kilatan, hitam, beku, senyap, potongan, kadens | `v1.2.0` |
@@ -207,6 +207,10 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 **Peringatan hukum: video pihak ketiga.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya); fitur sumber hanya menerima berkas yang sah Anda miliki, dengan manifest dan atribusi. Kutipan untuk video reaction dan ulasan diperiksa terhadap kebijakan internal yang terukur dan gerbang tinjauan hukum, bukan jaminan kutipan sah. Dokumentasi ini bukan nasihat hukum; rincian di [docs/pelajari-reaction.md](docs/pelajari-reaction.md).
 
 ## Changelog
+
+### 2026-12-06 - v2.62.1
+
+- Indeks dokumentasi memperbarui versi `cli.md` v1.18.1 (kunci berkas keluaran tercipta atomik beserta isinya, #181) dan `docs/README.md` v1.49.1.
 
 ### 2026-12-06 - v2.62.0
 

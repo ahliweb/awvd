@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.49.0`
+- Version: `v1.49.1`
 - Last updated: `2026-12-06`
-- Changeset: `Mendaftarkan tokoh.md (v1.0.0, F10/02, #170); kolom Versi aksesibilitas.md v1.13.0, log-keputusan.md v1.60.0, dan baris README.md (indeks ini) v1.49.0. Sebelumnya: Kolom Versi konsep-jenis-alur.md v1.4.0 (perlakuan dan lembar fakta, #173), pedoman-produksi.md v1.3.1, log-keputusan.md v1.59.0 (KP-141), dan baris README.md sendiri v1.48.0.`
+- Changeset: `Kolom Versi cli.md v1.18.1 (kunci berkas keluaran atomik beserta isinya, #181) dan baris README.md (indeks ini) v1.49.1. Sebelumnya: Mendaftarkan tokoh.md (v1.0.0, F10/02, #170); kolom Versi aksesibilitas.md v1.13.0, log-keputusan.md v1.60.0, dan baris README.md (indeks ini) v1.49.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -16,7 +16,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | --- | --- | --- |
 | [arsitektur.md](arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`/`renderFrame`, pemblokiran jaringan, aturan determinisme, peran upstream, memakai awvd di repo proyek | `v1.8.0` |
 | [api-runtime.md](api-runtime.md) | Referensi seluruh API `scripts/runtime.js`, pemetaan waktu klip, frame pecahan (`subFrame`), mode URL, sumber riset helper | `v1.9.0` |
-| [cli.md](cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode BT.709, kenyaringan, daftar perintah lain | `v1.18.0` |
+| [cli.md](cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode BT.709, kenyaringan, daftar perintah lain | `v1.18.1` |
 | [aset.md](aset.md) | `bun run aset`: manifest `aset.json`, matriks lisensi, SVG berdaftar-izin, resolusi, sRGB, atribusi, helper runtime (logo, ikon, kredit, font) | `v1.1.0` |
 | [lint-komposisi.md](lint-komposisi.md) | `bun run lint-komposisi`: lint statis komposisi tanpa browser (determinisme dan jaringan), kode temuan, pengecualian `awvd-lint-izin` | `v1.0.0` |
 | [pemeriksaan-mutu.md](pemeriksaan-mutu.md) | `bun run periksa` (termasuk `--konsep`): pemeriksaan, ambang, kilatan fotosensitif, hitam, beku, senyap, potongan, kadens | `v1.2.0` |
@@ -52,7 +52,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [gaya-prosedural.md](gaya-prosedural.md) | Modul `scripts/gaya.js` (`window.Gaya`): halftone, tekstur kertas, tepi kertas sobek, pita, guratan mendidih, templat `kolase-kertas`, biaya render filter | `v1.0.0` |
 | [lottie.md](lottie.md) | Adaptor opsional `scripts/lottie.js` (`window.Lottie`): animasi Lottie lokal digambar per nomor frame lewat lottie-web, pemetaan fps sumber ke komposisi, templat `lottie-contoh` | `v1.0.0` |
 | [docker.md](docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian `docker build`/`docker run`, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.49.0` |
+| [README.md](README.md) | Indeks ini | `v1.49.1` |
 
 ## Peta dokumen
 
@@ -133,6 +133,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-06 - v1.49.1
+
+- Kolom Versi `cli.md` v1.18.1 (kunci berkas keluaran tercipta atomik beserta isinya, #181) dan baris `README.md` (indeks ini) v1.49.1.
 
 ### 2026-12-06 - v1.49.0
 
