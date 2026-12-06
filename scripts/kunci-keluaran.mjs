@@ -5,8 +5,12 @@
  * tanpa pesan. Sebelum Chromium diluncurkan, render mengambil kunci ini; render kedua ke jalur yang
  * sama ditolak (kode keluar 4) tanpa menyentuh berkas milik render pertama.
  *
- * - Atomik: `open` eksklusif (`wx`). Isi kunci (JSON: pid, host, mulai, token) hanya untuk diagnosis
- *   dan pemeriksaan kunci basi; tidak memengaruhi keluaran render sedikit pun.
+ * - Atomik beserta isinya: isi kunci (JSON: pid, host, mulai, token) ditulis lebih dulu ke berkas
+ *   sementara unik (`<out>.lock.baru-<pid>-<token>`) di folder yang sama, lalu dipasang sebagai kunci
+ *   dengan `link` (gagal EEXIST bila kunci sudah ada, jadi tetap eksklusif). Pembaca tidak pernah melihat
+ *   kunci kosong milik render yang hidup. Berkas sementara dihapus di semua jalur. Bila sistem berkas
+ *   tidak mendukung hard link, jatuh ke `open` eksklusif (`wx`) yang lama. Isi kunci hanya untuk
+ *   diagnosis dan pemeriksaan kunci basi; tidak memengaruhi keluaran render sedikit pun.
  * - Kunci basi: pemilik (pid) pada host yang sama sudah tidak ada. Pemeriksaan HANYA MEMBACA
  *   (`process.kill(pid, 0)` tidak mengirim sinyal); modul ini tidak pernah menghentikan proses mana pun.
  *   Kunci basi diambil alih dengan peringatan. Bila PID dipakai ulang oleh proses lain, kunci dianggap
@@ -16,7 +20,7 @@
  *
  * Karya asli repo ini.
  */
-import { closeSync, linkSync, openSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeSync } from "node:fs";
+import { closeSync, linkSync, openSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { hostname } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
@@ -71,6 +75,27 @@ function uraian(b) {
   return `PID ${pid}${host ? ` di ${host}` : ""}${mulai ? `, mulai ${mulai}` : ""}`;
 }
 
+/** Galat `link` yang berarti sistem berkas tidak mendukung hard link (bukan kunci yang sudah ada). */
+const TANPA_LINK = new Set(["EPERM", "ENOSYS", "ENOTSUP", "EOPNOTSUPP", "EXDEV", "EMLINK"]);
+
+/**
+ * Pasang kunci baru secara eksklusif dan atomik beserta isinya. Melempar EEXIST bila kunci sudah ada.
+ * Berkas sementara selalu dihapus (berhasil, EEXIST, maupun galat lain).
+ */
+function pasangKunci(jalur, isi, sementara) {
+  try {
+    writeFileSync(sementara, isi); // nama unik (token acak): tidak perlu "wx", EEXIST di sini bukan kunci yang sudah ada
+    linkSync(sementara, jalur);
+  } catch (e) {
+    if (!TANPA_LINK.has(e.code)) throw e;
+    // cadangan: tanpa hard link; jendela kunci kosong sempit kembali ada, tetapi tetap eksklusif
+    const fd = openSync(jalur, "wx");
+    try { writeSync(fd, isi); } finally { closeSync(fd); }
+  } finally {
+    try { rmSync(sementara, { force: true }); } catch {}
+  }
+}
+
 /**
  * Ambil kunci untuk `out`. Mengembalikan `{ ok: true, jalur, lepas(), peringatan? }` atau
  * `{ ok: false, pesan }` bila dipegang render lain. Galat sistem berkas lain dilempar.
@@ -84,8 +109,7 @@ export function ambilKunci(out, { pid = process.pid, host = hostname() } = {}) {
 
   for (let percobaan = 0; percobaan < 3; percobaan++) {
     try {
-      const fd = openSync(jalur, "wx");
-      try { writeSync(fd, isi); } finally { closeSync(fd); }
+      pasangKunci(jalur, isi, `${jalur}.baru-${pid}-${token.slice(0, 8)}`);
       let lepas_ = false;
       return {
         ok: true,
