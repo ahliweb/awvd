@@ -34,6 +34,14 @@
  *   urutan(frame, { dari = 0, durasi = Infinity }) -> { aktif, lokal, progres }
  *   fade(frame, durasiTotal, { masuk = 15, keluar = 15 }) -> opasitas 0..1
  *   acak(seed) -> fungsi () => angka [0,1) deterministik
+ *   tahan(frame, n = 2, { mulai = 0 }) -> frame efektif ditahan per n frame sejak mulai (stop-motion;
+ *                                  n bilangan bulat >= 1; frame < mulai dikembalikan apa adanya)
+ *   benihDidih(kunci, frame, { fps, fpsDidih = 12 }) -> seed uint32 untuk acak(seed); tetap dalam satu
+ *                                  kelompok didih, berganti antar-kelompok; bergantung hanya pada kunci
+ *   kurvaMonoton(frame, [{ pada, nilai }], { clamp = true })
+ *                                  Hermite kubik monoton (Fritsch-Carlson): lewat tiap titik, turunan
+ *                                  kontinu, tanpa overshoot pada data monoton; nilai angka atau larik
+ *   sampul(frame, { mulai, akhir, masuk = 0, keluar = 0, easing }) -> envelope 0..1..0 pada [mulai, akhir)
  *
  *   Helper generik (semuanya fungsi murni, tanpa Date/Math.random/timer):
  *   easing.{standar, percepat, perlambat, ditekankanMasuk, ditekankanKeluar}
@@ -281,6 +289,139 @@
     var keluar = opsi.keluar == null ? 15 : opsi.keluar;
     var naik = masuk > 0 ? clampNum(frame / masuk, 0, 1) : 1;
     var turun = keluar > 0 ? clampNum((durasiTotal - frame) / keluar, 0, 1) : 1;
+    return Math.min(naik, turun);
+  }
+
+  // ------------------------------------------------------------------ tahan
+  // Frame efektif yang ditahan per `n` frame sejak `mulai` ("on twos" untuk n = 2): frame
+  // mulai .. mulai+n-1 semuanya menghasilkan `mulai`, berikutnya mulai+n, dst. Frame sebelum
+  // `mulai` dikembalikan apa adanya. n bilangan bulat >= 1 (n = 1 tidak mengubah apa pun).
+  // Pakai hasilnya sebagai pengganti `frame` untuk gerak bergaya stop-motion; murni.
+  function tahan(frame, n, opsi) {
+    var fn = "tahan";
+    opsi = opsi || {};
+    if (n == null) n = 2;
+    var mulai = opsi.mulai == null ? 0 : opsi.mulai;
+    if (typeof frame !== "number" || !isFinite(frame)) throw new Error(fn + ": frame harus angka terhingga");
+    if (typeof n !== "number" || !isFinite(n) || n < 1 || n % 1 !== 0) {
+      throw new Error(fn + ": 'n' harus bilangan bulat >= 1");
+    }
+    if (typeof mulai !== "number" || !isFinite(mulai)) throw new Error(fn + ": 'mulai' harus angka terhingga");
+    if (frame < mulai) return frame;
+    return mulai + Math.floor((frame - mulai) / n) * n;
+  }
+
+  // -------------------------------------------------------------- benihDidih
+  // Seed bilangan bulat 32 bit (tak bertanda) untuk acak(seed) yang "mendidih": tetap sama
+  // selama satu kelompok didih (floor(frame * fpsDidih / fps)), berganti antar-kelompok.
+  // Seed hanya bergantung pada (kunci, indeks didih), bukan urutan pemanggilan elemen lain,
+  // jadi tiap elemen memberi `kunci` sendiri (mis. "garis-3"). Pengganti Math.random untuk
+  // tekstur hidup yang tetap deterministik. Hash FNV-1a (hashString) + penghalus akhir.
+  function benihDidih(kunci, frame, opsi) {
+    var fn = "benihDidih";
+    opsi = opsi || {};
+    if (typeof kunci !== "string" && (typeof kunci !== "number" || !isFinite(kunci))) {
+      throw new Error(fn + ": 'kunci' harus string atau angka terhingga");
+    }
+    if (typeof frame !== "number" || !isFinite(frame)) throw new Error(fn + ": frame harus angka terhingga");
+    cekPositif(fn, "fps", opsi.fps);
+    var fpsDidih = opsi.fpsDidih == null ? 12 : opsi.fpsDidih;
+    cekPositif(fn, "fpsDidih", fpsDidih);
+    var indeks = Math.floor((frame * fpsDidih) / opsi.fps);
+    var h = hashString(String(kunci) + "#" + indeks);
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
+    h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
+    return h >>> 0;
+  }
+
+  // ------------------------------------------------------------- kurvaMonoton
+  // Interpolasi kubik Hermite monoton (Fritsch-Carlson 1980, algoritma publik) lewat titik
+  // [{ pada, nilai }]: melewati tiap titik, turunan kontinu di titik kunci (tanpa patah
+  // kecepatan seperti keyframe), dan tidak overshoot pada data monoton. `nilai` = angka atau
+  // larik angka (dihitung per elemen). `pada` terhingga dan naik tegas, minimal 2 titik.
+  // clamp (bawaan true): di luar rentang nilai ditahan di ujung; clamp: false mengekstrapolasi
+  // linear dengan kemiringan ujung. Murni dari frame. Tanpa easing: kurvanya sendiri yang halus.
+  function tangenMonoton(xs, ys) {
+    var n = xs.length, d = [], m = [], k;
+    for (k = 0; k < n - 1; k++) d.push((ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]));
+    m.push(d[0]);
+    for (k = 1; k < n - 1; k++) m.push(d[k - 1] * d[k] <= 0 ? 0 : (d[k - 1] + d[k]) / 2);
+    m.push(d[n - 2]);
+    for (k = 0; k < n - 1; k++) {
+      if (d[k] === 0) { m[k] = 0; m[k + 1] = 0; continue; }
+      var al = m[k] / d[k], be = m[k + 1] / d[k], r = al * al + be * be;
+      if (r > 9) {
+        var tau = 3 / Math.sqrt(r);
+        m[k] = tau * al * d[k];
+        m[k + 1] = tau * be * d[k];
+      }
+    }
+    return m;
+  }
+  function kurvaMonoton(frame, titik, opsi) {
+    opsi = opsi || {};
+    var fn = "kurvaMonoton";
+    if (typeof frame !== "number" || !isFinite(frame)) throw new Error(fn + ": frame harus angka terhingga");
+    if (!Array.isArray(titik) || titik.length < 2) throw new Error(fn + ": butuh >= 2 titik { pada, nilai }");
+    var dim = Array.isArray(titik[0] && titik[0].nilai) ? titik[0].nilai.length : 0;
+    if (Array.isArray(titik[0] && titik[0].nilai) && dim < 1) throw new Error(fn + ": nilai larik tidak boleh kosong");
+    var n = titik.length, i;
+    function angkaOk(v) { return typeof v === "number" && isFinite(v); }
+    for (i = 0; i < n; i++) {
+      var k = titik[i];
+      if (!k || typeof k !== "object") throw new Error(fn + ": titik [" + i + "] harus objek { pada, nilai }");
+      if (!angkaOk(k.pada)) throw new Error(fn + ": titik [" + i + "].pada harus angka terhingga");
+      if (i > 0 && !(k.pada > titik[i - 1].pada)) throw new Error(fn + ": pada harus naik tegas");
+      if (dim === 0 ? !angkaOk(k.nilai)
+        : !(Array.isArray(k.nilai) && k.nilai.length === dim && k.nilai.every(angkaOk))) {
+        throw new Error(fn + ": titik [" + i + "].nilai harus " +
+          (dim === 0 ? "angka terhingga" : "larik " + dim + " angka (sama panjang di semua titik)"));
+      }
+    }
+    var clamp = opsi.clamp !== false;
+    var xs = titik.map(function (p) { return p.pada; });
+    var awal = xs[0], akhir = xs[n - 1];
+    function hitung(ys) {
+      var m = tangenMonoton(xs, ys), seg;
+      if (frame <= awal) return clamp || frame === awal ? ys[0] : ys[0] + m[0] * (frame - awal);
+      if (frame >= akhir) return clamp || frame === akhir ? ys[n - 1] : ys[n - 1] + m[n - 1] * (frame - akhir);
+      seg = 0;
+      while (seg < n - 2 && frame >= xs[seg + 1]) seg++;
+      if (frame === xs[seg]) return ys[seg];
+      var h = xs[seg + 1] - xs[seg], t = (frame - xs[seg]) / h, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * ys[seg] + (t3 - 2 * t2 + t) * h * m[seg] +
+        (-2 * t3 + 3 * t2) * ys[seg + 1] + (t3 - t2) * h * m[seg + 1];
+    }
+    if (dim === 0) return hitung(titik.map(function (p) { return p.nilai; }));
+    var out = [];
+    for (var j = 0; j < dim; j++) out.push(hitung(titik.map(function (p) { return p.nilai[j]; })));
+    return out;
+  }
+
+  // ------------------------------------------------------------------ sampul
+  // Envelope 0 -> 1 -> 0 dalam jendela [mulai, akhir): 0 di luar jendela, naik selama `masuk`
+  // frame pertama, 1 di tengah, turun selama `keluar` frame terakhir (bawaan 0 = potong tegas).
+  // `easing` (nama, [x1, y1, x2, y2], atau fungsi; seperti keyframe) membentuk tiap lereng.
+  // akhir > mulai dan masuk + keluar <= akhir - mulai; semuanya angka terhingga. Murni.
+  function sampul(frame, opsi) {
+    var fn = "sampul";
+    if (typeof frame !== "number" || !isFinite(frame)) throw new Error(fn + ": frame harus angka terhingga");
+    if (!opsi || typeof opsi !== "object") throw new Error(fn + ": butuh opsi { mulai, akhir }");
+    var mulai = opsi.mulai, akhir = opsi.akhir;
+    var masuk = opsi.masuk == null ? 0 : opsi.masuk;
+    var keluar = opsi.keluar == null ? 0 : opsi.keluar;
+    if (typeof mulai !== "number" || !isFinite(mulai)) throw new Error(fn + ": 'mulai' harus angka terhingga");
+    if (typeof akhir !== "number" || !isFinite(akhir)) throw new Error(fn + ": 'akhir' harus angka terhingga");
+    if (!(akhir > mulai)) throw new Error(fn + ": 'akhir' harus lebih besar dari 'mulai'");
+    if (typeof masuk !== "number" || !isFinite(masuk) || masuk < 0) throw new Error(fn + ": 'masuk' harus angka >= 0");
+    if (typeof keluar !== "number" || !isFinite(keluar) || keluar < 0) throw new Error(fn + ": 'keluar' harus angka >= 0");
+    if (masuk + keluar > akhir - mulai) throw new Error(fn + ": masuk + keluar melebihi lebar jendela (akhir - mulai)");
+    var ease = opsi.easing != null ? easingKecepatan(opsi.easing, fn) : null;
+    if (frame < mulai || frame >= akhir) return 0;
+    var naik = masuk > 0 ? clampNum((frame - mulai) / masuk, 0, 1) : 1;
+    var turun = keluar > 0 ? clampNum((akhir - frame) / keluar, 0, 1) : 1;
+    if (ease) { naik = ease(naik); turun = ease(turun); }
     return Math.min(naik, turun);
   }
 
@@ -2195,6 +2336,10 @@
     pegas: pegas,
     urutan: urutan,
     fade: fade,
+    tahan: tahan,
+    benihDidih: benihDidih,
+    kurvaMonoton: kurvaMonoton,
+    sampul: sampul,
     acak: acak,
     ms: ms,
     durasi: durasi,

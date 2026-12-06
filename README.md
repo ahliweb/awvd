@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.34.0`
+- Version: `v2.35.0`
 - Last updated: `2026-12-06`
-- Changeset: `§Perintah utama dan §Struktur repo menyebut uji independensi frame (#119); indeks dokumentasi: arsitektur.md v1.3.1, cli.md v1.10.0, batasan.md v1.11.1, log-keputusan.md v1.33.0, docs/README.md v1.20.1. Sebelumnya: Indeks dokumentasi: pemeriksaan-mutu.md v1.1.0 (hitam, beku, senyap, #115), log-keputusan.md v1.32.0, docs/README.md v1.20.0; §Perintah utama menyebut pemeriksaan baru.`
+- Changeset: `§Perintah utama dan §Struktur repo menyebut uji independensi frame (#119); indeks dokumentasi: arsitektur.md v1.3.1, cli.md v1.10.0, batasan.md v1.11.1, log-keputusan.md v1.34.0, docs/README.md v1.22.0. Sebelumnya: Indeks dokumentasi: api-runtime.md v1.7.0 (helper runtime tahan, benihDidih, kurvaMonoton, sampul; F8/01, #120), log-keputusan.md v1.33.0, docs/README.md v1.21.0.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -75,9 +75,9 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.20.0` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.22.0` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.3.1` |
-| [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.6.1` |
+| [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.7.0` |
 | [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.10.0` |
 | [docs/aset.md](docs/aset.md) | `bun run aset`: manifest `aset.json`, matriks lisensi, SVG, resolusi, sRGB, atribusi, helper runtime | `v1.1.0` |
 | [docs/pemeriksaan-mutu.md](docs/pemeriksaan-mutu.md) | `bun run periksa`: pemeriksaan, ambang, kilatan, hitam, beku, senyap | `v1.1.0` |
@@ -93,7 +93,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/lisensi-kepatuhan.md](docs/lisensi-kepatuhan.md) | Lisensi, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga | `v1.7.1` |
 | [docs/pedoman-produksi.md](docs/pedoman-produksi.md) | Pedoman produksi berbasis riset dan checklist | `v1.2.0` |
 | [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F8, paritas fitur, kandidat ditunda, label dan milestone | `v1.27.0` |
-| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.33.0` |
+| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.34.0` |
 | [docs/narasi-caption.md](docs/narasi-caption.md) | `bun run narasi`: `naskah.json`, estimasi berjangkar jeda, cue VTT/SRT dengan lint cps, rencana audio, mode dan posisi caption | `v1.3.1` |
 | [docs/ketukan.md](docs/ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, `ketukan.json`, helper `window.Ketukan`, batas bukti | `v1.0.0` |
 | [docs/reframe.md](docs/reframe.md) | Reframe 16:9 ke 9:16: crop berkeyframe, `reframe.json`, `window.Reframe`, saran fokus opsional | `v1.0.0` |
@@ -168,9 +168,13 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 
 ## Changelog
 
+### 2026-12-06 - v2.35.0
+
+- §Perintah utama: `bun run uji` memuat uji independensi frame (#119, `bun run uji:independensi-frame`). §Struktur repo mencantumkannya. Indeks dokumentasi memperbarui versi `arsitektur.md` v1.3.1, `cli.md` v1.10.0, `batasan.md` v1.11.1, `log-keputusan.md` v1.34.0, dan `docs/README.md` v1.22.0.
+
 ### 2026-12-06 - v2.34.0
 
-- §Perintah utama: `bun run uji` memuat uji independensi frame (#119, `bun run uji:independensi-frame`). §Struktur repo mencantumkannya. Indeks dokumentasi memperbarui versi `arsitektur.md` v1.3.1, `cli.md` v1.10.0, `batasan.md` v1.11.1, `log-keputusan.md` v1.33.0, dan `docs/README.md` v1.20.1.
+- Indeks dokumentasi memperbarui versi `api-runtime.md` v1.7.0 (helper runtime `tahan`, `benihDidih`, `kurvaMonoton`, `sampul`, #120), `log-keputusan.md` v1.33.0, dan `docs/README.md` v1.21.0.
 
 ### 2026-12-06 - v2.33.0
 
