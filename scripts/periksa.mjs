@@ -8,7 +8,9 @@
  *
  * Pemeriksaan: encoding (YouTube Help), kenyaringan (EBU R 128, AES TD1004/TD1008),
  * kilatan fotosensitif (WCAG 2.2 SC 2.3.1, penyaringan konservatif), subtitle (Netflix
- * Timed Text Style Guide), durasi (Guo, Kim & Rubin 2014). Memakai ffmpeg/ffprobe sistem.
+ * Timed Text Style Guide), durasi (Guo, Kim & Rubin 2014), serta bingkai hitam, frame beku,
+ * dan senyap (blackdetect, freezedetect, silencedetect; ambang keputusan desain awvd,
+ * KP-112). Memakai ffmpeg/ffprobe sistem.
  * Dengan --konsep, ambang durasi (maks preset), cps, dan kenyaringan diambil dari konsep.json
  * (preset jenis + override), dan rasio video dibandingkan dengan rasio konsep.
  * Exit 0 bila semua pemeriksaan wajib lolos, 1 bila ada yang gagal, 2 untuk argumen salah
@@ -94,6 +96,20 @@ const KILATAN = {
   transisiMaks: 6, // > 3 flash (= 6 transisi berlawanan) dalam 1 detik -> gagal
 };
 const BATAS_DURASI_PENJELASAN_DETIK = 6 * 60; // Guo, Kim & Rubin (2014)
+// Hitam, beku, senyap: ambang keputusan desain awvd (KP-112), bukan klaim bukti.
+// Rentang yang menyentuh awal atau akhir (dalam toleransi `tepi` detik) tidak diperingatkan.
+const KEKOSONGAN = {
+  hitamMinDetik: 0.1, // durasi minimum yang dilaporkan blackdetect (agar total terhitung)
+  hitamPicTh: 0.98, // blackdetect pic_th: >= 98% piksel gelap
+  hitamPixTh: 0.10, // blackdetect pix_th: luminans <= 0,10 dihitung gelap
+  hitamGagalRasio: 0.9, // total hitam >= 90% durasi video -> GAGAL (render kosong)
+  hitamPeringatanDetik: 2, // rentang hitam >= 2 s di tengah -> PERINGATAN
+  bekuNoise: "-60dB", // freezedetect n: selisih antarframe yang masih dianggap sama
+  bekuPeringatanDetik: 5, // rentang beku >= 5 s -> PERINGATAN
+  senyapNoise: "-50dB", // silencedetect n
+  senyapPeringatanDetik: 3, // rentang senyap >= 3 s di tengah -> PERINGATAN
+  tepi: 0.1, // toleransi (detik) menganggap rentang menyentuh awal/akhir
+};
 const BATAS_CUE = { barisMaks: 42, barisPerCue: 2, durasiMin: 5 / 6, durasiMaks: 7 };
 
 // ------------------------------------------------------------------ utilitas proses
@@ -519,6 +535,97 @@ function infoBurnIn() {
     [], { burnIn: ya, mode: konsep.caption.mode });
 }
 
+
+// ------------------------------------------------------------------ 6a. hitam, beku, senyap
+// Satu proses ffmpeg menjalankan blackdetect, freezedetect (video) dan silencedetect (audio)
+// bersamaan, diparalelkan dengan pemeriksaan lain. Hasilnya berupa rentang mentah per jenis;
+// tiap pemeriksaan di bawah menilainya sendiri. Pemeriksaan berbasis filter lain (mis.
+// potongan keras dan kadens) cukup menambah filter di `analisisFilter` dan menilai hasilnya.
+const TOL_NOL = 1e-6;
+async function analisisFilter(file, probe, detikVideo, detikAudio) {
+  const adaAudio = probe.streams.some((s) => s.codec_type === "audio");
+  const K = KEKOSONGAN;
+  const cmd = ["ffmpeg", "-hide_banner", "-nostats", "-nostdin", "-i", file, "-map", "0:v:0",
+    "-vf", `blackdetect=d=${K.hitamMinDetik}:pic_th=${K.hitamPicTh}:pix_th=${K.hitamPixTh},freezedetect=n=${K.bekuNoise}:d=${K.bekuPeringatanDetik}`];
+  if (adaAudio) cmd.push("-map", "0:a:0", "-af", `silencedetect=n=${K.senyapNoise}:d=${K.senyapPeringatanDetik}`);
+  cmd.push("-f", "null", "-");
+  const r = await jalankan(cmd);
+  if (r.kode !== 0) throw new Error(`ffmpeg filter deteksi gagal (exit ${r.kode}): ${r.err.trim().split("\n").pop()}`);
+  const hitam = [];
+  const beku = [];
+  const senyap = [];
+  let mulaiBeku = null;
+  let mulaiSenyap = null;
+  const rentang = (mulai, akhir, durasiTotal) => ({
+    mulai: Number(mulai.toFixed(3)),
+    akhir: Number(akhir.toFixed(3)),
+    durasi: Number((akhir - mulai).toFixed(3)),
+    awal: mulai <= K.tepi,
+    ujung: akhir >= durasiTotal - K.tepi,
+  });
+  for (const baris of r.err.split("\n")) {
+    let m = baris.match(/black_start:(-?[\d.]+) black_end:(-?[\d.]+)/);
+    if (m) { hitam.push(rentang(Number(m[1]), Number(m[2]), detikVideo)); continue; }
+    m = baris.match(/freeze_start: (-?[\d.]+)/);
+    if (m) { mulaiBeku = Number(m[1]); continue; }
+    m = baris.match(/freeze_end: (-?[\d.]+)/);
+    if (m && mulaiBeku !== null) { beku.push(rentang(mulaiBeku, Number(m[1]), detikVideo)); mulaiBeku = null; continue; }
+    m = baris.match(/silence_start: (-?[\d.]+)/);
+    if (m) { mulaiSenyap = Number(m[1]); continue; }
+    m = baris.match(/silence_end: (-?[\d.]+)/);
+    if (m && mulaiSenyap !== null) { senyap.push(rentang(mulaiSenyap, Number(m[1]), detikAudio)); mulaiSenyap = null; }
+  }
+  // rentang yang belum ditutup sampai akhir berkas
+  if (mulaiBeku !== null) beku.push(rentang(mulaiBeku, Math.max(mulaiBeku, detikVideo), detikVideo));
+  if (mulaiSenyap !== null) senyap.push(rentang(mulaiSenyap, Math.max(mulaiSenyap, detikAudio), detikAudio));
+  return { hitam, beku, senyap, adaAudio };
+}
+
+const teksRentang = (x) => `${fmt(x.mulai, 2)}-${fmt(x.akhir, 2)} s (${fmt(x.durasi, 2)} s)${x.awal ? ", menyentuh awal" : ""}${x.ujung ? ", menyentuh akhir" : ""}`;
+const dalamTepi = (x) => !x.awal && !x.ujung;
+
+function periksaHitam(a, detikVideo) {
+  const K = KEKOSONGAN;
+  const total = a.hitam.reduce((t, x) => t + x.durasi, 0);
+  const rasio = detikVideo > 0 ? total / detikVideo : 0;
+  const tengah = a.hitam.filter((x) => dalamTepi(x) && x.durasi >= K.hitamPeringatanDetik - TOL_NOL);
+  const data = { totalDetik: Number(total.toFixed(3)), rasio: Number(rasio.toFixed(3)), rentang: a.hitam, tengah };
+  const rincian = a.hitam.map(teksRentang);
+  if (rasio >= K.hitamGagalRasio - TOL_NOL) {
+    return item("hitam", "Bingkai hitam", true, "GAGAL",
+      `${fmt(rasio * 100, 0)}% durasi hitam (batas ${fmt(K.hitamGagalRasio * 100, 0)}%): render kemungkinan kosong`, rincian, data);
+  }
+  if (tengah.length) {
+    return item("hitam", "Bingkai hitam", true, "PERINGATAN",
+      `${tengah.length} rentang hitam >= ${K.hitamPeringatanDetik} s di tengah video`, tengah.map(teksRentang), data);
+  }
+  return item("hitam", "Bingkai hitam", true, "LOLOS",
+    a.hitam.length ? `hitam total ${fmt(total, 2)} s (${fmt(rasio * 100, 0)}%), tidak ada rentang >= ${K.hitamPeringatanDetik} s di tengah` : "tidak ada bingkai hitam",
+    rincian, data);
+}
+
+function periksaBeku(a) {
+  const K = KEKOSONGAN;
+  const panjang = a.beku.filter((x) => x.durasi >= K.bekuPeringatanDetik - TOL_NOL);
+  const data = { rentang: a.beku };
+  return panjang.length
+    ? item("beku", "Frame beku", false, "PERINGATAN",
+      `${panjang.length} rentang beku >= ${K.bekuPeringatanDetik} s`, panjang.map(teksRentang), data)
+    : item("beku", "Frame beku", false, "LOLOS", `tidak ada rentang beku >= ${K.bekuPeringatanDetik} s`, [], data);
+}
+
+function periksaSenyap(a) {
+  const K = KEKOSONGAN;
+  if (!a.adaAudio) return item("senyap", "Senyap", false, "LEWATI", "tanpa audio");
+  const tengah = a.senyap.filter((x) => dalamTepi(x) && x.durasi >= K.senyapPeringatanDetik - TOL_NOL);
+  const data = { rentang: a.senyap, tengah };
+  return tengah.length
+    ? item("senyap", "Senyap", false, "PERINGATAN",
+      `${tengah.length} rentang senyap >= ${K.senyapPeringatanDetik} s di tengah`, tengah.map(teksRentang), data)
+    : item("senyap", "Senyap", false, "LOLOS",
+      `tidak ada rentang senyap >= ${K.senyapPeringatanDetik} s di tengah (ambang ${K.senyapNoise})`, a.senyap.map(teksRentang), data);
+}
+
 // ------------------------------------------------------------------ main
 const t0 = Date.now();
 const pr = await jalankan(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", berkas]).catch((e) => {
@@ -538,13 +645,21 @@ if (!Number.isFinite(fps) || fps <= 0) fps = 30;
 const durasiDetik = Number(probe.format?.duration ?? v.duration ?? 0);
 
 const galat = (id, nama, wajib, e) => item(id, nama, wajib, "GAGAL", `pemeriksaan tidak dapat dijalankan: ${e.message}`);
-const [encoding, kenyaringan, kilatan, subtitle] = await Promise.all([
+const detikVideo = Number(v.duration ?? durasiDetik);
+const detikAudio = Number(probe.streams.find((s) => s.codec_type === "audio")?.duration ?? durasiDetik);
+const [encoding, kenyaringan, kilatan, subtitle, filter] = await Promise.all([
   periksaEncoding(berkas, probe).catch((e) => galat("encoding", "Encoding", true, e)),
   periksaKenyaringan(berkas, probe).catch((e) => galat("kenyaringan", `Kenyaringan (${o.kenyaringan})`, true, e)),
   periksaKilatan(berkas, fps).catch((e) => [galat("kilatan", "Kilatan umum (WCAG 2.3.1)", true, e), galat("kilatan-merah", "Kilatan merah (WCAG 2.3.1)", true, e)]),
   o.subtitle ? periksaSubtitle(o.subtitle).catch((e) => galat("subtitle", "Subtitle", true, e)) : null,
+  analisisFilter(berkas, probe, detikVideo, detikAudio).catch((e) => e),
 ]);
 const pemeriksaan = [encoding, kenyaringan, ...kilatan];
+if (filter instanceof Error) {
+  pemeriksaan.push(galat("hitam", "Bingkai hitam", true, filter), galat("beku", "Frame beku", false, filter), galat("senyap", "Senyap", false, filter));
+} else {
+  pemeriksaan.push(periksaHitam(filter, detikVideo), periksaBeku(filter), periksaSenyap(filter));
+}
 if (subtitle) pemeriksaan.push(subtitle);
 pemeriksaan.push(periksaDurasi(durasiDetik));
 if (konsep) pemeriksaan.push(periksaRasio(v), infoBurnIn());
