@@ -45,6 +45,7 @@ RUN echo "${BUN_SHA256}  /tmp/bun.zip" | sha256sum -c - \
  && unzip -q /tmp/bun.zip -d /tmp/bun \
  && install -m 0755 /tmp/bun/bun-linux-x64/bun /usr/local/bin/bun \
  && rm -rf /tmp/bun /tmp/bun.zip \
+ && ln -s bun /usr/local/bin/bunx \
  && bun --version
 
 WORKDIR /app
