@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.7.0`
+- Version: `v1.7.1`
 - Last updated: `2026-12-06`
-- Changeset: `Bagian Elemen terbawa per batas (F10/06, #174, KP-142): bidang opsional `elemen` dan `bawa` pada butir visual, aturan R18, peringatan W10 dan W11, contoh `timeline-elemen.json`. Sebelumnya: Penunjuk ke bun run potong-senyap (F9/03, #152, KP-130).`
+- Changeset: `Penunjuk ke bun run potong-kata di bagian Memotong jeda senyap (#169). Sebelumnya: Bagian Elemen terbawa per batas (F10/06, #174, KP-142): bidang opsional `elemen` dan `bawa` pada butir visual, aturan R18, peringatan W10 dan W11, contoh `timeline-elemen.json`.`
 
 `timeline.json` adalah rencana video yang bisa ditinjau sebagai data: daftar track berisi butir (klip video, gambar, warna, teks, kredit, audio) dengan posisi absolut dalam frame. Dokumen ini menjelaskan format dan validatornya, `bun run timeline periksa`, yang menolak timeline yang salah **sebelum Chromium diluncurkan**, dengan pola yang sama seperti `aset.json` dan `sumber.json`.
 
@@ -326,6 +326,8 @@ flowchart TD
 
 `bun run potong-senyap analisis-audio.json --timeline timeline.json --butir ID --out timeline-baru.json` memecah satu butir klip video menurut interval senyap hasil [analisis audio](analisis-audio.md) dan menulis timeline baru yang sudah lolos validator `--ketat` (sumber tidak ditimpa; klip ber-`waktu` ditolak). Rincian dan batasnya ada di [potong-senyap.md](potong-senyap.md).
 
+Kata pengisi ucapan dan kata pilihan dipotong dengan `bun run potong-kata` dari stempel kata `kata.json`, memakai penerapan ke timeline yang sama setelah rencana ditinjau manusia ([potong-kata.md](potong-kata.md)).
+
 ## Contoh
 
 [`templates/timeline-contoh/`](../templates/timeline-contoh/), contoh yang juga dirender templat di atas, berisi `timeline.json` (multitrack), `timeline-sederhana.json` (warna, logo, dua teks), `timeline-efek.json` (timeline sederhana ditambah satu efek suara prosedural dari `bun run sfx`), `aset.json`, `sumber.json`, dan media kecil buatan sendiri (catatan di [ASET.md](../templates/timeline-contoh/ASET.md)). `timeline-elemen.json` (dua adegan dengan logo terbawa, lihat [Elemen terbawa per batas](#elemen-terbawa-per-batas)) menyusul. Semua contoh lolos tanpa peringatan:
@@ -372,6 +374,10 @@ Dua pilihan implementasi yang menyertainya: validator ditulis tangan tanpa depen
 - Penyunting pratinjau ([penyunting.md](penyunting.md)) hanya mengubah posisi dan durasi butir (pindah, ubah durasi, potong); riwayat urungkan tidak bertahan lintas muat ulang halaman dan perubahan yang belum diekspor hilang saat server dihentikan.
 
 ## Changelog
+
+### 2026-12-06 - v1.7.1
+
+- Bagian Memotong jeda senyap menunjuk `bun run potong-kata` (potong per kata dan pengisi ucapan dari stempel kata, #169).
 
 ### 2026-12-06 - v1.7.0
 
