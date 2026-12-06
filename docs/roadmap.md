@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.28.0`
+- Version: `v1.29.0`
 - Last updated: `2026-12-06`
-- Changeset: `F7 dan F8 selesai (F7/01–F7/08, F8/01–F8/08); paritas fitur memuat tinjau komposisi, efek suara, visual reaktif audio, gaya, kamera, dan skema props; alasan kandidat ditunda diperbarui dan kandidat alur B-roll ringkas ditambahkan (KP-126). Sebelumnya: Fase baru F7 Tinjau mutu otomatis (epik #111) dan F8 Gaya, gerak, dan suara prosedural (epik #112) dari riset rujukan eksternal (riset-rujukan-eksternal.md); bagian Kandidat ditunda; milestone F1 sampai F8.`
+- Changeset: `Fase baru F9 Keluaran dan produksi lanjutan (epik #149, KP-127) dari delapan kandidat ditunda; kandidat ditunda tersisa empat; milestone F1 sampai F9. Sebelumnya: F7 dan F8 selesai (F7/01–F7/08, F8/01–F8/08); paritas fitur memuat tinjau komposisi, efek suara, visual reaktif audio, gaya, kamera, dan skema props; alasan kandidat ditunda diperbarui dan kandidat alur B-roll ringkas ditambahkan (KP-126).`
 
 ## Visi
 
@@ -50,6 +50,7 @@ Status memakai `rencana | berjalan | selesai | ditunda | dibatalkan`.
 | F6 | F6 Penyunting pratinjau | Alat bantu visual penyusun timeline | Halaman pratinjau lokal dengan scrubber dan daftar track yang mengekspor `timeline.json`; uji E2E Playwright lolos | selesai (F6/01 rancangan, F6/02 tampilan, F6/03 penyuntingan dan ekspor, dan F6/04 perbaikan tampilan butir sangat pendek, dan F6/05 tombol unduh cadangan selesai, [penyunting.md](penyunting.md); kriteria keluar terpenuhi) | [#52](https://github.com/ahliweb/awvd/issues/52) |
 | F7 | F7 Tinjau mutu otomatis | Alat tinjau dan pemeriksaan otomatis sebelum dan sesudah render, dari riset rujukan eksternal ([riset-rujukan-eksternal.md](riset-rujukan-eksternal.md)) | Lint statis komposisi, lembar kontak, pemeriksaan kontinuitas di `periksa` (hitam, beku, senyap, potongan keras), audit komposisi di browser (tata letak, kontras, keterbacaan), dan uji independensi frame ter-merge dengan uji dan dokumen | selesai (F7/01–F7/08, 2026-12-06) | [#111](https://github.com/ahliweb/awvd/issues/111) |
 | F8 | F8 Gaya, gerak, dan suara prosedural | Helper dan modul generik yang murni dari nomor frame atau ber-seed, dari riset rujukan eksternal | Helper gerak runtime, modul gaya prosedural dan kamera kanvas kontinu dengan templat generik, efek suara prosedural dan trek efek di rencana audio, audit ketukan, analisis audio per frame, dan skema props bertipe ter-merge dengan uji dan dokumen | selesai (F8/01–F8/08, 2026-12-06) | [#112](https://github.com/ahliweb/awvd/issues/112) |
+| F9 | F9 Keluaran dan produksi lanjutan | Kemampuan keluaran dan produksi yang ditunda dari riset rujukan eksternal, dikerjakan atas keputusan pemilik (KP-127) | Kunci berkas keluaran, render massal dari daftar props, rencana potong jeda senyap, alur persetujuan bertahap B-roll ringkas, adaptor Lottie opsional, Dockerfile render referensi, format keluaran webm beralfa/urutan PNG/gif, dan motion blur sub-frame opt-in ter-merge dengan uji dan dokumen; keluaran bawaan tanpa flag baru tetap byte-identik | berjalan | [#149](https://github.com/ahliweb/awvd/issues/149) |
 
 ```mermaid
 flowchart LR
@@ -65,11 +66,16 @@ flowchart LR
     F2 --> F7
     F1 --> F8[F8 Gaya, gerak, dan suara]
     F5 --> F8
+    F4 --> F9[F9 Keluaran dan produksi lanjutan]
+    F8 --> F9
+    F7 --> F9
 ```
 
 F3 boleh dimulai untuk butir yang tidak bergantung pada timeline (LUT, chroma key, peredam bising). Speed ramp (F3/05) memakai pemetaan frame F2/04 dan sudah selesai. F4 tidak bergantung pada F2 dan boleh berjalan paralel.
 
 F7 dan F8 berasal dari [riset rujukan eksternal](riset-rujukan-eksternal.md) pada 2026-12-06 dan boleh berjalan paralel. Di dalam fase, ketergantungan antar-issue tertulis di masing-masing issue (mis. F7/04 setelah F7/03 karena berkas yang sama, F8/02 dan F8/03 setelah F8/01).
+
+F9 berisi delapan kandidat yang semula ditunda (lihat [Kandidat ditunda](#kandidat-ditunda)), dipindah atas keputusan pemilik pada 2026-12-06 (KP-127). Kunci keluaran (F9/01), format keluaran (F9/07), dan motion blur (F9/08) menyentuh pipa `render.mjs` dan dikerjakan berurutan; sisanya boleh paralel.
 
 ## Paritas fitur
 
@@ -112,25 +118,18 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 
 ## Kandidat ditunda
 
-Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tetapi belum dijadikan issue karena risiko, biaya, atau perlu keputusan pemilik. F7 dan F8 selesai pada 2026-12-06; kandidat di bawah tetap ditunda sampai ada kebutuhan konkret atau keputusan pemilik.
+Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tetapi belum dijadikan issue karena risiko, biaya, atau perlu keputusan pemilik. F7 dan F8 selesai pada 2026-12-06. Pada hari yang sama pemilik memindahkan delapan kandidat ke fase F9 (KP-127): kunci berkas keluaran, render massal, potong jeda senyap (bagian dari potong berbasis transkrip), alur persetujuan bertahap B-roll ringkas, adaptor Lottie, Dockerfile referensi, format keluaran tambahan, dan motion blur sub-frame. Kandidat di bawah tetap ditunda sampai ada kebutuhan konkret atau keputusan pemilik.
 
 | Kandidat | Alasan ditunda |
 | --- | --- |
-| Motion blur sub-frame (akumulasi beberapa waktu pecahan per frame) | Mengubah protokol `renderFrame` (kini membulatkan nomor frame), pipa ffmpeg, dan kunci cache; biaya render naik berkali lipat; perlu keputusan pemilik |
-| Adaptor sumber frame generik dan Lottie opsional | Determinisme pustaka pihak ketiga; prasyarat lint (F7/01) dan uji independensi frame (F7/07) kini ada, tetapi belum ada kebutuhan konkret |
-| Format keluaran png-seq, webm beralfa, gif | Menyentuh pipa encode (risiko tinggi); belum ada kebutuhan konkret |
-| Render massal dari daftar props | Prasyarat skema props (F8/08) kini ada; menunggu kebutuhan konkret |
-| Dockerfile render referensi | Pembangunan citra dan render kontainer termasuk CI berat (EKS-22); pin versi dan lisensi font perlu ditetapkan |
-| Potong berbasis transkrip (hapus kata, filler, jeda) | Analisis audio dan deteksi senyap (F8/07) kini ada; mutu stempel kata ASR pada suara manusia belum diukur |
+| Potong per kata dan filler berbasis transkrip ASR | Versi jeda senyap dikerjakan di F9/03; potong per kata menunggu pengukuran mutu stempel kata ASR pada suara manusia |
 | Pustaka pose dan emosi tokoh generik | Ruang lingkup besar dan butuh desain tokoh asli; berisiko melampaui peran upstream |
-| Kunci berkas keluaran render (`<out>.lock`) | Menyentuh `render.mjs`; manfaat terbatas pada render serentak ke jalur yang sama |
 | Gaya visual sebagai data tervalidasi, artefak perlakuan dan lembar fakta | Menambah beban proses; modul gaya (F8/02) kini ada, dinilai bila ada kebutuhan konkret |
 | Metadata elemen yang terbawa per batas di `timeline.json` | Nilai rendah; deteksi potongan (F7/04) kini ada tetapi tidak mencocokkan elemen |
-| Alur persetujuan bertahap untuk B-roll ringkas (tahap metafora, still, dan render dengan hash terkunci; skema `visual-spec.json`) | Gerbang persetujuan G1–G6 di `konsep.mjs` sudah ada; alur ringkas menunggu kebutuhan konkret. Ditunda atas keputusan pemilik 2026-12-06 (KP-126) |
 
 ## Label dan milestone
 
-- **Milestone:** satu per fase (`F1` sampai `F8`). Deskripsinya memuat kriteria keluar.
+- **Milestone:** satu per fase (`F1` sampai `F9`). Deskripsinya memuat kriteria keluar.
 - **Label:** setiap issue punya tepat satu label dari masing-masing kelompok berikut:
   - `jenis:` (`feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor`, `riset`);
   - `prioritas:` (`P0` sampai `P3`);
@@ -144,6 +143,10 @@ Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tet
 - **Formulir issue** ada di [`.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/): tugas, bug, riset, dan epik.
 
 ## Changelog
+
+### 2026-12-06 - v1.29.0
+
+- Fase baru F9 Keluaran dan produksi lanjutan (epik #149, issue #150 sampai #157, KP-127) beserta diagram fase; kandidat ditunda tersisa empat (potong per kata berbasis ASR, pose dan emosi tokoh, gaya visual sebagai data, metadata elemen terbawa); milestone satu per fase F1 sampai F9.
 
 ### 2026-12-06 - v1.28.0
 
