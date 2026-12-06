@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.5.0`
+- Version: `v1.6.0`
 - Last updated: `2026-12-06`
-- Changeset: `Peran audio efek didukung (F8/05, #124, KP-121): R10 menerimanya (tidak dipotong, tanpa ducking), rencana audio turunan memuat efek[], contoh timeline-efek.json. Sebelumnya: Menambahkan bagian Menyunting secara visual (#55).`
+- Changeset: `Penunjuk ke bun run potong-senyap (F9/03, #152, KP-130): memecah satu butir klip video di timeline menurut jeda senyap. Sebelumnya: Peran audio efek didukung (F8/05, #124, KP-121).`
 
 `timeline.json` adalah rencana video yang bisa ditinjau sebagai data: daftar track berisi butir (klip video, gambar, warna, teks, kredit, audio) dengan posisi absolut dalam frame. Dokumen ini menjelaskan format dan validatornya, `bun run timeline periksa`, yang menolak timeline yang salah **sebelum Chromium diluncurkan**, dengan pola yang sama seperti `aset.json` dan `sumber.json`.
 
@@ -286,6 +286,10 @@ flowchart TD
 - **Potong terbatas pada butir sederhana**: tidak untuk `audio` dan butir ber-`waktu`, `properti`, `animasi`, atau `kenBurns` (membagi keyframe dan peta waktu belum didukung); butir kedua berid `<id>-b` tanpa `transisi`.
 - **Keluaran tidak menimpa sumber** kecuali `--timpa`; penulisan atomik; format sama dengan contoh (indentasi 2, baris baru di akhir). Frame di pratinjau sama piksel demi piksel dengan `render.mjs --still N` dari berkas hasil ekspor (diuji).
 
+## Memotong jeda senyap
+
+`bun run potong-senyap analisis-audio.json --timeline timeline.json --butir ID --out timeline-baru.json` memecah satu butir klip video menurut interval senyap hasil [analisis audio](analisis-audio.md) dan menulis timeline baru yang sudah lolos validator `--ketat` (sumber tidak ditimpa; klip ber-`waktu` ditolak). Rincian dan batasnya ada di [potong-senyap.md](potong-senyap.md).
+
 ## Contoh
 
 [`templates/timeline-contoh/`](../templates/timeline-contoh/), contoh yang juga dirender templat di atas, berisi `timeline.json` (multitrack), `timeline-sederhana.json` (warna, logo, dua teks), `timeline-efek.json` (timeline sederhana ditambah satu efek suara prosedural dari `bun run sfx`), `aset.json`, `sumber.json`, dan media kecil buatan sendiri (catatan di [ASET.md](../templates/timeline-contoh/ASET.md)). Semua contoh lolos tanpa peringatan:
@@ -332,6 +336,10 @@ Dua pilihan implementasi yang menyertainya: validator ditulis tangan tanpa depen
 - Penyunting pratinjau ([penyunting.md](penyunting.md)) hanya mengubah posisi dan durasi butir (pindah, ubah durasi, potong); riwayat urungkan tidak bertahan lintas muat ulang halaman dan perubahan yang belum diekspor hilang saat server dihentikan.
 
 ## Changelog
+
+### 2026-12-06 - v1.6.0
+
+- Menambahkan bagian Memotong jeda senyap: penunjuk ke `bun run potong-senyap` (#152, KP-130).
 
 ### 2026-12-06 - v1.5.0
 
