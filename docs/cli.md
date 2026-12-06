@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.15.0`
+- Version: `v1.16.0`
 - Last updated: `2026-12-06`
-- Changeset: `Flag --format mp4|webm|png|gif: WebM VP9 beralfa (yuva420p) dengan Opus, urutan PNG beralfa di folder, GIF berpalet dua-pass; bagian Format keluaran, kombinasi tidak sah (kode keluar 2 sebelum Chromium), perilaku paralel dan cache per format, syarat latar transparan (F9/07, #156, KP-134). Sebelumnya: Kunci berkas keluaran <out>.lock (kode keluar 4 untuk render kedua ke --out yang sama; F9/01, #150, KP-128).`
+- Changeset: `Flag --format mp4|webm|png|gif: WebM VP9 beralfa (yuva420p) dengan Opus, urutan PNG beralfa di folder, GIF berpalet dua-pass; bagian Format keluaran, kombinasi tidak sah (kode keluar 2 sebelum Chromium), perilaku paralel dan cache per format, syarat latar transparan (F9/07, #156, KP-134). Sebelumnya: Baris perintah bun run render-massal di tabel Perintah lain (#151).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -205,6 +205,7 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | Perintah | Fungsi | Dokumen |
 | --- | --- | --- |
 | `bun run periksa <video.mp4>` | Pemeriksaan mutu pasca-render | [pemeriksaan-mutu.md](pemeriksaan-mutu.md) |
+| `bun run render-massal <komposisi> --daftar daftar.json --out-dir DIR` | Satu MP4 per butir daftar props lewat subproses `render.mjs`, validasi semua butir lebih dulu, manifest deterministik, `--lanjut` | [render-massal.md](render-massal.md) |
 | `bun run sop <sop.json> --out DIR` | SOP menjadi dokumen cetak dan bahan video | [sop.md](sop.md) |
 | `bun run klip <sumber.json> --fps N [--draf]` | Validasi sumber (termasuk kebijakan kutipan dan gerbang GH) dan ekstraksi frame klip | [video-tertanam-audio.md](video-tertanam-audio.md) |
 | `bun run audio <rencana.json> --fps N --out F` | Perakit timeline audio | [video-tertanam-audio.md](video-tertanam-audio.md) |
@@ -224,9 +225,13 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 
 ## Changelog
 
-### 2026-12-06 - v1.15.0
+### 2026-12-06 - v1.16.0
 
 - Flag `--format mp4|webm|png|gif` dan bagian baru Format keluaran: WebM VP9 beralfa `yuva420p` dengan Opus, urutan PNG beralfa di folder (`--out` folder, `frame-<nomor>.png`), GIF berpalet dua-pass; syarat latar transparan di komposisi; webm dan gif serial, png paralel, hanya mp4 yang memakai cache segmen; kombinasi tidak sah keluar dengan kode 2 sebelum Chromium (F9/07, #156, KP-134). **Memengaruhi repo proyek:** flag baru dan `render-sesi.mjs` memperoleh opsi `transparan`. Tanpa `--format`, pesan, kunci cache, dan byte MP4 tidak berubah.
+
+### 2026-12-06 - v1.15.0
+
+- Tabel Perintah lain memuat `bun run render-massal` (render massal dari daftar props, #151); `render.mjs` tidak berubah.
 
 ### 2026-12-06 - v1.14.0
 
