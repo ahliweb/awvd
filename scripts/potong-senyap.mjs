@@ -267,14 +267,14 @@ function gagal(pesan, kode = 1) {
 }
 
 /** Jalur nyata berkas (mengikuti tautan simbolik) atau, bila belum ada, folder nyata + nama berkas. */
-function jalurNyata(p) {
+export function jalurNyata(p) {
   const r = resolve(p);
   try { return realpathSync(r); } catch {
     try { return join(realpathSync(dirname(r)), basename(r)); } catch { return r; }
   }
 }
 
-function tulisAtomik(berkas, isi) {
+export function tulisAtomik(berkas, isi) {
   mkdirSync(dirname(berkas), { recursive: true });
   const sementara = `${berkas}.tmp-${process.pid}`;
   try {

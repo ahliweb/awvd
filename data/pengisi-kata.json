@@ -1,0 +1,8 @@
+{
+  "versi": 1,
+  "keterangan": "Kata pengisi ucapan bawaan untuk `bun run potong-kata`, sudah dalam bentuk ternormalisasi (huruf kecil, tanpa tanda baca dan diakritik; pencocokan memakai normalKata dari narasi-asr.mjs). Daftar sengaja pendek: kata yang juga kata biasa (mis. `ya`, `jadi`, `like`) tidak dimasukkan. `anu` bisa kata benda biasa; periksa hasilnya saat meninjau rencana.",
+  "kata": {
+    "id": ["eh", "ehm", "em", "emm", "hm", "hmm", "anu", "ee", "eee"],
+    "en": ["uh", "uhm", "um", "umm", "er", "erm", "mm", "mmm", "hm", "hmm"]
+  }
+}
