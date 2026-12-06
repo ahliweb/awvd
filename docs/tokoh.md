@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.0.0`
+- Version: `v1.1.0`
 - Last updated: `2026-12-06`
-- Changeset: `Dokumen baru: modul scripts/tokoh.js (window.Tokoh): kerangka, pustaka pose dan emosi, urutan kunci dengan antisipasi dan take, kedip dan napas ber-seed, helper wajah, kurangiGerak, membawa tokoh sendiri (F10/02, #170, KP-138).`
+- Changeset: `Bagian Templat contoh: templates/tokoh-contoh (tokoh "Bidak" karya asli, F10/03, #171, KP-139) dan uji ringannya; Batas tidak lagi menyebut templat sebagai tugas terpisah. Sebelumnya: Dokumen baru modul scripts/tokoh.js (F10/02, #170, KP-138).`
 
 Referensi modul `scripts/tokoh.js`, yang menyediakan `window.Tokoh`: rig tokoh generik yang menghitung keadaan tokoh (pose tubuh, emosi wajah, antisipasi, *take*, kedip, napas) per nomor frame dari data. Modul dimuat setelah `runtime.js` ([api-runtime.md](api-runtime.md)) dan memakai `easing`, `benihDidih`, `acak`, dan `tahan` dari sana. Aturan determinisme: [arsitektur.md](arsitektur.md#aturan-determinisme).
 
@@ -114,6 +114,25 @@ Langkah untuk proyek (dan untuk templat contoh):
 6. **Pustaka sendiri.** Pose atau emosi khas tokoh Anda masuk lewat `opsi.pustaka` (nama huruf, angka, `_`, `-`).
 7. **Elemen SVG.** Keluaran `gambarWajah` dan `wajah` hanya memakai `g`, `path`, dan `circle` dengan atribut dalam daftar izin `scripts/aset-svg.js`. Bagian tokoh yang Anda gambar sendiri tetap perlu lolos `bun run aset` bila dimasukkan sebagai aset SVG.
 
+## Templat contoh
+
+`templates/tokoh-contoh/` (240 frame, 30 fps, 1280x720) memakai satu tokoh geometris asli, "Bidak": kapsul oranye sebagai badan, kepala bulat, lengan dan kaki berupa garis berujung bulat, dan wajah dari `Tokoh.wajah`. Gambarnya karya asli repo ini ([ASET.md](../templates/tokoh-contoh/ASET.md)), bukan maskot atau tiruan karakter mana pun. Ini satu-satunya tokoh di awvd (KP-139); tokoh produksi tetap dibawa repo proyek.
+
+```mermaid
+flowchart LR
+    S[SVG Bidak pada pose diam<br/>grup bersarang menurut KERANGKA] --> P[Tokoh.pasang<br/>id grup dan wajah]
+    U[urutan 5 kunci<br/>4 pose, 5 emosi] --> K[Tokoh.keadaan per frame]
+    K --> T[Tokoh.terapkan]
+    P --> T
+    T --> F[frame video]
+```
+
+- Urutan: berdiri dan netral (frame 0), melambai dan senang (48), berpikir dan bingung (98), kaget pada pose yang sama (148), bersorak dan bangga dengan antisipasi 3 dan take 4 frame (196). Kedip dan napas idle selalu menyala kecuali `kurangiGerak`. Label di bawah tokoh menyebut pose dan emosi yang sedang berlaku.
+- Props `kurangiGerak: true` meneruskan opsi yang sama ke `Tokoh.keadaan`: tanpa napas, kedip, antisipasi, dan overshoot; pose dan emosi berganti langsung di frame yang sama.
+- Pemetaan: id grup (`tokoh`, `badan`, `kepala`, `lenganAtasKiri`, ..., `betisKanan`) dipetakan satu lawan satu ke sendi `KERANGKA` memakai pivot bawaan (gambar mengikuti titik sendi bawaan, jadi tidak perlu `pivot` sendiri). Wajah: `<g>` di `translate(0 -160)` dalam `kepala` berisi tujuh elemen (`path` alis, mata, mulut dan `circle` pupil) yang ditulis `terapkan`.
+- Menggantinya dengan tokoh sendiri: salin templat, ganti isi grup SVG (tetap bersarang menurut [Membawa tokoh sendiri](#membawa-tokoh-sendiri)), sesuaikan `pivot` dan `geom` di `pasang` bila titik sendi berbeda, dan ganti `URUTAN`. Tidak ada perubahan pada `scripts/tokoh.js`.
+- Verifikasi: `bun run lint-komposisi templates/tokoh-contoh` dan `bun run cek templates/tokoh-contoh/index.html --sapu` tanpa temuan; uji `bun run uji:tokoh-contoh`.
+
 ## Aksesibilitas
 
 `kurangiGerak` (opsi `kurangiGerak: true` atau `profil: "kurangiGerak"`; di templat, props `kurangiGerak`):
@@ -143,9 +162,11 @@ Semua masukan yang tidak sah melempar galat berawalan `tokoh.js:` (fail-closed):
 - path wajah, `susun`, dan `gambarWajah` lolos `periksaSvg` dan `bersihkanSvg` tanpa ada yang dibuang;
 - helper DOM dengan dokumen tiruan.
 
+`bun run uji:tokoh-contoh` (`scripts/uji-tokoh-contoh.mjs`, sekitar 7 detik, butuh Chromium, ikut `bun run uji`) menguji templat contoh: dua still frame yang sama identik byte, tiap segmen urutan menghasilkan gambar berbeda, idle hidup tanpa dan mati dengan `kurangiGerak`, durasi 240 frame, dan `ASET.md` menyatakan karya asli bertanggal.
+
 ## Batas
 
-- Tidak ada templat atau tokoh contoh di dokumen ini (dikerjakan terpisah, F10/03).
+- Hanya satu tokoh contoh ([Templat contoh](#templat-contoh)); tidak ada galeri tokoh.
 - Tidak ada sinkron bibir dari audio atau `kata.json` (kemungkinan lanjutan: `mulut.bukaan` per frame dari analisis audio, [analisis-audio.md](analisis-audio.md)).
 - Tidak ada gerak berjalan berlintasan (siklus langkah dan perpindahan di dunia); `berjalan` hanya satu fase kontak yang dapat dipakai sebagai kunci.
 - Rig 2D tampak depan dengan sendi berengsel; tidak ada kinematika terbalik, rambut atau kain bersimulasi, atau pembengkokan bagian.
@@ -153,6 +174,10 @@ Semua masukan yang tidak sah melempar galat berawalan `tokoh.js:` (fail-closed):
 - Biaya render sama dengan komposisi SVG biasa; satu tokoh menambah belasan atribut `transform` per frame.
 
 ## Changelog
+
+### 2026-12-06 - v1.1.0
+
+- Bagian Templat contoh (`templates/tokoh-contoh`, tokoh Bidak, F10/03, #171); bagian Uji memuat `uji:tokoh-contoh`; Batas diperbarui.
 
 ### 2026-12-06 - v1.0.0
 
