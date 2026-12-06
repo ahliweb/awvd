@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.3.0`
-- Last updated: `2026-11-08`
-- Changeset: `Alur render: cache segmen opt-in (--cache-segmen) dengan kunci global, manifest berkas per pekerja, dan syarat determinisme sisi cache. Sebelumnya: segmen tetap dengan pekerja paralel dan penggabungan tanpa encode ulang, pemanasan 2 frame.`
+- Version: `v1.3.1`
+- Last updated: `2026-12-06`
+- Changeset: `Alur render: Chromium diluncurkan dengan raster penuh (--disable-partial-raster) sehingga tangkapan frame tidak bergantung riwayat; pemanasan 2 frame tetap (#119, KP-116). Sebelumnya: alur render: cache segmen opt-in (--cache-segmen) dengan kunci global, manifest berkas per pekerja, dan syarat determinisme sisi cache.`
 
 Dokumen ini menjelaskan cara awvd bekerja: dari komposisi web sampai MP4, kontrak antara komposisi dan renderer, aturan yang menjaga hasil tetap deterministik, serta peran awvd sebagai upstream bagi repo proyek video. Referensi rinci ada di [api-runtime.md](api-runtime.md) dan [cli.md](cli.md).
 
@@ -80,13 +80,13 @@ sequenceDiagram
 | `window.video` | komposisi ke renderer | `{ width, height, fps, durationInFrames, renderFrame(n) }`. Renderer menunggu paling lama 15 detik; tanpa itu render gagal dengan kode keluar `1`. Keempat angka harus positif. |
 | `renderFrame(n)` | renderer memanggil | Membulatkan `n`, menolak di luar `0..durationInFrames-1`, dan berjalan berurutan (satu pada satu waktu). Boleh `async`; renderer menunggu hasilnya. |
 
-Langkah renderer sesudah `window.video` siap: viewport diatur ke `width` x `height` komposisi; renderer memuat eksplisit setiap `@font-face` (`FontFace.load()` untuk semua `document.fonts`; render gagal bila ada yang gagal dimuat), menunggu `document.fonts.ready` dan semua `<img>` (render gagal bila ada gambar rusak); tiap frame ditangkap sebagai PNG lewat CDP dengan `clip.scale` = `max(--skala, 1)` (layout tetap, raster dibuat ulang tajam untuk skala di atas 1); untuk `--skala` di bawah 1 `ffmpeg` memperkecil tangkapan skala 1 ke ukuran akhir (lanczos), karena `clip.scale` di bawah 1 menghasilkan raster yang berbeda acak pada batas tile; PNG dialirkan ke stdin ffmpeg tanpa berkas sementara. Sebelum frame pertama setiap segmen, dua frame pemanasan dirender dan ditangkap lalu dibuang (dua tangkapan pertama sebuah proses Chromium bisa berbeda beberapa piksel dari frame yang sama di tengah proses). `--tangkap jpeg` mengganti PNG dengan JPEG hanya untuk pratinjau draf. Mode `--still N` menjalankan pemanasan yang sama lalu `renderFrame(N)` satu kali dan menyimpan PNG.
+Langkah renderer sesudah `window.video` siap: viewport diatur ke `width` x `height` komposisi; renderer memuat eksplisit setiap `@font-face` (`FontFace.load()` untuk semua `document.fonts`; render gagal bila ada yang gagal dimuat), menunggu `document.fonts.ready` dan semua `<img>` (render gagal bila ada gambar rusak); tiap frame ditangkap sebagai PNG lewat CDP dengan `clip.scale` = `max(--skala, 1)` (layout tetap, raster dibuat ulang tajam untuk skala di atas 1); untuk `--skala` di bawah 1 `ffmpeg` memperkecil tangkapan skala 1 ke ukuran akhir (lanczos), karena `clip.scale` di bawah 1 menghasilkan raster yang berbeda acak pada batas tile; PNG dialirkan ke stdin ffmpeg tanpa berkas sementara. Chromium diluncurkan dengan `--disable-partial-raster` (raster parsial membuat piksel frame bergantung pada riwayat tangkapan; KP-116). Sebelum frame pertama setiap segmen, dua frame pemanasan dirender dan ditangkap lalu dibuang; sebelum raster penuh, dua tangkapan pertama sebuah proses Chromium bisa berbeda beberapa piksel dari frame yang sama di tengah proses, kini terukur nol dan pemanasan tetap sebagai jaring pengaman. `--tangkap jpeg` mengganti PNG dengan JPEG hanya untuk pratinjau draf. Mode `--still N` menjalankan pemanasan yang sama lalu `renderFrame(N)` satu kali dan menyimpan PNG.
 
 Mode URL untuk pratinjau dan debug (tanpa query, halaman diam menunggu renderer): `?preview`, `?frame=N`, `?props={...}`. Rinciannya ada di [api-runtime.md](api-runtime.md#mode-url).
 
 ## Aturan determinisme
 
-Dua render dari komposisi dan props yang sama harus menghasilkan frame identik (diverifikasi oleh `bun run uji` lewat `framemd5`), untuk jumlah pekerja `--paralel` berapa pun: MP4 byte-identik dan tangkapan PNG per frame sama dengan tangkapan berurutan satu proses (diverifikasi oleh `scripts/uji-render-paralel.mjs`). Syaratnya ada di renderer: segmen berukuran tetap, `-threads` x264 dipatok, dan pemanasan 2 frame ([cli.md](cli.md#render-paralel-dan-segmen)); komposisi hanya perlu mematuhi aturan di bawah.
+Dua render dari komposisi dan props yang sama harus menghasilkan frame identik (diverifikasi oleh `bun run uji` lewat `framemd5`), untuk jumlah pekerja `--paralel` berapa pun: MP4 byte-identik dan tangkapan PNG per frame sama dengan tangkapan berurutan satu proses (diverifikasi oleh `scripts/uji-render-paralel.mjs`). Syaratnya ada di renderer: segmen berukuran tetap, `-threads` x264 dipatok, raster penuh, dan pemanasan 2 frame ([cli.md](cli.md#render-paralel-dan-segmen)); `scripts/uji-independensi-frame.mjs` menguji bahwa tangkapan sebuah frame sama untuk urutan tangkapan apa pun; komposisi hanya perlu mematuhi aturan di bawah.
 
 - Seluruh gerak hanya berasal dari `frame` atau `ctx.detik`.
 - Jangan pakai `Date.now()`, `performance.now()`, `setTimeout`/`setInterval`, atau `requestAnimationFrame` untuk menggerakkan animasi.
@@ -162,6 +162,10 @@ Prasyarat (Bun, `ffmpeg`, Chromium untuk Playwright) sama dengan [Mulai cepat di
 - Panduan video formal untuk pemerintah dan swasta mengikuti standar dokumen formal internal AhliWeb; awvd menjadi alat render videonya.
 
 ## Changelog
+
+### 2026-12-06 - v1.3.1
+
+- Alur render dan aturan determinisme: `--disable-partial-raster` dan uji independensi frame (#119, KP-116); pemanasan 2 frame tetap.
 
 ### 2026-11-08 - v1.3.0
 

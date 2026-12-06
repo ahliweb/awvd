@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.9.0`
-- Last updated: `2026-11-08`
-- Changeset: `Cache segmen opt-in: flag --cache-segmen, --cache-dir, --cache-maks dan bagian Cache segmen (kunci, manifest berkas per segmen, fail-safe, lanjut setelah gagal). Sebelumnya: Durasi MP4 selalu sama dengan rentang frame: tahap akhir memakai -t dari jumlah frame, bukan -shortest.`
+- Version: `v1.10.0`
+- Last updated: `2026-12-06`
+- Changeset: `Raster parsial dimatikan di sesi render (--disable-partial-raster): tangkapan frame tidak bergantung riwayat; pemanasan 2 frame tetap sebagai jaring pengaman (#119, KP-116). Sebelumnya: cache segmen opt-in: flag --cache-segmen, --cache-dir, --cache-maks dan bagian Cache segmen (kunci, manifest berkas per segmen, fail-safe, lanjut setelah gagal).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -61,7 +61,8 @@ Yang membuat keluaran tidak bergantung pada jumlah pekerja:
 
 - **Ukuran segmen tetap** `CH = 4 x round(fps/2)` frame (kelipatan GOP; 60 frame pada 30 fps), dihitung dari `--dari`. `--paralel` hanya mengatur berapa segmen yang dikerjakan bersamaan, bukan batas segmen. Setiap aliran x264 diawali IDR dan GOP tertutup, jadi segmen bisa disambung dengan `-c copy` tanpa mengubah aliran.
 - **`-threads 2` x264 per segmen**: jumlah thread otomatis mengubah byte keluaran dan bergantung jumlah inti mesin; dipatok agar keluaran sama di mesin berbeda.
-- **Pemanasan 2 frame** (dirender dan ditangkap lalu dibuang) sebelum tiap segmen, juga di render serial dan `--still`. Dua tangkapan pertama sebuah proses Chromium dapat berbeda sekitar 20 piksel (selisih maksimum 5/255) dari frame yang sama di tengah proses; terukur pada `transisi-galeri` frame 245-246. Frame pemanasan adalah dua frame tepat sebelum segmen (dua frame pertama komposisi bila segmen mulai di frame 0 atau 1).
+- **Raster penuh** (`--disable-partial-raster` pada peluncuran Chromium di `scripts/render-sesi.mjs`): raster parsial menggambar ulang hanya bagian tile yang tak valid di atas isi tangkapan sebelumnya, sehingga piksel sebuah frame bergantung pada riwayat tangkapan (urutan, lompatan, awal-dingin). Dengan raster penuh, tangkapan frame N sama untuk urutan apa pun; `scripts/uji-independensi-frame.mjs` menjaganya (maju, mundur, acak ber-seed, sesi baru tanpa pemanasan, dan `--still`). Terukur di Chromium 159 pada `contoh-dasar` dan `transisi-galeri`; `--disable-lcd-text` dan `--force-device-scale-factor=1` diukur dan tidak dipakai (KP-116 memuat tabel angkanya). Flag ini masuk kunci cache segmen lewat hash `render-sesi.mjs`, jadi cache lama tidak dipakai ulang.
+- **Pemanasan 2 frame** (dirender dan ditangkap lalu dibuang) sebelum tiap segmen, juga di render serial dan `--still`. Sebelum raster penuh, dua tangkapan pertama sebuah proses Chromium dapat berbeda sekitar 20 piksel (selisih maksimum 5/255) dari frame yang sama di tengah proses (terukur pada `transisi-galeri` frame 245-246); dengan raster penuh selisih itu terukur nol dan pemanasan dipertahankan sebagai jaring pengaman (mencabutnya keputusan terpisah). Frame pemanasan adalah dua frame tepat sebelum segmen (dua frame pertama komposisi bila segmen mulai di frame 0 atau 1).
 - Tiap segmen **proses browser sendiri** dengan pemblokiran jaringan dan pemuatan font yang sama dengan sebelumnya (kode bersama di `scripts/render-sesi.mjs`).
 
 Langkah orkestrasi:
@@ -170,6 +171,10 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run uji` | Seluruh uji otomatis | [README](../README.md#perintah-utama) |
 
 ## Changelog
+
+### 2026-12-06 - v1.10.0
+
+- Bagian Render paralel dan segmen: `--disable-partial-raster` pada peluncuran Chromium (tangkapan frame tidak bergantung riwayat, #119, KP-116), kunci cache segmen berubah otomatis, dan catatan pemanasan 2 frame yang tetap dipertahankan. **Byte MP4 dapat berubah satu kali** untuk komposisi yang peka (mis. `transisi-galeri`).
 
 ### 2026-11-08 - v1.9.0
 
