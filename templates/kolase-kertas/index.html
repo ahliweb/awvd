@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kolase kertas awvd</title>
+<meta name="viewport" content="width=1280">
+<style>
+  html, body { margin: 0; background: #222; }
+  #layar { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #e8dcc3;
+    font-family: system-ui, "Segoe UI", Roboto, "DejaVu Sans", sans-serif; }
+  #kanvas, #lapis-tekstur { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+</style>
+</head>
+<body>
+<div id="layar"><svg id="kanvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"></svg>
+<svg id="lapis-tekstur" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"></svg></div>
+<script src="../../scripts/runtime.js"></script>
+<script src="../../scripts/gaya.js"></script>
+<script>
+// Kolase kertas generik (data fiktif): satu warna latar datar, tiga potongan kertas bergerak
+// "pada dua" (tahan), halftone di dalam potongan, pita penunjuk, guratan kuas yang mendidih,
+// dan tekstur kertas diam. Props: kurangiGerak (true = tanpa didih dan tanpa gerak, semua
+// elemen di posisi akhir), tanpaFilter (true = tanpa tekstur kertas dan bayangan; hanya untuk
+// mengukur biaya filter, lihat docs/gaya-prosedural.md).
+(function () {
+  var W = 1280, H = 720, FPS = 30, TOTAL = 120, FPS_DIDIH = 10;
+  var G = window.Gaya;
+  var kanvas = document.getElementById("kanvas");
+
+  var potong = {
+    a: { x: 120, y: 110, lebar: 560, tinggi: 380, warna: "#f2a65a", seed: 11 },
+    b: { x: 700, y: 250, lebar: 440, tinggi: 330, warna: "#7fc4b8", seed: 23 },
+    c: { x: 240, y: 470, lebar: 300, tinggi: 170, warna: "#f7f1e3", seed: 37 },
+  };
+
+  // bagian statis dihitung sekali (fungsi murni): potongan + halftone di dalamnya
+  function rakit(kunci, tanpaFilter, nilai, warnaTitik, bentuk) {
+    var p = potong[kunci];
+    var k = G.potongKertas({ x: 0, y: 0, lebar: p.lebar, tinggi: p.tinggi, seed: p.seed, warna: p.warna,
+      gerigi: 5, langkah: 20, id: "kertas-" + kunci, bayangan: tanpaFilter ? false : {} });
+    var ht = G.halftone({ lebar: p.lebar, tinggi: p.tinggi, jarak: 14, sudut: bentuk === "garis" ? 15 : 45,
+      nilai: nilai, warna: warnaTitik, bentuk: bentuk, seed: p.seed });
+    return k.svg + '<defs><clipPath id="klip-' + kunci + '"><path d="' + k.d + '"/></clipPath></defs>' +
+      '<g clip-path="url(#klip-' + kunci + ')">' + ht + "</g>";
+  }
+
+  function bacaProps() {
+    if (window.videoProps) return window.videoProps;
+    try { var q = new URLSearchParams(window.location.search); if (q.has("props")) return JSON.parse(q.get("props")); } catch (e) {}
+    return {};
+  }
+  var props = bacaProps(), KG = props.kurangiGerak === true, TF = props.tanpaFilter === true;
+
+  var statis = {
+    a: rakit("a", TF, function (x, y) { return Math.max(0, 1 - Math.hypot(x - 560, y - 380) / 420) * 0.9; }, "#c4621f", "titik"),
+    b: rakit("b", TF, function (x, y) { return Math.max(0, Math.min(1, (y - 40) / 300)) * 0.8; }, "#2f7f73", "garis"),
+    c: rakit("c", TF, function () { return 0.35; }, "#b9a98a", "titik"),
+  };
+  var tekstur = TF ? "" : G.kertas({ lebar: W, tinggi: H, seed: 5, mode: "bintik", kekuatan: 0.16, id: "tekstur" }) +
+    (TF ? "" : G.kertas({ lebar: W, tinggi: H, seed: 9, mode: "serat", kekuatan: 0.05, id: "serat" }));
+
+  // tekstur kertas statis di lapisan sendiri, dipasang sekali (tidak dibangun ulang tiap frame)
+  G.pasang(document.getElementById("lapis-tekstur"), tekstur);
+
+  defineVideo({
+    width: W, height: H, fps: FPS, durationInFrames: TOTAL,
+    render: function (frame, ctx) {
+      // gerak pada dua; kurangiGerak = posisi akhir
+      var f = KG ? TOTAL - 1 : tahan(frame, 2);
+      function masuk(mulai, jarak) {
+        return kurvaMonoton(f, [{ pada: mulai, nilai: jarak }, { pada: mulai + 24, nilai: 0 }]);
+      }
+      var o1 = sampul(f, { mulai: 0, akhir: TOTAL + 1, masuk: 8 });
+      var o2 = sampul(f, { mulai: 12, akhir: TOTAL + 1, masuk: 8 });
+      var o3 = sampul(f, { mulai: 24, akhir: TOTAL + 1, masuk: 8 });
+      var a = potong.a, b = potong.b, c = potong.c;
+      var s = "";
+      s += '<rect width="' + W + '" height="' + H + '" fill="#e8dcc3"/>';
+      s += '<g opacity="' + o1 + '" transform="translate(' + (a.x - masuk(0, 600)) + " " + a.y + ') rotate(-3 280 190)">' + statis.a + "</g>";
+      s += '<g opacity="' + o2 + '" transform="translate(' + (b.x + masuk(12, 600)) + " " + b.y + ') rotate(2.5 220 165)">' + statis.b + "</g>";
+      s += '<g opacity="' + o3 + '" transform="translate(' + c.x + " " + (c.y + masuk(24, 400)) + ') rotate(-1.5 150 85)">' + statis.c + "</g>";
+      // judul di potongan terang
+      s += '<g opacity="' + o3 + '" transform="translate(' + c.x + " " + (c.y + masuk(24, 400)) + ') rotate(-1.5 150 85)">' +
+        '<text x="150" y="82" text-anchor="middle" font-size="40" font-weight="800" fill="#3a2e1c">Pasar Pagi</text>' +
+        '<text x="150" y="122" text-anchor="middle" font-size="22" font-weight="500" fill="#5b4b33">tiga hal singkat</text></g>';
+      // pita penunjuk dari potongan a ke b (diam; melengkung)
+      s += G.pita({ titik: [{ x: 640, y: 330 }, { x: 690, y: 290 }, { x: 740, y: 330 }, { x: 790, y: 270 }],
+        lebarAwal: 3, lebarMaks: 16, lebarAkhir: 3, warna: "#d94f30", getar: 1.2, seed: 4 }).svg.replace("<path", '<path opacity="' + o2 + '"');
+      // guratan kuas yang mendidih (seed berganti tiap kelompok didih; kurangiGerak = diam)
+      var sd = G.didih("garis-bawah", frame, { fps: FPS, fpsDidih: FPS_DIDIH, kurangiGerak: KG });
+      s += '<g opacity="' + o3 + '">' + G.guratan({ dari: { x: 250, y: 660 }, ke: { x: 560, y: 650 }, tebal: 16, seed: sd, warna: "#3a2e1c" }).svg + "</g>";
+      var sd2 = G.didih("lingkar", frame, { fps: FPS, fpsDidih: FPS_DIDIH, kurangiGerak: KG });
+      s += '<g opacity="' + o1 + '">' + G.guratan({ titik: [{ x: 120, y: 90 }, { x: 330, y: 70 }, { x: 600, y: 95 }], tebal: 10, seed: sd2, warna: "#c4621f" }).svg + "</g>";
+      kanvas.innerHTML = s;
+    },
+  });
+})();
+</script>
+</body>
+</html>
