@@ -112,6 +112,16 @@ cpSync(templatContoh, dirDasar, { recursive: true });
 const berkasDasar = join(dirDasar, "timeline.json");
 const tl = bacaJson(berkasDasar);
 const rencana = TL.rencana(tl);
+// Track dan butir dicari menurut id (bukan indeks), agar contoh boleh bertambah tanpa mematahkan uji.
+const trackDenganId = (t, id) => { const tr = t.track.find((x) => x.id === id); if (!tr) throw new Error(`track ${id} tidak ada`); return tr; };
+const butirDenganId = (t, tid, bid) => { const b = trackDenganId(t, tid).butir.find((x) => x.id === bid); if (!b) throw new Error(`butir ${bid} tidak ada di track ${tid}`); return b; };
+const gantiButir = (t, tid, bid, nilai) => { const tr = trackDenganId(t, tid); tr.butir[tr.butir.indexOf(butirDenganId(t, tid, bid))] = nilai; };
+/** Jalur JSON validator (/track/i atau /track/i/butir/k) menurut id, dihitung dari urutan di t. */
+const jalurTrack = (t, tid, bid) => {
+  const i = t.track.findIndex((x) => x.id === tid);
+  if (bid === undefined) return `/track/${i}`;
+  return `/track/${i}/butir/${trackDenganId(t, tid).butir.findIndex((x) => x.id === bid)}`;
+};
 const FRAME_UJI = [82, 147, 260, 350, 390, 420, 449]; // dalam transisi pudarMelalui, dalam transisi celup, tepi butir (pip-beku mulai), tanpa kanvas klip, awal kredit, teks kredit penuh, frame terakhir
 
 const uji = [];
@@ -157,7 +167,7 @@ daftar("(a) CLI: URL 127.0.0.1 berisi token 128 bit, kode keluar argumen salah, 
   try {
     tegas(/^http:\/\/127\.0\.0\.1:\d+\/\?token=[0-9a-f]{32}$/.test(s.url), `format URL ${s.url}`);
     tegas(s.port > 0, "port acak harus > 0");
-    tegas(/7 track, 11 butir, 450 frame @ 30 fps/.test(s.out) && /validator: lolos/.test(s.out), `ringkasan CLI: ${s.out}`);
+    tegas(new RegExp(`${tl.track.length} track, ${tl.track.reduce((n, t) => n + t.butir.length, 0)} butir, 450 frame @ 30 fps`).test(s.out) && /validator: lolos/.test(s.out), `ringkasan CLI: ${s.out}`);
     const r = await dapat(s, "/api/sesi");
     tegas(r.status === 200, `GET /api/sesi ${r.status}`);
     // hanya 127.0.0.1: tidak ada soket di alamat lain (Linux: /proc/net/tcp; selain itu: alamat antarmuka non-loopback ditolak)
@@ -437,7 +447,7 @@ daftar("(h) widget track: panah, Home/End, atas/bawah, Enter; satu sel dapat fok
   // pindah ke butir pertama track 0 lewat klik, lalu navigasi
   await page.locator('[role="gridcell"][data-id="adegan-1"]').click();
   tegas((await aktif()).dataId === "adegan-1", "klik memfokuskan butir");
-  const urut0 = rencana.track[0].butir.map((b) => b.id);
+  const urut0 = trackDenganId(rencana, "t-latar").butir.map((b) => b.id);
   samaIsi(urut0, ["adegan-1", "adegan-2", "adegan-3"], "urutan butir track 0");
   await page.keyboard.press("ArrowRight"); tegas((await aktif()).dataId === "adegan-2", "ArrowRight");
   await page.keyboard.press("ArrowRight"); tegas((await aktif()).dataId === "adegan-3", "ArrowRight 2");
@@ -456,8 +466,9 @@ daftar("(h) widget track: panah, Home/End, atas/bawah, Enter; satu sel dapat fok
   tegas((await aktif()).dataId === "adegan-3", "ArrowDown di track terbawah tetap");
   // Atas berulang melewati track: t-logo (2), t-teks-1 (3), t-teks-2 (4), a-narasi (5), a-musik (6)
   const jalur = [];
-  for (let i = 0; i < 7; i++) { await page.keyboard.press("ArrowUp"); jalur.push((await aktif()).track); }
-  samaIsi(jalur, ["1", "2", "3", "4", "5", "6", "6"], "naik antar track");
+  const n = tl.track.length;
+  for (let i = 0; i < n; i++) { await page.keyboard.press("ArrowUp"); jalur.push((await aktif()).track); }
+  samaIsi(jalur, Array.from({ length: n }, (_, i) => String(Math.min(i + 1, n - 1))), "naik antar track");
   // seleksi mengikuti fokus (aria-selected) dan panel properti memuat butir terpilih
   const terpilih = await page.evaluate(() => [...document.querySelectorAll('[role="gridcell"][aria-selected="true"]')].map((c) => c.dataset.id));
   samaIsi(terpilih, ["musik-1"], "aria-selected");
@@ -501,7 +512,7 @@ daftar("(i) pohon aksesibilitas: semua kontrol interaktif bernama, landmark, row
   const tanpaNama = kena.filter((n) => nama(n) === "").map((n) => peran(n));
   tegas(tanpaNama.length === 0, `kontrol tanpa nama aksesibel: ${tanpaNama.join(", ")}`);
   const butirNama = kena.filter((n) => peran(n) === "gridcell").map(nama);
-  tegas(butirNama.length === 11, `gridcell ${butirNama.length}`);
+  tegas(butirNama.length === tl.track.reduce((n, t) => n + t.butir.length, 0), `gridcell ${butirNama.length}`);
   tegas(butirNama.includes("adegan-2, video, mulai frame 75, durasi 80 frame, bertransisi pudarMelalui 15 frame"), `nama gridcell: ${butirNama.join(" | ")}`);
   const sliderNama = kena.filter((n) => peran(n) === "slider").map(nama);
   samaIsi(sliderNama, ["Posisi frame"], "slider");
@@ -553,8 +564,8 @@ daftar("(k) timeline yang ditolak validator tetap dibuka: galat berlokasi di pan
   const dir = j("ditolak");
   cpSync(templatContoh, dir, { recursive: true });
   const t = bacaJson(join(dir, "timeline.json"));
-  t.track[1].butir[1].id = t.track[1].butir[0].id; // id ganda (R01)
-  t.track[0].butir[2].mulai = 100; // tumpang tindih dengan adegan-2 yang tak sesuai transisi
+  butirDenganId(t, "t-pip", "pip-beku").id = butirDenganId(t, "t-pip", "pip-balik").id; // id ganda (R01)
+  butirDenganId(t, "t-latar", "adegan-3").mulai = 100; // tumpang tindih dengan adegan-2 yang tak sesuai transisi
   tulisJson(join(dir, "timeline.json"), t);
   const s = await mulaiPenyunting(join(dir, "timeline.json"), "--cache", j("cache-ditolak"));
   const b2 = await browser.newContext({ viewport: { width: 1920, height: 1300 } });
@@ -722,8 +733,8 @@ daftar("(p) tanpa animasi atau transisi CSS, tanpa Date.now/Math.random di halam
   tegas(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function/.test(js.replace(/\/\*[\s\S]*?\*\//g, "")), "teks timeline dipasang lewat textContent saja");
 
   tegas(PY.jepit(5, 0, 10) === 5 && PY.jepit(-3, 0, 10) === 0 && PY.jepit(99, 0, 10) === 10 && PY.jepit("x", 0, 10) === 0 && PY.jepit(2.6, 0, 10) === 3, "jepit");
-  samaIsi(PY.bacaPointer("/track/3/butir/1/mulai"), { track: 3, butir: 1 }, "pointer butir");
-  samaIsi(PY.bacaPointer("/track/3"), { track: 3, butir: null }, "pointer track");
+  samaIsi(PY.bacaPointer(`${jalurTrack(tl, "t-teks-1", "kredit")}/mulai`), { track: tl.track.findIndex((x) => x.id === "t-teks-1"), butir: 1 }, "pointer butir");
+  samaIsi(PY.bacaPointer(`${jalurTrack(tl, "t-teks-1")}`), { track: tl.track.findIndex((x) => x.id === "t-teks-1"), butir: null }, "pointer track");
   tegas(PY.bacaPointer("/proyek/durasi") === null && PY.bacaPointer("") === null && PY.bacaPointer(undefined) === null, "pointer lain");
   const sub = PY.aturSublajur([{ mulai: 0, akhir: 90 }, { mulai: 75, akhir: 155 }, { mulai: 140, akhir: 450 }]);
   samaIsi(sub, { lajur: [0, 1, 0], jumlah: 2 }, "sublajur");
@@ -794,7 +805,7 @@ daftar("(q) model: pindah, ubah durasi, dan potong pada video bertransisi, teks,
     tegas(new RegExp(kata).test(MD.bolehPotong(dasar, id).alasan), `alasan potong ${id} menyebut ${kata}`);
   }
   const kb = salin(tl);
-  kb.track[2].butir[0].kenBurns = { dari: 1, ke: 1.1 };
+  butirDenganId(kb, "t-logo", "logo").kenBurns = { dari: 1, ke: 1.1 };
   tegas(/kenBurns/.test(MD.bolehPotong(kb, "logo").alasan), "kenBurns menolak potong");
 
   // warna (adegan-3: mulai 140, durasi 310, celup 15) dan video sederhana
@@ -805,11 +816,11 @@ daftar("(q) model: pindah, ubah durasi, dan potong pada video bertransisi, teks,
   tegas(butirDi(r.timeline, "adegan-1-b").dari === 30 && butirDi(r.timeline, "adegan-1-b").mulai === 30 && butirDi(r.timeline, "adegan-1-b").durasi === 60 && butirDi(r.timeline, "adegan-1").durasi === 30, "potong video: dari butir kedua = dari + (frame - mulai)");
   for (const f of [140, 450, 139, 9999, "x", NaN]) tegas(!MD.potong(dasar, "adegan-3", f).ok, `frame ${f} di luar butir ditolak`);
   const bentrok = salin(tl);
-  bentrok.track[0].butir.push({ id: "adegan-3-b", jenis: "warna", warna: "#000000", mulai: 449, durasi: 1 });
+  trackDenganId(bentrok, "t-latar").butir.push({ id: "adegan-3-b", jenis: "warna", warna: "#000000", mulai: 449, durasi: 1 });
   tegas(MD.potong(bentrok, "adegan-3", 300).id2 === "adegan-3-c", "id bentrok: -c");
   const panjang = salin(tl);
   const idPanjang = "x".repeat(64);
-  panjang.track[0].butir[2].id = idPanjang;
+  butirDenganId(panjang, "t-latar", "adegan-3").id = idPanjang;
   tegas(MD.potong(panjang, idPanjang, 300).id2.length === 64, "id baru dipangkas agar <= 64 karakter");
 
   // audio (narasi-1: mulai 160, durasi 90; musik-1: mulai 0, durasi 450)
@@ -824,7 +835,7 @@ daftar("(q) model: pindah, ubah durasi, dan potong pada video bertransisi, teks,
   tegas(!MD.pindah(dasar, "tidak-ada", 1).ok && !MD.pindah(dasar, { track: 99, butir: 0 }, 1).ok && !MD.pindah(dasar, 7, 1).ok, "rujukan salah ditolak");
   tegas(!MD.pindah(dasar, "adegan-1", "abc").ok && !MD.ubahDurasi(dasar, "adegan-1", NaN).ok && !MD.ubahDurasi(dasar, "adegan-1", 5, "tengah").ok, "nilai bukan angka dan sisi salah ditolak");
   const ganda = salin(tl);
-  ganda.track[1].butir[1].id = "pip-balik";
+  butirDenganId(ganda, "t-pip", "pip-beku").id = "pip-balik";
   tegas(/dipakai 2 butir/.test(MD.pindah(ganda, "pip-balik", 1).alasan) && MD.pindah(ganda, { track: 1, butir: 1 }, 270).ok, "id ganda hanya dapat dirujuk lewat indeks");
   tegas(!MD.pindah({ proyek: { durasi: 10 }, track: [{ butir: [{ id: "a", jenis: "warna" }] }] }, "a", 1).ok, "butir tanpa mulai dan durasi bulat ditolak tanpa melempar");
   tegas(!MD.pindah({}, "a", 1).ok && !MD.pindah(null, "a", 1).ok, "timeline tanpa track ditolak tanpa melempar");
@@ -933,9 +944,9 @@ daftar("(s) validasi ber-cache sama dengan tanpa cache; bagianTetap menolak peru
   tegas(/manifes/.test(ubah((x) => { delete x.manifes; })), "manifes tidak boleh dihapus");
   tegas(/tidak boleh diubah/.test(ubah((x) => { x.berkasBaru = 1; })), "kunci baru ditolak");
   tegas(/jumlah track/.test(ubah((x) => { x.track.pop(); })), "jumlah track tetap");
-  tegas(/track\/1\/jenis/.test(ubah((x) => { x.track[1].jenis = "teks"; })), "jenis track tetap");
-  tegas(/track\/2\/id/.test(ubah((x) => { x.track[2].id = "lain"; })), "id track tetap");
-  tegas(/butir harus array/.test(ubah((x) => { x.track[0].butir = {}; })), "butir harus array");
+  tegas(ubah((x) => { trackDenganId(x, "t-pip").jenis = "teks"; }).includes(`track/${tl.track.findIndex((x) => x.id === "t-pip")}/jenis`), "jenis track tetap");
+  tegas(ubah((x) => { trackDenganId(x, "t-logo").id = "lain"; }).includes(`track/${tl.track.findIndex((x) => x.id === "t-logo")}/id`), "id track tetap");
+  tegas(/butir harus array/.test(ubah((x) => { trackDenganId(x, "t-latar").butir = {}; })), "butir harus array");
   tegas(/objek/.test(bagianTetap(tl, [])) && /objek/.test(bagianTetap(tl, null)), "bukan objek");
   tegas(bagianTetap(tl, Object.fromEntries(Object.entries(salin(tl)).reverse())) === null, "urutan kunci tidak menentukan kesamaan");
 
@@ -1028,7 +1039,7 @@ daftar("(t) POST /api/periksa dan /api/ekspor: token wajib lewat header, Host/Or
     for (const [nama, badan] of [
       ["proyek.durasi", ubah((x) => { x.proyek.durasi = 9999; })], ["proyek.fps", ubah((x) => { x.proyek.fps = 60; })],
       ["manifes.aset ke luar folder", ubah((x) => { x.manifes.aset = "../../etc/passwd"; })], ["jumlah track", ubah((x) => { x.track.pop(); })],
-      ["id track", ubah((x) => { x.track[0].id = "lain"; })], ["kunci baru", ubah((x) => { x.rahasia = 1; })],
+      ["id track", ubah((x) => { trackDenganId(x, "t-latar").id = "lain"; })], ["kunci baru", ubah((x) => { x.rahasia = 1; })],
     ]) {
       for (const rute of ["/api/periksa", "/api/ekspor"]) {
         const r = await kirimPost(s, rute, badan);
@@ -1045,13 +1056,13 @@ daftar("(t) POST /api/periksa dan /api/ekspor: token wajib lewat header, Host/Or
     rmSync(join(dir, "timeline.sunting.json"));
     // ekspor yang ditolak validator: 422, validasi berlokasi, tanpa berkas
     const rusak = salin(tl);
-    rusak.track[3].butir[1].mulai = 190; // kredit tumpang tindih dengan judul tanpa transisi (R04)
+    butirDenganId(rusak, "t-teks-1", "kredit").mulai = 190; // kredit tumpang tindih dengan judul tanpa transisi (R04)
     const tolak = await kirimPost(s, "/api/ekspor", { timeline: rusak });
     const jt = await tolak.json();
-    tegas(tolak.status === 422 && jt.validasi.lolos === false && jt.validasi.galat.some((x) => x.kode === "R04" && x.lok === "/track/3/butir/1"), `ekspor ditolak: ${tolak.status} ${JSON.stringify(jt).slice(0, 300)}`);
+    tegas(tolak.status === 422 && jt.validasi.lolos === false && jt.validasi.galat.some((x) => x.kode === "R04" && x.lok === `${jalurTrack(tl, "t-teks-1", "kredit")}`), `ekspor ditolak: ${tolak.status} ${JSON.stringify(jt).slice(0, 300)}`);
     tegas(!existsSync(join(dir, "timeline.sunting.json")), "tidak ada berkas yang ditulis untuk timeline yang ditolak");
     const sesi = await (await dapat(s, "/api/sesi")).json();
-    tegas(sesi.timeline.track[3].butir[1].mulai === 190 && sesi.validasi.lolos === false && sesi.versi === 2, "salinan kerja server mengikuti draf terakhir (juga yang ditolak)");
+    tegas(butirDenganId(sesi.timeline, "t-teks-1", "kredit").mulai === 190 && sesi.validasi.lolos === false && sesi.versi === 2, "salinan kerja server mengikuti draf terakhir (juga yang ditolak)");
     const props = await (await dapat(s, "/__props.js")).text();
     tegas(props.includes('"mulai":190'), "iframe dirender dari salinan kerja server");
     samaIsi(daftarFolder(dir), sebelum, "folder tetap sama setelah penolakan");
@@ -1086,7 +1097,7 @@ daftar("(u) ekspor: bawaan menulis <nama>.sunting.json tanpa menimpa sumber, ind
     const cek = await periksaCli(keluaran, "--ketat");
     tegas(cek.kode === 0 && /LOLOS/.test(cek.out), `bun run timeline periksa --ketat pada hasil ekspor: exit ${cek.kode}\n${cek.out}${cek.err}`);
     const sesi = await (await dapat(s, "/api/sesi")).json();
-    tegas(sesi.timeline.track[0].butir.length === 4 && sesi.ekspor.berkas === keluaran && sesi.ekspor.timpa === false, "salinan kerja server = hasil ekspor");
+    tegas(trackDenganId(sesi.timeline, "t-latar").butir.length === 4 && sesi.ekspor.berkas === keluaran && sesi.ekspor.timpa === false, "salinan kerja server = hasil ekspor");
     // ekspor ketat: tanpa peringatan lolos
     r = await kirimPost(s, "/api/ekspor", { timeline: t, ketat: true });
     tegas(r.status === 200 && (await r.json()).ketat === true, "ekspor ketat tanpa peringatan lolos");
