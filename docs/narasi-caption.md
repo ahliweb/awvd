@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.3.1`
-- Last updated: `2026-12-06`
-- Changeset: `Perpanjangan cue demi batas cps dibulatkan ke atas ke frame utuh (koreksi pembulatan ke bawah yang membuat lint cps gagal tipis).`
+- Version: `v1.4.0`
+- Last updated: `2026-12-07`
+- Changeset: `Opsi caption.pinjamMaks: peminjaman waktu terbatas antar-cue sekalimat menutup kegagalan cps marginal (peringatan mulai-bergeser, KP-146). Sebelumnya: perpanjangan cue demi batas cps dibulatkan ke atas ke frame utuh.`
 
 `bun run narasi` mengubah naskah narasi (`naskah.json`) dan berkas WAV narasinya menjadi caption yang sinkron dengan ucapan: cue WebVTT dan SRT, stempel waktu tiap kata, dan rencana audio untuk [`bun run audio`](video-tertanam-audio.md#timeline-audio). Keputusannya tercatat di [log-keputusan.md](log-keputusan.md) (KP-036 sampai KP-039 sementara; nomor tetap diberikan saat merge).
 
@@ -57,6 +57,7 @@ Contoh lengkap ada di `templates/narasi-contoh/naskah.json`. Kunci tak dikenal d
 | `caption.maksBaris` | Baris maksimum per cue | 1..3; bawaan 2 |
 | `caption.cps` | Batas karakter per detik | Bawaan: `cps` efektif profil audiens. Override 0..20; yang lebih longgar dari profil hanya diperingatkan |
 | `caption.tahanMaks` | Paling lama caption bertahan sesudah ucapan demi kecepatan baca (detik) | 0..1,5; bawaan 0,5 |
+| `caption.pinjamMaks` | Paling lama cue berikutnya yang sekalimat boleh mulai terlambat dari kata pertamanya agar cue sebelumnya lolos cps (detik; [Cue dan lint](#cue-dan-lint)) | 0..0,3; bawaan 0,1; 0 mematikan. Nilai di luar rentang ditolak (exit 2) |
 | `caption.mode` | Mode tampil bawaan di komposisi | `pop-on`, `roll-up`, `paint-on`, `sorot-kata`, atau `satu-kata`. Tidak memengaruhi cue atau lint; hanya diteruskan ke `kata.json` ([Mode dan posisi](#mode-dan-posisi-caption)) |
 | `caption.posisi` | Posisi bawaan | `bawah`, `atas`, `auto`, atau `dekat-penutur`; diteruskan ke `kata.json` |
 | `suara.mesin` | Mesin suara | `berkas-beku` (bawaan; WAV sudah jadi) atau `sherpa-onnx` (TTS lokal opsional) |
@@ -110,13 +111,14 @@ Pengelompokan (`scripts/narasi-cue.mjs`; baris dipecah oleh `pecahBaris` dari `r
 - akhir kalimat menutup cue; koma menutup cue bila cue sudah sepanjang dua pertiga `maksKarakter`;
 - cue tidak melebihi `maksBaris` x `maksKarakter` maupun 7 detik; sisa kalimat 1 sampai 2 kata tidak dibiarkan yatim (kata ikut dibawa ke cue berikut);
 - cue mulai saat kata pertama diucapkan dan berakhir 0,2 detik sesudah kata terakhir. Bila kecepatan baca melebihi batas cps, tampil diperpanjang ke dalam jeda berikutnya sampai `tahanMaks` (panjang yang dibutuhkan dibulatkan ke atas ke frame utuh, sehingga cue tidak pernah kurang beberapa milidetik dari batas; hasilnya tetap dibatasi cue berikut dan akhir adegan); bila durasi kurang dari 5/6 detik, diperpanjang bila ada ruang. Perpanjangan tidak pernah menimpa cue berikut (celah minimum 2 frame) atau melewati akhir adegan.
+- **peminjaman waktu terbatas** (`caption.pinjamMaks`). Cue hasil pemotongan di koma sering kurang beberapa frame dari batas cps hanya karena cue berikutnya menempel dan memotong perpanjangan. Bila cue gagal cps karena itu, cue berikutnya yang **sekalimat, seadegan, dan sepenutur** boleh mulai paling lama `pinjamMaks` (bawaan 0,1 detik, 3 frame pada 30 fps) sesudah kata pertamanya, sehingga cue pertama mendapat frame tambahan. Peminjaman hanya dilakukan bila **kedua** cue lolos cps sesudahnya; yang butuh lebih dari batas, atau yang cue berikutnya sendiri sudah terlalu cepat, tetap `gagal`. Pemeriksa cps tetap per cue (bukan per kalimat), dan cue yang sudah lolos tidak berubah. Cue yang digeser dilaporkan sebagai peringatan `mulai-bergeser`, dan `laporan.json` memuat `bergeserFrame` pada cue itu saja (serta `pinjamMaks` di `batas` hanya bila bukan bawaan). Cue lintas kalimat, adegan, atau penutur tidak meminjam. Alasannya di [KP-146](log-keputusan.md).
 
 Caption **tidak dipercepat atau diperlambat** agar lolos: bila batas cps tetap terlampaui, lint melaporkan `gagal`, dan perbaikannya di naskah (ringkas teks) atau di kecepatan narasi (`pengaliKecepatanNarasi` profil audiens untuk mesin TTS).
 
 | Tingkat | Pemeriksaan |
 | --- | --- |
 | `gagal` (exit 1) | cps cue melebihi batas profil audiens atau `caption.cps`; baris atau karakter melebihi batas; cue tumpang tindih atau celah kurang dari 2 frame; segmen audio senyap |
-| `peringatan` | durasi cue di luar 5/6..7 detik (tanpa ruang untuk diperpanjang); cue yatim satu kata; batas kalimat atau segmen tidak jatuh di jeda; jumlah penanda mesin tidak sama dengan jumlah kata; `caption.cps` lebih longgar dari profil |
+| `peringatan` | durasi cue di luar 5/6..7 detik (tanpa ruang untuk diperpanjang); cue yatim satu kata; cue mulai bergeser (`mulai-bergeser`, peminjaman waktu); batas kalimat atau segmen tidak jatuh di jeda; jumlah penanda mesin tidak sama dengan jumlah kata; `caption.cps` lebih longgar dari profil |
 
 **Batas cps.** Batasnya adalah `cps` efektif profil audiens di `data/audiens.json` (profil yang paling ketat menang; umum 17, anak 13, lansia 14, low vision 13) kecuali `caption.cps` diisi. Dasar angkanya adalah Netflix Indonesian Timed Text Style Guide (subtitle dewasa 17 cps, anak 13; SDH dewasa 20, anak 17). Karena caption narasi verbatim setara SDH, batas dewasa boleh dilonggarkan sampai 20 lewat `caption.cps`, dengan peringatan.
 
@@ -468,6 +470,10 @@ Uji: `bun run uji:caption` ([scripts/uji-caption.mjs](../scripts/uji-caption.mjs
 - Penanda mesin, whisper, dan estimasi tidak dibandingkan satu sama lain untuk mendeteksi deviasi (riset awvd menyarankan peringatan bila rata-rata melebihi sekitar 100 ms); belum diimplementasi. Satu-satunya pelindung terhadap ASR yang meleset adalah skor penyelarasan teks.
 
 ## Changelog
+
+### 2026-12-07 - v1.4.0
+
+- Opsi `caption.pinjamMaks` (bawaan 0,1 detik, 0..0,3, 0 mematikan): cue berikutnya yang sekalimat, seadegan, dan sepenutur boleh mulai terlambat paling lama itu agar cue sebelumnya lolos cps; hanya bila kedua cue lolos sesudahnya, dilaporkan sebagai peringatan `mulai-bergeser`. Keluaran yang sebelumnya lolos tidak berubah (#190, KP-146).
 
 ### 2026-12-06 - v1.3.1
 
