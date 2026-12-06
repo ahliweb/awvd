@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.30.0`
+- Version: `v1.31.0`
 - Last updated: `2026-12-06`
-- Changeset: `F9 selesai (F9/01–F9/08); paritas fitur memuat Lottie, render massal, format keluaran, motion blur, kunci keluaran, potong jeda senyap, alur B-roll ringkas, dan citra Docker. Sebelumnya: Fase baru F9 Keluaran dan produksi lanjutan (epik #149, KP-127) dari delapan kandidat ditunda; kandidat ditunda tersisa empat; milestone F1 sampai F9.`
+- Changeset: `Fase baru F10 Penyutradaraan terstruktur (epik #168, KP-136) dari empat kandidat ditunda terakhir dengan cakupan pilihan pemilik; Kandidat ditunda kini memuat bagian di luar cakupan F10; milestone F1 sampai F10. Sebelumnya: F9 selesai (F9/01–F9/08); paritas fitur memuat Lottie, render massal, format keluaran, motion blur, kunci keluaran, potong jeda senyap, alur B-roll ringkas, dan citra Docker.`
 
 ## Visi
 
@@ -51,6 +51,7 @@ Status memakai `rencana | berjalan | selesai | ditunda | dibatalkan`.
 | F7 | F7 Tinjau mutu otomatis | Alat tinjau dan pemeriksaan otomatis sebelum dan sesudah render, dari riset rujukan eksternal ([riset-rujukan-eksternal.md](riset-rujukan-eksternal.md)) | Lint statis komposisi, lembar kontak, pemeriksaan kontinuitas di `periksa` (hitam, beku, senyap, potongan keras), audit komposisi di browser (tata letak, kontras, keterbacaan), dan uji independensi frame ter-merge dengan uji dan dokumen | selesai (F7/01–F7/08, 2026-12-06) | [#111](https://github.com/ahliweb/awvd/issues/111) |
 | F8 | F8 Gaya, gerak, dan suara prosedural | Helper dan modul generik yang murni dari nomor frame atau ber-seed, dari riset rujukan eksternal | Helper gerak runtime, modul gaya prosedural dan kamera kanvas kontinu dengan templat generik, efek suara prosedural dan trek efek di rencana audio, audit ketukan, analisis audio per frame, dan skema props bertipe ter-merge dengan uji dan dokumen | selesai (F8/01–F8/08, 2026-12-06) | [#112](https://github.com/ahliweb/awvd/issues/112) |
 | F9 | F9 Keluaran dan produksi lanjutan | Kemampuan keluaran dan produksi yang ditunda dari riset rujukan eksternal, dikerjakan atas keputusan pemilik (KP-127) | Kunci berkas keluaran, render massal dari daftar props, rencana potong jeda senyap, alur persetujuan bertahap B-roll ringkas, adaptor Lottie opsional, Dockerfile render referensi, format keluaran webm beralfa/urutan PNG/gif, dan motion blur sub-frame opt-in ter-merge dengan uji dan dokumen; keluaran bawaan tanpa flag baru tetap byte-identik | selesai (F9/01–F9/08, 2026-12-06) | [#149](https://github.com/ahliweb/awvd/issues/149) |
+| F10 | F10 Penyutradaraan terstruktur | Alat penyutradaraan berbasis data dari empat kandidat ditunda terakhir riset rujukan eksternal, dengan cakupan yang diputuskan pemilik per kandidat (KP-136) | Potong per kata dan pengisi ucapan dari stempel kata (hasil wajib ditinjau manusia), rig tokoh generik dengan pose dan emosi sebagai data serta satu tokoh contoh asli, gaya visual sebagai data tervalidasi, artefak perlakuan dan lembar fakta opt-in di `bun run konsep`, dan metadata elemen terbawa per batas di `timeline.json` ter-merge dengan uji dan dokumen; keluaran fitur yang ada tidak berubah | berjalan | [#168](https://github.com/ahliweb/awvd/issues/168) |
 
 ```mermaid
 flowchart LR
@@ -69,6 +70,8 @@ flowchart LR
     F4 --> F9[F9 Keluaran dan produksi lanjutan]
     F8 --> F9
     F7 --> F9
+    F8 --> F10[F10 Penyutradaraan terstruktur]
+    F9 --> F10
 ```
 
 F3 boleh dimulai untuk butir yang tidak bergantung pada timeline (LUT, chroma key, peredam bising). Speed ramp (F3/05) memakai pemetaan frame F2/04 dan sudah selesai. F4 tidak bergantung pada F2 dan boleh berjalan paralel.
@@ -76,6 +79,8 @@ F3 boleh dimulai untuk butir yang tidak bergantung pada timeline (LUT, chroma ke
 F7 dan F8 berasal dari [riset rujukan eksternal](riset-rujukan-eksternal.md) pada 2026-12-06 dan boleh berjalan paralel. Di dalam fase, ketergantungan antar-issue tertulis di masing-masing issue (mis. F7/04 setelah F7/03 karena berkas yang sama, F8/02 dan F8/03 setelah F8/01).
 
 F9 berisi delapan kandidat yang semula ditunda (lihat [Kandidat ditunda](#kandidat-ditunda)), dipindah atas keputusan pemilik pada 2026-12-06 (KP-127). Kunci keluaran (F9/01), format keluaran (F9/07), dan motion blur (F9/08) menyentuh pipa `render.mjs` dan dikerjakan berurutan; sisanya boleh paralel.
+
+F10 berisi empat kandidat ditunda terakhir, dipindah pada 2026-12-06 dengan cakupan yang dipilih pemilik per kandidat (KP-136). Templat tokoh contoh (F10/03) menunggu rig tokoh (F10/02); sisanya boleh paralel karena berkasnya terpisah.
 
 ## Paritas fitur
 
@@ -124,18 +129,28 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 
 ## Kandidat ditunda
 
-Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tetapi belum dijadikan issue karena risiko, biaya, atau perlu keputusan pemilik. F7 dan F8 selesai pada 2026-12-06. Pada hari yang sama pemilik memindahkan delapan kandidat ke fase F9 (KP-127, selesai 2026-12-06): kunci berkas keluaran, render massal, potong jeda senyap (bagian dari potong berbasis transkrip), alur persetujuan bertahap B-roll ringkas, adaptor Lottie, Dockerfile referensi, format keluaran tambahan, dan motion blur sub-frame. Kandidat di bawah tetap ditunda sampai ada kebutuhan konkret atau keputusan pemilik.
+Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tetapi belum dijadikan issue karena risiko, biaya, atau perlu keputusan pemilik. F7 dan F8 selesai pada 2026-12-06. Pada hari yang sama pemilik memindahkan delapan kandidat ke fase F9 (KP-127, selesai 2026-12-06) dan empat kandidat terakhir ke fase F10 (KP-136) dengan cakupan yang dipilih per kandidat:
+
+| Kandidat | Cakupan F10 (KP-136) | Issue |
+| --- | --- | --- |
+| Potong per kata dan filler berbasis transkrip ASR | Rencana potong dari stempel kata `kata.json` dalam format `potong-senyap`, diuji dengan transkrip sintetis, wajib ditinjau manusia | F10/01 [#169](https://github.com/ahliweb/awvd/issues/169) |
+| Pustaka pose dan emosi tokoh generik | Rig generik `window.Tokoh` (pose dan emosi sebagai data) dan satu tokoh geometris asli sebagai contoh; proyek membawa tokohnya sendiri | F10/02 [#170](https://github.com/ahliweb/awvd/issues/170), F10/03 [#171](https://github.com/ahliweb/awvd/issues/171) |
+| Gaya visual sebagai data tervalidasi, artefak perlakuan dan lembar fakta | Ketiganya opt-in, tanpa gerbang wajib baru | F10/04 [#172](https://github.com/ahliweb/awvd/issues/172), F10/05 [#173](https://github.com/ahliweb/awvd/issues/173) |
+| Metadata elemen yang terbawa per batas di `timeline.json` | Validator saja, tanpa pemeriksaan piksel | F10/06 [#174](https://github.com/ahliweb/awvd/issues/174) |
+
+Bagian yang sengaja tidak masuk cakupan F10 tetap ditunda sampai ada kebutuhan konkret atau keputusan pemilik:
 
 | Kandidat | Alasan ditunda |
 | --- | --- |
-| Potong per kata dan filler berbasis transkrip ASR | Versi jeda senyap dikerjakan di F9/03; potong per kata menunggu pengukuran mutu stempel kata ASR pada suara manusia |
-| Pustaka pose dan emosi tokoh generik | Ruang lingkup besar dan butuh desain tokoh asli; berisiko melampaui peran upstream |
-| Gaya visual sebagai data tervalidasi, artefak perlakuan dan lembar fakta | Menambah beban proses; modul gaya (F8/02) kini ada, dinilai bila ada kebutuhan konkret |
-| Metadata elemen yang terbawa per batas di `timeline.json` | Nilai rendah; deteksi potongan (F7/04) kini ada tetapi tidak mencocokkan elemen |
+| Pengukuran mutu stempel kata ASR pada suara manusia | Butuh korpus suara berlisensi dan model yang tidak dibundel; tidak dapat berjalan di CI |
+| Lip-sync tokoh dari audio atau `kata.json` | Menunggu rig tokoh (F10/02) dipakai di produksi |
+| Pemeriksaan posisi elemen terbawa di browser | Validator data (F10/06) dinilai cukup sampai ada kebutuhan; akan menyentuh `bun run cek` |
+| Pencocokan angka di layar dengan lembar fakta | F10/05 mencocokkan angka naskah saja; pencocokan layar butuh ekstraksi teks lewat `bun run cek` dan rawan positif palsu pada angka dekoratif |
+| Rujukan gaya visual dari `konsep.json` | Integrasi konsep dan gaya menunggu kedua fitur F10 ter-merge |
 
 ## Label dan milestone
 
-- **Milestone:** satu per fase (`F1` sampai `F9`). Deskripsinya memuat kriteria keluar.
+- **Milestone:** satu per fase (`F1` sampai `F10`). Deskripsinya memuat kriteria keluar.
 - **Label:** setiap issue punya tepat satu label dari masing-masing kelompok berikut:
   - `jenis:` (`feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor`, `riset`);
   - `prioritas:` (`P0` sampai `P3`);
@@ -149,6 +164,10 @@ Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tet
 - **Formulir issue** ada di [`.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/): tugas, bug, riset, dan epik.
 
 ## Changelog
+
+### 2026-12-06 - v1.31.0
+
+- Fase F10 Penyutradaraan terstruktur (epik #168, issue #169 sampai #174, KP-136): potong per kata dari stempel kata, rig tokoh generik dan tokoh contoh asli, gaya visual sebagai data, perlakuan dan lembar fakta opt-in, serta metadata elemen terbawa di `timeline.json`. Kandidat ditunda diganti tabel pemindahan ke F10 dan daftar bagian di luar cakupan yang tetap ditunda; milestone `F1` sampai `F10`.
 
 ### 2026-12-06 - v1.30.0
 

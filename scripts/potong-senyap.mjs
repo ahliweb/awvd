@@ -182,7 +182,8 @@ export function periksaButirDapatDipotong(t, id) {
 /**
  * Menerapkan rencana ke satu butir klip video (salinan timeline; masukan tidak diubah).
  * Butir dipecah menjadi satu butir per rentang dipertahankan: butir pertama mempertahankan id,
- * transisi masuk, dan animasi masuk; butir terakhir animasi keluar; id lain `<id>-2`, `<id>-3`, dan
+ * transisi masuk, `bawa`, dan animasi masuk; butir terakhir animasi keluar; pecahan berikutnya
+ * membawa semua `elemen` butir (`bawa` = `elemen`); id lain `<id>-2`, `<id>-3`, dan
  * seterusnya. Butir berikutnya di track yang sama digeser sebesar total yang dibuang; track
  * lain tidak diubah (dilaporkan di `catatan`). `proyek.durasi` menjadi
  * max(akhir butir terjauh, durasi lama - total dibuang).
@@ -229,6 +230,7 @@ export function terapkanKeTimeline(t, id, rencana) {
       else if (kunci === "durasi") p.durasi = k.akhir - k.awal;
       else if (kunci === "dari") p.dari = k.awal;
       else if (kunci === "transisi") { if (n === 0) p.transisi = nilai; }
+      else if (kunci === "bawa") { if (n === 0) p.bawa = nilai; }
       else if (kunci === "animasi") {
         const a = {};
         if (n === 0 && nilai.masuk) a.masuk = nilai.masuk;
@@ -237,6 +239,9 @@ export function terapkanKeTimeline(t, id, rencana) {
       } else p[kunci] = nilai;
       if (kunci === "klip" && !Object.hasOwn(asli, "dari") && k.awal > 0) p.dari = k.awal;
     }
+    // Elemen terbawa (KP-142): batas antar-pecahan adalah potongan di dalam butir yang sama, jadi semua
+    // `elemen` butir terbawa melewatinya. Pecahan pertama mempertahankan `bawa` asli (batas masuk butir).
+    if (n > 0 && Array.isArray(asli.elemen) && asli.elemen.length) p.bawa = [...asli.elemen];
     return p;
   });
   trackBaru.butir.splice(trackBaru.butir.indexOf(asli), 1, ...hasil);
@@ -267,14 +272,14 @@ function gagal(pesan, kode = 1) {
 }
 
 /** Jalur nyata berkas (mengikuti tautan simbolik) atau, bila belum ada, folder nyata + nama berkas. */
-function jalurNyata(p) {
+export function jalurNyata(p) {
   const r = resolve(p);
   try { return realpathSync(r); } catch {
     try { return join(realpathSync(dirname(r)), basename(r)); } catch { return r; }
   }
 }
 
-function tulisAtomik(berkas, isi) {
+export function tulisAtomik(berkas, isi) {
   mkdirSync(dirname(berkas), { recursive: true });
   const sementara = `${berkas}.tmp-${process.pid}`;
   try {

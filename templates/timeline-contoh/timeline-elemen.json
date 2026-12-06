@@ -1,0 +1,38 @@
+{
+  "$schema": "../../data/skema-timeline.json",
+  "skema": 1,
+  "proyek": {
+    "judul": "Dua adegan dengan logo terbawa (contoh fiktif)",
+    "lebar": 1280,
+    "tinggi": 720,
+    "fps": 30,
+    "durasi": 240,
+    "jenisVideo": "promo",
+    "latar": "#0b1220"
+  },
+  "track": [
+    {
+      "id": "t-adegan",
+      "jenis": "video",
+      "butir": [
+        {
+          "id": "adegan-a",
+          "jenis": "warna",
+          "mulai": 0,
+          "durasi": 120,
+          "warna": "#0b1220",
+          "elemen": ["logo", "judul"]
+        },
+        {
+          "id": "adegan-b",
+          "jenis": "warna",
+          "mulai": 120,
+          "durasi": 120,
+          "warna": "#1e293b",
+          "elemen": ["logo", "subjudul"],
+          "bawa": ["logo"]
+        }
+      ]
+    }
+  ]
+}

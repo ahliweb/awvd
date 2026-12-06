@@ -8,7 +8,7 @@
  *   1. Skema: `data/skema-timeline.json` (JSON Schema 2020-12) dibaca LANGSUNG oleh pembaca
  *      skema ringkas di sini (subset kata kunci yang dipakai skema itu), jadi skema dan
  *      validator tidak bisa menyimpang. Bidang tak dikenal dan versi skema asing ditolak.
- *   2. Aturan lintas-bidang (R01-R17 galat, W01-W09 peringatan): rujukan ke manifest NYATA
+ *   2. Aturan lintas-bidang (R01-R18 galat, W01-W11 peringatan): rujukan ke manifest NYATA
  *      (`aset.json` lewat validasiAset, `sumber.json` lewat validasiManifest, ffprobe untuk
  *      durasi dan audio), tumpang tindih dan transisi, pemetaan waktu klip (permil), audio,
  *      atribusi, logo, kilatan, dan kebijakan kutipan yang dihitung dari durasi tampil.
@@ -556,6 +556,44 @@ export function periksaAturan(t, konteks, { draf = false } = {}) {
   const kil = TR.periksaKilatan(jendela.map((w) => ({ jenis: w.jenis, mulai: w.mulai, durasi: w.durasi })), fps);
   for (const x of kil.galat) G("R14", "/track", x);
   for (const x of kil.peringatan) W("W06", "/track", x);
+
+  // ------------------------------------------------------------- R18 W10 W11 elemen terbawa per batas
+  // `elemen` (id persisten di butir) dan `bawa` (id yang terbawa dari butir sebelumnya di track yang sama
+  // melewati batas masuk butir ini, potong maupun transisi). Hanya penanda untuk validator; render mengabaikannya.
+  const dikenal = new Set();
+  for (const x of semua) for (const id of x.b.elemen ?? []) dikenal.add(id);
+  const pakaiElemen = dikenal.size > 0;
+  // pelanggaran konsistensi sisi batas: galat, atau peringatan W10 dalam mode draf
+  const GB = (lok, pesan) => (draf ? W("W10", lok, `DRAF: ${pesan}`) : G("R18", lok, pesan));
+  for (const x of semua) {
+    const el = x.b.elemen ?? [];
+    el.forEach((id, n) => { if (el.indexOf(id) !== n) G("R18", `${x.lok}/elemen/${n}`, `id elemen ganda "${id}" di butir "${x.b.id}"`); });
+  }
+  t.track.forEach((tr, i) => {
+    const urut = tr.butir.map((b, j) => ({ b, j })).sort((p, q) => p.b.mulai - q.b.mulai || p.j - q.j);
+    urut.forEach(({ b, j }, n) => {
+      const lok = `/track/${i}/butir/${j}`;
+      const bawa = b.bawa ?? [];
+      const prev = n > 0 ? urut[n - 1].b : null;
+      const elIni = new Set(b.elemen ?? []);
+      const elPrev = new Set(prev?.elemen ?? []);
+      bawa.forEach((id, k) => {
+        const lokId = `${lok}/bawa/${k}`;
+        if (bawa.indexOf(id) !== k) G("R18", lokId, `id bawa ganda "${id}" di butir "${b.id}"`);
+        else if (!dikenal.has(id)) G("R18", lokId, `bawa merujuk elemen "${id}" yang tidak ada di elemen butir mana pun di timeline`);
+        else if (!prev) GB(lokId, `bawa "${id}" di butir pertama track "${tr.id}": tidak ada butir sebelumnya yang dapat membawanya`);
+        else {
+          if (!elPrev.has(id)) GB(lokId, `bawa "${id}": elemen tidak ada di elemen butir sebelumnya "${prev.id}" (sisi sebelum batas)`);
+          if (!elIni.has(id)) GB(lokId, `bawa "${id}": elemen tidak ada di elemen butir "${b.id}" sendiri (sisi sesudah batas)`);
+        }
+      });
+      // petunjuk: elemen yang sama ada di kedua sisi batas tetapi tidak dibawa (bukan galat)
+      if (prev && pakaiElemen) {
+        const lepas = [...elIni].filter((id) => elPrev.has(id) && !bawa.includes(id));
+        if (lepas.length) W("W11", lok, `batas "${prev.id}" -> "${b.id}" di track "${tr.id}": elemen ${lepas.map((id) => `"${id}"`).join(", ")} ada di kedua sisi tetapi tidak tercantum di bawa; tambahkan ke bawa bila terbawa`);
+      }
+    });
+  });
 
   // ------------------------------------------------------------- R08 R09 pemetaan waktu dan audio klip
   const suara = []; // rentang audio efektif butir video bersuara
