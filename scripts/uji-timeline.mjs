@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * uji-timeline.mjs — uji validator timeline (timeline.mjs): skema, aturan R01-R17, peringatan,
+ * uji-timeline.mjs — uji validator timeline (timeline.mjs): skema, aturan R01-R18, peringatan,
  * rujukan ke manifest nyata, kode keluar CLI, pemetaan waktu permil (termasuk kesetaraan dengan
  * runtime.js), dan kebijakan kutipan.
  * Fixture: templat templates/timeline-contoh (aset buatan sendiri) disalin ke folder sementara;
@@ -787,6 +787,105 @@ daftar("(m) pemetaan waktu klip: validator identik dengan runtime.js (petaWaktuK
   }
   tegas(e2e >= 30, `terlalu sedikit kasus end-to-end: ${e2e}`);
   console.log(`       kesetaraan: ${sah} kasus sah + ${tolak} kasus ditolak (fungsi), ${e2e} kasus end-to-end R08`);
+});
+
+// =============================================================== (n) elemen terbawa per batas
+daftar("(n) elemen dan bawa (R18, W10, W11): sah lolos, sisi batas dan id tak dikenal ditolak, draf, kompatibilitas", async () => {
+  const L = "t-latar";
+  const dengan = (ubah, opsi) => aturanDengan((t) => {
+    butirDenganId(t, L, "adegan-1").elemen = ["logo", "judul"];
+    butirDenganId(t, L, "adegan-2").elemen = ["logo", "tokoh"];
+    butirDenganId(t, L, "adegan-3").elemen = ["logo"];
+    ubah(t);
+  }, { opsi });
+  const lokBawa = (bid, k = 0) => `${jalurTrack(tlDasar, L, bid)}/bawa/${k}`;
+  const semuaR18 = (r) => r.galat.filter((x) => x.kode === "R18");
+
+  // sah: elemen di kedua sisi, bawa mencantumkannya (potong: adegan-3 tanpa transisi tak dipakai di sini)
+  let r = await dengan((t) => { butirDenganId(t, L, "adegan-2").bawa = ["logo"]; butirDenganId(t, L, "adegan-3").bawa = ["logo"]; });
+  tegas(r.galat.length === 0, `bawa sah: ${ringkas(r)}`);
+  samaIsi(r.peringatan, [], "bawa sah tanpa peringatan");
+
+  // sisi sebelum: id tak ada di elemen butir sebelumnya
+  r = await dengan((t) => { butirDenganId(t, L, "adegan-2").bawa = ["tokoh"]; });
+  tegas(kodeAda(r, "R18", lokBawa("adegan-2")) && /sisi sebelum batas/.test(kodeAda(r, "R18").pesan), `sisi sebelum: ${ringkas(r)}`);
+  // sisi sesudah: id tak ada di elemen butir ini
+  r = await dengan((t) => { butirDenganId(t, L, "adegan-2").bawa = ["judul"]; });
+  tegas(kodeAda(r, "R18", lokBawa("adegan-2")) && /sisi sesudah batas/.test(kodeAda(r, "R18").pesan), `sisi sesudah: ${ringkas(r)}`);
+  // id tak dikenal di seluruh timeline: galat walau --draf
+  for (const draf of [false, true]) {
+    r = await dengan((t) => { butirDenganId(t, L, "adegan-2").bawa = ["hantu"]; }, { draf });
+    tegas(semuaR18(r).length === 1 && kodeAda(r, "R18", lokBawa("adegan-2")) && /tidak ada di elemen butir mana pun/.test(kodeAda(r, "R18").pesan), `id tak dikenal draf=${draf}: ${ringkas(r)}`);
+  }
+  // butir pertama track tidak punya pendahulu
+  r = await dengan((t) => { butirDenganId(t, L, "adegan-1").bawa = ["logo"]; });
+  tegas(kodeAda(r, "R18", lokBawa("adegan-1")) && /butir pertama/.test(kodeAda(r, "R18").pesan), `butir pertama: ${ringkas(r)}`);
+  // id ganda
+  r = await dengan((t) => { butirDenganId(t, L, "adegan-1").elemen = ["logo", "logo"]; });
+  tegas(kodeAda(r, "R18", `${jalurTrack(tlDasar, L, "adegan-1")}/elemen/1`), `elemen ganda: ${ringkas(r)}`);
+  r = await dengan((t) => { butirDenganId(t, L, "adegan-2").bawa = ["logo", "logo"]; });
+  tegas(kodeAda(r, "R18", lokBawa("adegan-2", 1)), `bawa ganda: ${ringkas(r)}`);
+
+  // --draf: pelanggaran sisi batas menjadi peringatan W10 (tanpa galat)
+  r = await dengan((t) => { butirDenganId(t, L, "adegan-2").bawa = ["tokoh"]; }, { draf: true });
+  tegas(r.galat.length === 0 && r.peringatan.some((w) => w.kode === "W10" && w.lok === lokBawa("adegan-2") && w.pesan.startsWith("DRAF:")), `draf: ${ringkas(r)} ${JSON.stringify(r.peringatan)}`);
+
+  // W11: elemen yang sama di kedua sisi batas tanpa bawa = peringatan saja; --ketat menjadikannya galat
+  r = await dengan(() => {});
+  tegas(r.galat.length === 0, `W11 bukan galat: ${ringkas(r)}`);
+  const w11 = r.peringatan.filter((w) => w.kode === "W11");
+  tegas(w11.length === 2 && w11[0].lok === jalurTrack(tlDasar, L, "adegan-2") && /"logo"/.test(w11[0].pesan), `W11: ${JSON.stringify(r.peringatan)}`);
+  const tl = salin(tlDasar);
+  butirDenganId(tl, L, "adegan-1").elemen = ["logo"];
+  butirDenganId(tl, L, "adegan-2").elemen = ["logo"];
+  // CLI: peringatan tidak gagal, --ketat gagal (exit 2); pesan memuat jalur kunci
+  const dir = j("elemen-cli");
+  cpSync(templat, dir, { recursive: true });
+  tulisJson(join(dir, "timeline.json"), tl);
+  const c1 = await bun(timelineMjs, "periksa", join(dir, "timeline.json"));
+  tegas(c1.kode === 0 && c1.out.includes("[W11]"), `CLI W11: exit ${c1.kode}\n${c1.out}`);
+  const c2 = await bun(timelineMjs, "periksa", join(dir, "timeline.json"), "--ketat");
+  tegas(c2.kode === 2, `CLI W11 --ketat: exit ${c2.kode}`);
+  tl.track[0].butir[1].bawa = ["tokoh"];
+  tulisJson(join(dir, "timeline.json"), tl);
+  const c3 = await bun(timelineMjs, "periksa", join(dir, "timeline.json"));
+  tegas(c3.kode === 2 && c3.out.includes("[R18]") && c3.out.includes(`${jalurTrack(tl, L, "adegan-2")}/bawa/0`), `CLI R18: exit ${c3.kode}\n${c3.out}`);
+
+  // skema: pola id dan bentuk larik; audio tidak menerima elemen/bawa
+  for (const [nilai, nama] of [[["Logo"], "huruf besar"], [["-logo"], "diawali tanda hubung"], [["a".repeat(65)], "terlalu panjang"], [[], "kosong"], ["logo", "bukan larik"], [["lo_go"], "garis bawah"]]) {
+    const t = salin(tlDasar);
+    butirDenganId(t, L, "adegan-1").elemen = nilai;
+    tegas(validasiSkema(t).some((x) => x.lok === `${jalurTrack(tlDasar, L, "adegan-1")}/elemen` || x.lok.startsWith(`${jalurTrack(tlDasar, L, "adegan-1")}/elemen/`)), `skema menolak elemen ${nama}`);
+  }
+  const ta = salin(tlDasar);
+  butirDenganId(ta, "a-musik", "musik-1").elemen = ["logo"];
+  tegas(validasiSkema(ta).some((x) => x.lok.endsWith("/elemen")), "audio tidak menerima elemen");
+
+  // kompatibilitas: contoh tanpa field baru tidak memunculkan R18/W10/W11; contoh elemen lolos --ketat
+  for (const nama of ["timeline.json", "timeline-sederhana.json", "timeline-efek.json"]) {
+    const rr = await periksaTimeline(bacaJson(join(dirDasar, nama)), { dir: dirDasar });
+    tegas(!rr.galat.concat(rr.peringatan).some((x) => ["R18", "W10", "W11"].includes(x.kode)), `${nama}: kode baru muncul tanpa field baru`);
+  }
+  // penyunting (model murni): pindah, ubah durasi, dan potong mempertahankan elemen/bawa dan hasilnya tetap sah
+  const MD = muat("./penyunting/model.js");
+  const tm = salin(tlDasar);
+  butirDenganId(tm, L, "adegan-2").elemen = ["logo", "tokoh"];
+  butirDenganId(tm, L, "adegan-2").bawa = ["logo"];
+  butirDenganId(tm, L, "adegan-1").elemen = ["logo"];
+  butirDenganId(tm, L, "adegan-3").elemen = ["logo"];
+  butirDenganId(tm, L, "adegan-3").bawa = ["logo"];
+  for (const [nama, op] of [["pindah", (x) => MD.pindah(x, "adegan-3", 150)], ["ubahDurasi", (x) => MD.ubahDurasi(x, "adegan-3", 300)], ["potong", (x) => MD.potong(x, "adegan-3", 300)]]) {
+    const o = op(tm);
+    tegas(o.ok, `penyunting ${nama}: ${JSON.stringify(o)}`);
+    const dua = o.timeline.track.find((x) => x.id === L).butir.filter((b) => b.id.startsWith("adegan-3"));
+    tegas(dua.every((b) => JSON.stringify(b.elemen) === '["logo"]' && JSON.stringify(b.bawa) === '["logo"]'), `penyunting ${nama}: elemen/bawa hilang ${JSON.stringify(dua)}`);
+    const g = validasiSkema(o.timeline);
+    tegas(g.length === 0, `penyunting ${nama}: skema ${JSON.stringify(g.slice(0, 2))}`);
+    const hasil = periksaAturan(o.timeline, await konteksDasar());
+    tegas(!hasil.galat.some((x) => x.kode === "R18"), `penyunting ${nama}: R18 ${ringkas(hasil)}`);
+  }
+  const ce = await bun(timelineMjs, "periksa", join(dirDasar, "timeline-elemen.json"), "--ketat");
+  tegas(ce.kode === 0, `timeline-elemen.json --ketat: exit ${ce.kode}\n${ce.out}`);
 });
 
 // ----------------------------------------------------------------- jalankan

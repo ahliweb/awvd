@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.6.0`
+- Version: `v1.7.0`
 - Last updated: `2026-12-06`
-- Changeset: `Penunjuk ke bun run potong-senyap (F9/03, #152, KP-130): memecah satu butir klip video di timeline menurut jeda senyap. Sebelumnya: Peran audio efek didukung (F8/05, #124, KP-121).`
+- Changeset: `Bagian Elemen terbawa per batas (F10/06, #174, KP-142): bidang opsional `elemen` dan `bawa` pada butir visual, aturan R18, peringatan W10 dan W11, contoh `timeline-elemen.json`. Sebelumnya: Penunjuk ke bun run potong-senyap (F9/03, #152, KP-130).`
 
 `timeline.json` adalah rencana video yang bisa ditinjau sebagai data: daftar track berisi butir (klip video, gambar, warna, teks, kredit, audio) dengan posisi absolut dalam frame. Dokumen ini menjelaskan format dan validatornya, `bun run timeline periksa`, yang menolak timeline yang salah **sebelum Chromium diluncurkan**, dengan pola yang sama seperti `aset.json` dan `sumber.json`.
 
@@ -20,7 +20,7 @@ flowchart TD
     AS[aset.json] --> M
     SU[sumber.json] --> M
     KP[klip-props.json<br/>opsional] -.jumlah frame pasti.-> M
-    M --> A{aturan R01-R17<br/>tumpang tindih, transisi,<br/>waktu klip, audio, atribusi, kutipan}
+    M --> A{aturan R01-R18<br/>tumpang tindih, transisi,<br/>waktu klip, audio, atribusi, kutipan}
     A -->|galat: exit 2| X
     A -->|lolos: exit 0| OK[siap dirender<br/>templates/timeline/index.html]
 ```
@@ -127,6 +127,7 @@ Galat (kode keluar 2):
 | R15 | `animasi.masuk.durasi + keluar.durasi <= durasi`; jendela `penekanan` di dalam butir |
 | R16 | `kenBurns` tidak bersama `properti.x`/`y`/`skala` |
 | R17 | kebijakan kutipan dari durasi tampil (lihat bagian berikutnya), gerbang hukum GH, dan konflik dengan nilai manual di `sumber.json` |
+| R18 | elemen terbawa per batas ([bagian di bawah](#elemen-terbawa-per-batas)): `bawa` hanya memuat id yang ada di `elemen` butir sebelumnya dan butir itu sendiri, tidak di butir pertama track, tidak merujuk id yang tak ada di `elemen` butir mana pun, tanpa id ganda; dalam mode `--draf` pelanggaran sisi batas menjadi W10 |
 
 Peringatan (tidak memengaruhi kode keluar kecuali `--ketat`):
 
@@ -141,6 +142,8 @@ Peringatan (tidak memengaruhi kode keluar kecuali `--ketat`):
 | W07 | jenis transisi diganti oleh `jenisVideo` atau profil (`kurangiGerak`) |
 | W08 | jumlah frame klip tidak diketahui (batas pembacaan tidak diperiksa); musik kutipan yang dibahas diperiksa saat rakit audio |
 | W09 | peringatan dari manifest dan kebijakan kutipan, diteruskan apa adanya |
+| W10 | pelanggaran konsistensi `bawa` (sisi sebelum atau sesudah batas, butir pertama) dalam mode `--draf`, diawali `DRAF:` |
+| W11 | elemen yang sama ada di `elemen` kedua sisi batas tetapi tidak tercantum di `bawa` |
 
 Kontras teks terhadap latar belum diperiksa (latar dinamis).
 
@@ -160,6 +163,39 @@ Frame klip yang dibaca adalah `dari + offset(f)` dan harus kurang dari jumlah fr
 Timeline adalah sumber tunggal jadwal, jadi untuk sumber yang dalam cakupan kutipan (lisensi `KUTIPAN-WAJAR` atau memuat blok `kutipan`) validator **menurunkan** durasi video (`proyek.durasi / fps`), jendela komentar (butir narasi, serta teks berperan `caption` dan `anotasi`), serta posisi dan panjang tiap kutipan (durasi tampil butir, bukan jendela ekstraksi klip), lalu menjalankan `periksaKutipan` dari `kutipan.mjs` atas hasilnya: batas per klip, per sumber, proporsi terhadap video, komentar aktif, kutipan beruntun, dan isi blok. Gerbang hukum GH dinilai pada `sumber.json` apa adanya (hash mengikat manifest dan memo).
 
 Bidang manual di `sumber.json` (`proyek.durasiVideoDetik`, `proyek.komentar`, `klip[].mulaiVideo`) tidak diperlukan; bila ada dan **bertentangan** dengan timeline, hasilnya galat R17, sehingga dua sumber kebenaran tidak bisa diam-diam berbeda. Catatan: `bun run klip` yang dijalankan sendiri masih menuntut bidang manual itu untuk sumber dalam cakupan kutipan; ia belum menurunkannya dari timeline.
+
+### Elemen terbawa per batas
+
+Video yang satu bagiannya tumbuh dari bagian sebelumnya (logo, judul, atau tokoh yang bertahan melewati potongan) dapat menyatakannya di data, dan validator memeriksa konsistensinya. Ini **validator saja**: tanpa piksel dan tanpa browser (keputusan pemilik, KP-136); templat render mengabaikan kedua bidang, jadi keluaran render tidak berubah.
+
+Dua bidang opsional di butir visual (`video`, `gambar`, `teks`, `warna`, `kredit`; butir `audio` tidak menerimanya):
+
+| Bidang | Arti |
+| --- | --- |
+| `elemen` | larik id elemen persisten yang tampil di butir ini. Id berpola `^[a-z0-9][a-z0-9-]{0,63}$`, 1 sampai 32 id, unik dalam satu butir. Nama bebas; id hanya dicocokkan antarbutir |
+| `bawa` | larik id elemen yang **terbawa dari butir sebelumnya di track yang sama** melewati batas masuk butir ini, baik potong maupun transisi |
+
+`bawa` diletakkan di butir yang **masuk**, sama seperti `transisi`: ia menyatakan satu batas, yaitu batas antara butir ini dan butir sebelumnya di track yang sama (urutan menurut `mulai`). Alasan memilih butir dan bukan `transisi`: potong keras tidak punya objek `transisi`, padahal justru potong yang paling sering membawa elemen. Alasan bukan daftar batas terpisah: tidak ada id batas yang harus dijaga sinkron saat butir dipindah, dipotong, atau disisipkan (penyunting dan `potong-senyap` menyalin bidang butir apa adanya). Pilihan dan alternatifnya dicatat di [KP-142](log-keputusan.md).
+
+Aturan (kode di [tabel aturan](#aturan-lintas-bidang)):
+
+- **R18, sisi batas:** tiap id di `bawa` harus ada di `elemen` butir sebelumnya **dan** di `elemen` butir itu sendiri; pesan menyebut sisi mana yang kurang dan lokasinya berupa jalur kunci (`/track/0/butir/1/bawa/0`). `bawa` di butir pertama track juga galat. Dengan `--draf`, pelanggaran ini menjadi peringatan W10.
+- **R18, id tak dikenal:** id di `bawa` yang tidak ada di `elemen` butir mana pun di seluruh timeline selalu galat (salah ketik tidak dilonggarkan oleh `--draf`).
+- **R18, ganda:** id ganda dalam satu `elemen` atau satu `bawa` galat.
+- **W11 (peringatan, tidak gagal kecuali `--ketat`):** timeline yang memakai `elemen` dan punya batas dengan elemen yang sama di kedua sisi tetapi tidak tercantum di `bawa`; pesan menyebut id-nya. Tujuannya mengingatkan kontinuitas yang mungkin terlupa; abaikan bila memang tidak terbawa.
+
+Timeline tanpa `elemen` dan `bawa` menghasilkan laporan validator yang sama persis seperti sebelumnya (diuji pada ketiga contoh lama). Contoh yang lolos `--ketat` ada di `templates/timeline-contoh/timeline-elemen.json`:
+
+```json
+{ "id": "adegan-a", "jenis": "warna", "mulai": 0,   "durasi": 120, "warna": "#0b1220", "elemen": ["logo", "judul"] },
+{ "id": "adegan-b", "jenis": "warna", "mulai": 120, "durasi": 120, "warna": "#1e293b", "elemen": ["logo", "subjudul"], "bawa": ["logo"] }
+```
+
+```bash
+bun run timeline periksa templates/timeline-contoh/timeline-elemen.json --ketat
+```
+
+Hubungan dengan alat lain: penyunting pratinjau menyalin butir utuh sehingga `elemen` dan `bawa` bertahan pada pindah, ubah durasi, potong, dan ekspor (butir hasil potong menyalin kedua bidang; batas antarpotongan tetap sah karena kedua sisi memiliki `elemen` yang sama). `potong-senyap` menyalin bidang butir yang tidak dikenalnya ke semua pecahan dengan cara yang sama. Pemeriksaan posisi atau ukuran elemen di browser bukan bagian dari fitur ini (itu ranah `bun run cek`).
 
 ## Templat render
 
@@ -270,7 +306,7 @@ Ketentuan yang perlu diingat:
 flowchart TD
     JS[timeline.json] --> PN[bun run penyunting]
     PN --> OP[pindah, ubah durasi, potong<br/>urungkan, ulangi]
-    OP --> V{validator timeline.mjs<br/>skema + R01-R17<br/>di tiap perubahan}
+    OP --> V{validator timeline.mjs<br/>skema + R01-R18<br/>di tiap perubahan}
     V -->|galat berlokasi| M[panel Masalah<br/>Ekspor nonaktif]
     M --> OP
     V -->|lolos| EX[Ekspor]
@@ -292,7 +328,7 @@ flowchart TD
 
 ## Contoh
 
-[`templates/timeline-contoh/`](../templates/timeline-contoh/), contoh yang juga dirender templat di atas, berisi `timeline.json` (multitrack), `timeline-sederhana.json` (warna, logo, dua teks), `timeline-efek.json` (timeline sederhana ditambah satu efek suara prosedural dari `bun run sfx`), `aset.json`, `sumber.json`, dan media kecil buatan sendiri (catatan di [ASET.md](../templates/timeline-contoh/ASET.md)). Semua contoh lolos tanpa peringatan:
+[`templates/timeline-contoh/`](../templates/timeline-contoh/), contoh yang juga dirender templat di atas, berisi `timeline.json` (multitrack), `timeline-sederhana.json` (warna, logo, dua teks), `timeline-efek.json` (timeline sederhana ditambah satu efek suara prosedural dari `bun run sfx`), `aset.json`, `sumber.json`, dan media kecil buatan sendiri (catatan di [ASET.md](../templates/timeline-contoh/ASET.md)). `timeline-elemen.json` (dua adegan dengan logo terbawa, lihat [Elemen terbawa per batas](#elemen-terbawa-per-batas)) menyusul. Semua contoh lolos tanpa peringatan:
 
 ```bash
 bun run timeline periksa templates/timeline-contoh/timeline.json
@@ -336,6 +372,10 @@ Dua pilihan implementasi yang menyertainya: validator ditulis tangan tanpa depen
 - Penyunting pratinjau ([penyunting.md](penyunting.md)) hanya mengubah posisi dan durasi butir (pindah, ubah durasi, potong); riwayat urungkan tidak bertahan lintas muat ulang halaman dan perubahan yang belum diekspor hilang saat server dihentikan.
 
 ## Changelog
+
+### 2026-12-06 - v1.7.0
+
+- Bagian baru Elemen terbawa per batas (F10/06, #174, KP-142): bidang opsional `elemen` dan `bawa` pada butir visual, aturan R18, peringatan W10 dan W11, contoh `timeline-elemen.json`. Timeline tanpa bidang baru tidak berubah.
 
 ### 2026-12-06 - v1.6.0
 
