@@ -1,0 +1,29 @@
+[
+  {
+    "id": "waktu-tambah-tautan",
+    "klaim": "Menambah satu tautan baru memakan waktu rata-rata 45 detik di portal latihan.",
+    "nilai": 45,
+    "satuan": "detik",
+    "sumber": [
+      { "judul": "Catatan uji coba portal latihan (fiktif)", "penerbit": "Unit Contoh", "url": "https://contoh.example/catatan-uji", "diaksesPada": "2026-12-06", "kutipan": "Rata-rata 45 detik dari sepuluh percobaan." }
+    ],
+    "status": "terverifikasi"
+  },
+  {
+    "id": "tingkat-berhasil",
+    "klaim": "Sebesar 90% peserta latihan berhasil pada percobaan pertama.",
+    "nilai": "90%",
+    "sumber": [
+      { "judul": "Rekap latihan staf baru (fiktif)", "penerbit": "Unit Contoh", "diaksesPada": "2026-12-06" }
+    ],
+    "status": "terverifikasi"
+  },
+  {
+    "id": "jumlah-bidang",
+    "klaim": "Formulir tautan memiliki tiga bidang wajib.",
+    "nilai": 3,
+    "sumber": [],
+    "status": "perlu-cek",
+    "catatan": "Belum dicocokkan dengan versi portal terbaru."
+  }
+]
