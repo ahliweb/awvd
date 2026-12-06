@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.49.0`
+- Version: `v2.50.0`
 - Last updated: `2026-12-06`
-- Changeset: `Indeks dokumentasi: roadmap.md v1.28.0 (F7 dan F8 selesai), riset-rujukan-eksternal.md v1.1.0, log-keputusan.md v1.48.0, AGENTS.md v1.11.0 (peta pemicu alat F7/F8), docs/README.md v1.36.0. Sebelumnya: §Perintah utama: bun run cek memuat komposisi dari URL aslinya lewat hook sesi.evaluasi (URL file:// dengan query diterima, #142); indeks cek-komposisi.md v1.2.0, log-keputusan.md v1.47.0, docs/README.md v1.35.0.`
+- Changeset: `Indeks dokumentasi: roadmap.md v1.29.0 (fase F9), riset-rujukan-eksternal.md v1.2.0, log-keputusan.md v1.49.0, AGENTS.md v1.11.1, docs/README.md v1.37.0. Sebelumnya: Indeks dokumentasi: roadmap.md v1.28.0 (F7 dan F8 selesai), riset-rujukan-eksternal.md v1.1.0, log-keputusan.md v1.48.0, AGENTS.md v1.11.0 (peta pemicu alat F7/F8), docs/README.md v1.36.0.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -83,7 +83,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.36.0` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.37.0` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.5.0` |
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.8.0` |
 | [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.13.0` |
@@ -103,8 +103,8 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/batasan.md](docs/batasan.md) | Batasan yang diketahui | `v1.12.0` |
 | [docs/lisensi-kepatuhan.md](docs/lisensi-kepatuhan.md) | Lisensi, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga | `v1.8.0` |
 | [docs/pedoman-produksi.md](docs/pedoman-produksi.md) | Pedoman produksi berbasis riset dan checklist | `v1.3.0` |
-| [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F8, paritas fitur, kandidat ditunda, label dan milestone | `v1.28.0` |
-| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.48.0` |
+| [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F9, paritas fitur, kandidat ditunda, label dan milestone | `v1.29.0` |
+| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.49.0` |
 | [docs/narasi-caption.md](docs/narasi-caption.md) | `bun run narasi`: `naskah.json`, estimasi berjangkar jeda, cue VTT/SRT dengan lint cps, rencana audio, mode dan posisi caption | `v1.3.1` |
 | [docs/ketukan.md](docs/ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [docs/analisis-audio.md](docs/analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.0` |
@@ -116,8 +116,8 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/props-skema.md](docs/props-skema.md) | Skema props bertipe `props.skema.json`: jenis entri, bawaan, kunci wajib dan tak dikenal, validasi fail-closed sebelum Chromium, `--skema-props`, `bun run props periksa`, hubungan dengan kunci cache | `v1.0.0` |
 | [docs/gaya-prosedural.md](docs/gaya-prosedural.md) | Modul `scripts/gaya.js` (`window.Gaya`): halftone, tekstur kertas, tepi kertas sobek, pita, guratan mendidih, templat `kolase-kertas`, biaya render filter | `v1.0.0` |
 | [docs/lembar-kontak.md](docs/lembar-kontak.md) | `bun run lembar`: lembar kontak banyak frame dalam satu PNG dari satu sesi browser, pemilih frame, manifest, sel identik piksel dengan `--still` | `v1.0.0` |
-| [docs/riset-rujukan-eksternal.md](docs/riset-rujukan-eksternal.md) | Riset lima repo rujukan: lisensi dan batas pemakaian, ide yang diadopsi (F7, F8), yang tidak diambil | `v1.1.0` |
-| [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.11.0` |
+| [docs/riset-rujukan-eksternal.md](docs/riset-rujukan-eksternal.md) | Riset lima repo rujukan: lisensi dan batas pemakaian, ide yang diadopsi (F7, F8), yang tidak diambil | `v1.2.0` |
+| [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.11.1` |
 | [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan software | - |
 
 ## Struktur repo
@@ -192,6 +192,10 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 **Peringatan hukum: video pihak ketiga.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya); fitur sumber hanya menerima berkas yang sah Anda miliki, dengan manifest dan atribusi. Kutipan untuk video reaction dan ulasan diperiksa terhadap kebijakan internal yang terukur dan gerbang tinjauan hukum, bukan jaminan kutipan sah. Dokumentasi ini bukan nasihat hukum; rincian di [docs/pelajari-reaction.md](docs/pelajari-reaction.md).
 
 ## Changelog
+
+### 2026-12-06 - v2.50.0
+
+- Indeks dokumentasi memperbarui versi `roadmap.md` v1.29.0 (fase F9 Keluaran dan produksi lanjutan), `riset-rujukan-eksternal.md` v1.2.0, `log-keputusan.md` v1.49.0 (KP-127), `AGENTS.md` v1.11.1, dan `docs/README.md` v1.37.0.
 
 ### 2026-12-06 - v2.49.0
 
