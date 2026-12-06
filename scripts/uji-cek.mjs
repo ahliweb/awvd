@@ -215,12 +215,15 @@ daftar("evaluasiFrame: aturan murni, izin dengan alasan, dan urutan deterministi
     k("g", 20, 900, 200, 60, { izin: ["teks-luar-area-aman"] }), // izin tanpa alasan: tetap ada temuan + peringatan izin
     k("h", 5000, 100, 100, 50), // seluruhnya di luar kanvas: bukan luber
   ];
+  kotak.push(k("i", 5000 - 4900, 100, 400, 60, { opasitas: 0 })); // tak tampak: luber diabaikan
+  kotak.push(k("j", 1850, 300, 300, 60, { warna: [0, 0, 0, 0] })); // warna transparan: diabaikan
   const t = evaluasiFrame({ frame: 7, lebar: 1920, tinggi: 1080, kotak, kotakPembanding: null, png: null, aturan });
   const peta = (s) => t.filter((x) => x.selektor === s).map((x) => x.kode);
   tegas(peta("a").length === 0, `a ${peta("a")}`);
   tegas(peta("b").join() === "teks-luber", `b ${peta("b")}`);
   tegas(peta("c").join() === "teks-luar-area-aman", `c ${peta("c")}`);
   tegas(peta("d").join() === "teks-kecil", `d ${peta("d")}`);
+  tegas(peta("i").length === 0 && peta("j").length === 0, `teks tak tampak ${peta("i")} ${peta("j")}`);
   tegas(peta("e").length === 0 && peta("f").length === 0 && peta("h").length === 0, `e,f,h ${peta("e")} ${peta("f")} ${peta("h")}`);
   tegas(peta("g").sort().join() === "izin-tanpa-alasan,teks-luar-area-aman", `g ${peta("g")}`);
   tegas(t.every((x) => x.frame === 7 && (x.tingkat === "galat" || x.tingkat === "peringatan")), "bentuk temuan");
@@ -336,11 +339,13 @@ daftar("templat: tanpa galat (peringatan diperbolehkan)", async () => {
     ["panduan-langkah", await props("panduan-langkah")],
     ["narasi-contoh", ["--props-file", narasi]],
   ];
+  const masalah = [];
   for (const [nama, opsi] of daftarTemplat) {
     const r = await cekJson(join(akar, "templates", nama, "index.html"), "--sampel", "3", ...opsi);
-    tegas(r.json, `${nama}: ${r.err.trim().slice(0, 200)}`);
-    tegas(r.kode === 0 && r.json.ringkasan.galat === 0, `${nama}: ${r.json.ringkasan.galat} galat: ${JSON.stringify(r.json.temuan.filter((t) => t.tingkat === "galat"))}`);
+    if (!r.json) masalah.push(`${nama}: ${r.err.trim().slice(0, 200)}`);
+    else if (r.kode !== 0 || r.json.ringkasan.galat !== 0) masalah.push(`${nama}: ${r.json.ringkasan.galat} galat: ${JSON.stringify(r.json.temuan.filter((t) => t.tingkat === "galat"))}`);
   }
+  tegas(masalah.length === 0, masalah.join(" | "));
 });
 
 const t0 = Date.now();

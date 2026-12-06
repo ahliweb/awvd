@@ -408,7 +408,6 @@ function aturanKontras(konteks) {
   if (!konteks.png) return hasil;
   for (const k of konteks.kotak) {
     const alfa = Math.max(0, Math.min(1, k.warna[3] * k.opasitas));
-    if (alfa < 0.05) continue; // tak tampak (atau teks transparan: tak dapat diukur)
     const ukur = ukurKontras(konteks.png, k, k.warna, alfa);
     if (!ukur) continue;
     const besar = teksBesar(k.fontPx, k.bobot);
@@ -425,8 +424,7 @@ const hex = (rgb) => "#" + rgb.map((v) => Math.max(0, Math.min(255, v)).toString
 
 function aturanFrame0(konteks) {
   if (konteks.frame !== 0 || !konteks.png) return [];
-  const adaTeks = konteks.kotak.some((k) => k.warna[3] * k.opasitas >= 0.05);
-  if (adaTeks || konteks.gambar > 0 || !pikselSeragam(konteks.png)) return [];
+  if (konteks.kotak.length > 0 || konteks.gambar > 0 || !pikselSeragam(konteks.png)) return [];
   return [{ kode: "frame0-kosong", kotakTeks: null, pesan: "frame 0 tidak memuat teks atau gambar yang tampak dan pikselnya seragam; thumbnail dan pratinjau akan kosong" }];
 }
 
@@ -457,7 +455,8 @@ export function evaluasiFrame(p) {
   const aman = potret ? runtime.areaAmanVertikal(p.lebar, p.tinggi) : runtime.areaAman(p.lebar, p.tinggi).aksi;
   const minUkuranPx = runtime.ukuranTeks(p.tinggi, "keterangan", p.aturan.pengaliUkuranTeks, konteks).px;
   // elemen yang bergerak atau berubah dibanding frame pembanding dilewati: masuk dan keluar layar normal
-  const kotak = tandaiStabil(p.kotak, p.kotakPembanding ?? null).filter((k) => k.stabil);
+  // teks tak tampak (alfa total < 5%: opacity 0, warna transparan, fill tanpa warna) tidak dinilai sama sekali
+  const kotak = tandaiStabil(p.kotak, p.kotakPembanding ?? null).filter((k) => k.stabil && k.warna[3] * k.opasitas >= 0.05);
   const konteksAturan = { frame: p.frame, lebar: p.lebar, tinggi: p.tinggi, kotak, gambar: p.gambar || 0, png: p.png, aman, minUkuranPx, aturan };
 
   const mentah = [];
