@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.9.0`
+- Version: `v1.10.0`
 - Last updated: `2026-12-07`
-- Changeset: `Alur render, Protokol window.video dan renderFrame, dan Aturan determinisme: `<img>` yang baru muncul atau berganti src di dalam render() ditunggu sebelum tangkapan, batas 15 detik, dan batas untuk sumber daya selain `<img>` (#189, KP-145). Sebelumnya: Motion blur sub-frame opt-in `--blur-gerak N` (F9/08, #157, KP-135).`
+- Changeset: `§Memakai awvd di repo proyek: repo proyek boleh mengunci tag rilis (v0.1.0) selain SHA; tag tidak dipindah; baca CHANGELOG sebelum memperbarui selama 0.y.z (KP-147). Sebelumnya: Alur render, Protokol window.video dan renderFrame, dan Aturan determinisme: `<img>` yang baru muncul atau berganti src di dalam render() ditunggu sebelum tangkapan, batas 15 detik, dan batas untuk sumber daya selain `<img>` (#189, KP-145).`
 
 Dokumen ini menjelaskan cara awvd bekerja: dari komposisi web sampai MP4, kontrak antara komposisi dan renderer, aturan yang menjaga hasil tetap deterministik, serta peran awvd sebagai upstream bagi repo proyek video. Referensi rinci ada di [api-runtime.md](api-runtime.md) dan [cli.md](cli.md).
 
@@ -158,6 +158,8 @@ Repo proyek memasang awvd sebagai dependensi git Bun yang dikunci ke satu commit
 bun add "github:ahliweb/awvd#<sha-commit>"
 ```
 
+Sejak rilis bertag pertama, repo proyek juga boleh mengunci tag rilis, mis. `bun add "github:ahliweb/awvd#v0.1.0"`. Tag tidak dipindah setelah dibuat (KP-147), tetapi SHA commit tetap pilihan paling ketat. Selama versi `0.y.z`, kenaikan minor boleh memuat perubahan tak kompatibel; baca [CHANGELOG.md](../CHANGELOG.md) sebelum memperbarui.
+
 Contoh struktur repo proyek:
 
 ```text
@@ -194,6 +196,10 @@ Prasyarat (Bun, `ffmpeg`, Chromium untuk Playwright) sama dengan [Mulai cepat di
 - Panduan video formal untuk pemerintah dan swasta mengikuti standar dokumen formal internal AhliWeb; awvd menjadi alat render videonya.
 
 ## Changelog
+
+### 2026-12-07 - v1.10.0
+
+- §Memakai awvd di repo proyek: pilihan mengunci tag rilis (`v0.1.0`) selain SHA commit, tag tidak dipindah, dan catatan kenaikan minor yang boleh tak kompatibel selama `0.y.z` (KP-147).
 
 ### 2026-12-07 - v1.9.0
 

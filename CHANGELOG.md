@@ -1,8 +1,12 @@
 # Changelog
 
-Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/). Versi paket di `package.json`: `0.1.0` (belum dirilis; belum ada tag).
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), dan versi software mengikuti [Semantic Versioning](https://semver.org/lang/id/) (`MAYOR.MINOR.PATCH`). Selama `0.y.z` (pengembangan awal), protokol runtime `window.video`/`renderFrame`, flag CLI, dan skema data masih boleh berubah secara tak kompatibel pada kenaikan minor; perbaikan tanpa perubahan perilaku publik menaikkan patch. Versi dokumen (blok Metadata di `docs/`, README, dan AGENTS.md) terpisah dari versi ini.
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-07
+
+Rilis bertag pertama: seluruh pekerjaan fase F1 sampai F10 ([docs/roadmap.md](docs/roadmap.md)) beserta perbaikan sesudahnya. Repo proyek dapat mengunci tag ini (`bun add "github:ahliweb/awvd#v0.1.0"`) atau tetap mengunci SHA commit.
 
 ### Ditambahkan
 
@@ -147,3 +151,6 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/). Ve
 - `Transisi.susunAdegan` menskalakan durasi transisi dua kali pada profil `lansia` dan `anak` (isu #63): `overlap` sudah memuat pengali profil, lalu `pada(frame)` menskalakan lagi, sehingga transisi `pudar` pada dua adegan 60 frame berdurasi 35 frame di atas overlap 23 frame (progres di frame terakhir overlap baru 0,63; adegan masuk muncul mendadak). Kini durasi transisi di `pada(frame)` sama dengan `peta[i].overlap` untuk semua profil (opsi internal `durasiAkhir` di `scripts/transisi.js`); uji regresi (o) di `scripts/uji-transisi.mjs` gagal sebelum perbaikan. Memengaruhi repo proyek: komposisi yang memakai `susunAdegan` dengan profil `lansia` atau `anak` kini melihat transisi selesai tepat di akhir overlap; panjang total video tidak berubah (overlap tidak berubah), `transisi()` dan `durasiTransisi()` tingkat rendah tidak berubah. Jalur `scripts/transisi.js` berubah tanpa mengubah protokol runtime.
 - `render.mjs --skala` di bawah 1 tidak deterministik (dua render menghasilkan `framemd5` berbeda, juga untuk `templates/contoh-dasar`): `clip.scale < 1` pada `Page.captureScreenshot` menghasilkan raster yang berbeda +-1 pada batas tile secara acak. Kini frame ditangkap pada skala 1 lalu diperkecil `ffmpeg` (lanczos); `--still` ikut jalur yang sama. Skala 1 tidak berubah (`framemd5` identik dengan sebelumnya) dan skala di atas 1 tetap lewat `clip.scale`. Uji regresi (j) di `scripts/uji.mjs` (isu #26). Memengaruhi repo proyek: render `--skala` di bawah 1 kini byte-identik antar jalankan tetapi hasil piksel berbeda tipis dari sebelumnya (perkecilan lanczos); tanpa perubahan flag atau protokol.
 - Renderer: `--out` ke folder yang belum ada gagal di mode video (ffmpeg tidak membuat folder), sedangkan mode `--still` berhasil. Kini folder tujuan dibuat otomatis di kedua mode; uji (g) mencakup kasus ini. Memengaruhi repo proyek: tidak perlu lagi membuat `out/` sendiri.
+
+[Unreleased]: https://github.com/ahliweb/awvd/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ahliweb/awvd/releases/tag/v0.1.0

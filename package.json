@@ -2,7 +2,7 @@
   "name": "awvd",
   "private": true,
   "version": "0.1.0",
-  "description": "Renderer video MP4 dari komposisi web berbasis nomor frame (ahliweb/awvd).",
+  "description": "Renderer video MP4 deterministik dari kode web (HTML/CSS/JS) per nomor frame. Bun, Chromium headless, ffmpeg. Untuk manusia dan AI agent.",
   "type": "module",
   "dependencies": {
     "lottie-web": "5.13.0",
