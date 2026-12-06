@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.10.0`
+- Version: `v1.11.0`
 - Last updated: `2026-12-06`
-- Changeset: `Raster parsial dimatikan di sesi render (--disable-partial-raster): tangkapan frame tidak bergantung riwayat; pemanasan 2 frame tetap sebagai jaring pengaman (#119, KP-116). Sebelumnya: cache segmen opt-in: flag --cache-segmen, --cache-dir, --cache-maks dan bagian Cache segmen (kunci, manifest berkas per segmen, fail-safe, lanjut setelah gagal).`
+- Changeset: `Raster parsial dimatikan di sesi render (--disable-partial-raster): tangkapan frame tidak bergantung riwayat; pemanasan 2 frame tetap sebagai jaring pengaman (#119, KP-116). Sebelumnya: Baris perintah `bun run ketukan audit` di tabel Perintah lain (#125). Cache segmen opt-in: flag --cache-segmen, --cache-dir, --cache-maks dan bagian Cache segmen.`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -162,6 +162,7 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run narasi <naskah.json> --out DIR [--cache DIR] [--sintesis-ulang] [--selaras whisper]` | Naskah narasi dan WAV beku (atau TTS lokal opsional `sherpa-onnx`, dengan cache dan label suara sintetis) menjadi cue caption VTT/SRT, stempel kata, dan rencana audio; `--selaras whisper` memakai ASR whisper.cpp lokal opsional untuk stempel kata (flag `--whisper-bin`, `--whisper-model`, `--cache-asr`, `--asr-ulang`, `--koreksi-asr`) | [narasi-caption.md](narasi-caption.md#asr-lokal-whispercpp) |
 | `bun run narasi transkripsi <audio> --out DIR [--bahasa id] [--fps 30] [--audiens umum]` | Caption dari audio tanpa naskah lewat whisper.cpp lokal opsional; semua keluaran ditandai "hasil ASR, wajib ditinjau manusia" | [narasi-caption.md](narasi-caption.md#caption-dari-audio-tanpa-naskah) |
 | `bun run ketukan <audio> [--fps N] [--out ketukan.json]` | Deteksi onset dan ketukan musik (fluks spektral, tempo autokorelasi) menjadi `ketukan.json` berisi tempo, ketukan, dan onset dalam detik dan frame untuk sinkron potongan | [ketukan.md](ketukan.md) |
+| `bun run ketukan audit <timeline.json> <ketukan.json> [--ambang-ms N] [--json] [--rapatkan --out F]` | Audit awal butir timeline (track video, overlay, teks, awal transisi) terhadap ketukan terdekat: selisih ms bertanda, kode keluar 0, 1 (melebihi ambang), 2 (masukan tidak sah); `--rapatkan` menulis timeline yang digeser ke ketukan dan divalidasi, tanpa menimpa sumber | [ketukan.md](ketukan.md#audit-potongan-terhadap-ketukan) |
 | `bun run timeline periksa [timeline.json] [--klip-props F] [--ketat] [--json] [--draf]` | Validator `timeline.json` (skema 1) fail-closed: skema, rujukan ke `aset.json` dan `sumber.json` nyata, tumpang tindih dan transisi, waktu klip, audio, atribusi, kutipan; kode keluar 2 untuk timeline tidak valid. Tidak menulis berkas; render menyusul | [timeline.md](timeline.md) |
 | `bun run reframe periksa <reframe.json> [--durasi N]`, `bun run reframe saran <video> [--keluar 1080x1920] [--fps N] [--out reframe.json]` | Reframe 16:9 ke 9:16: validasi `reframe.json` (skema, teks sumber terpotong, teks keluaran di area aman 9:16) dan saran keyframe fokus heuristik tanpa model (opsional, wajib ditinjau) | [reframe.md](reframe.md) |
 | `bun run pelajari <video-lokal> --sumber-sah CARA` | Statistik gaya dari video lokal yang sah dimiliki (ritme potongan, palet, kenyaringan, pola); laporan JSON/Markdown | [pelajari-reaction.md](pelajari-reaction.md) |
@@ -172,9 +173,13 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 
 ## Changelog
 
-### 2026-12-06 - v1.10.0
+### 2026-12-06 - v1.11.0
 
 - Bagian Render paralel dan segmen: `--disable-partial-raster` pada peluncuran Chromium (tangkapan frame tidak bergantung riwayat, #119, KP-116), kunci cache segmen berubah otomatis, dan catatan pemanasan 2 frame yang tetap dipertahankan. **Byte MP4 dapat berubah satu kali** untuk komposisi yang peka (mis. `transisi-galeri`).
+
+### 2026-12-06 - v1.10.0
+
+- Tabel Perintah lain memuat `bun run ketukan audit` (audit potongan timeline terhadap ketukan, #125); `render.mjs` tidak berubah.
 
 ### 2026-11-08 - v1.9.0
 
