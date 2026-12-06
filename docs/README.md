@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.24.0`
+- Version: `v1.25.0`
 - Last updated: `2026-12-06`
-- Changeset: `Dokumen baru cek-komposisi.md v1.0.0 (bun run cek, #117) di indeks dan peta dokumen; kolom Versi aksesibilitas.md v1.10.0, log-keputusan.md v1.36.0, dan baris README.md sendiri v1.24.0. Sebelumnya: Kolom Versi ketukan.md v1.1.0 (audit potongan timeline terhadap ketukan, #125), cli.md v1.10.0, log-keputusan.md v1.35.0 (KP-122), dan baris README.md sendiri v1.23.0.`
+- Changeset: `Dokumen baru cek-komposisi.md v1.0.0 (bun run cek, #117) di indeks dan peta dokumen; kolom Versi aksesibilitas.md v1.10.0, log-keputusan.md v1.37.0 (KP-114), dan baris README.md sendiri v1.25.0. Sebelumnya: Kolom Versi arsitektur.md v1.3.1, cli.md v1.11.0, batasan.md v1.11.1 (uji independensi frame dan raster penuh, #119), log-keputusan.md v1.36.0 (KP-116), dan baris README.md sendiri v1.24.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -14,9 +14,9 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [arsitektur.md](arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`/`renderFrame`, pemblokiran jaringan, aturan determinisme, peran upstream, memakai awvd di repo proyek | `v1.3.0` |
+| [arsitektur.md](arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`/`renderFrame`, pemblokiran jaringan, aturan determinisme, peran upstream, memakai awvd di repo proyek | `v1.3.1` |
 | [api-runtime.md](api-runtime.md) | Referensi seluruh API `scripts/runtime.js`, pemetaan waktu klip, mode URL, sumber riset helper | `v1.7.0` |
-| [cli.md](cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode BT.709, kenyaringan, daftar perintah lain | `v1.10.0` |
+| [cli.md](cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode BT.709, kenyaringan, daftar perintah lain | `v1.11.0` |
 | [aset.md](aset.md) | `bun run aset`: manifest `aset.json`, matriks lisensi, SVG berdaftar-izin, resolusi, sRGB, atribusi, helper runtime (logo, ikon, kredit, font) | `v1.1.0` |
 | [pemeriksaan-mutu.md](pemeriksaan-mutu.md) | `bun run periksa` (termasuk `--konsep`): pemeriksaan, ambang, kilatan fotosensitif, hitam, beku, senyap | `v1.1.0` |
 | [cek-komposisi.md](cek-komposisi.md) | `bun run cek`: cek komposisi di browser per elemen dan frame (teks luber, area aman, ukuran teks, kontras dari piksel), `data-cek-izin`, kode keluar, JSON | `v1.0.0` |
@@ -28,11 +28,11 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [visual-audiens.md](visual-audiens.md) | Profil audiens, ukuran teks, buta warna dan jarak warna, ketajaman (garis 2 px, 4:2:0, supersampling), efek dekoratif | `v1.0.0` |
 | [transisi-animasi.md](transisi-animasi.md) | Modul `scripts/transisi.js`: 21 transisi, 13 animasi elemen, kustomisasi, profil dan `kurangiGerak`, biaya kompresi | `v1.1.0` |
 | [aksesibilitas.md](aksesibilitas.md) | Subtitle, kontras, kilatan, kontrol pratinjau, gerak, teks alternatif aset, peta fitur aksesibilitas | `v1.10.0` |
-| [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.11.0` |
+| [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.11.1` |
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.8.0` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.2.0` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F8 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.27.0` |
-| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.36.0` |
+| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.37.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.3.1` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [sfx.md](sfx.md) | `bun run sfx`: sintesis efek suara prosedural (klik, pop, whoosh, thump, ding, kertas, ketik) ke WAV 48 kHz tanpa sampel pihak ketiga, skema `sfx.json` fail-closed, determinisme byte, batas bukti | `v1.0.0` |
@@ -41,7 +41,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [penyunting.md](penyunting.md) | Penyunting pratinjau lokal F6: `bun run penyunting` (server `Bun.serve` berpengerasan, scrubber, grid track, frame identik piksel dengan render; penyuntingan dasar pindah, potong, ubah durasi, urungkan; ekspor `<nama>.sunting.json` hanya bila validator lolos; jalur tanpa seret; aksesibilitas yang diterapkan; penyimpangan dari rancangan) | `v2.2.0` |
 | [segmentasi-latar.md](segmentasi-latar.md) | Hapus latar lokal F5: modul segmentasi dan registri model bersha256 (#88), efek klip `hapusLatar` (#89; kondisi nyata, penyimpangan dari rancangan, uji dengan ORT palsu), inventaris model dan lisensi, uji CPU sintetis dan batas bukti, ORT opsional, EMA, keamanan sha256, data pribadi | `v1.2.0` |
 | [riset-rujukan-eksternal.md](riset-rujukan-eksternal.md) | Riset lima repo rujukan (HyperFrames, OneTake, Collage B-roll, Claude Animation Base, Lemo-Opuscar): lisensi dan batas pemakaian, ide yang diadopsi sebagai F7 dan F8, yang sengaja tidak diambil | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.24.0` |
+| [README.md](README.md) | Indeks ini | `v1.25.0` |
 
 ## Peta dokumen
 
@@ -110,9 +110,13 @@ flowchart TD
 
 ## Changelog
 
+### 2026-12-06 - v1.25.0
+
+- Mendaftarkan dokumen baru `cek-komposisi.md` v1.0.0 (#117) di indeks dan peta dokumen; kolom Versi `aksesibilitas.md` v1.10.0, `log-keputusan.md` v1.37.0 (KP-114), dan baris `README.md` (indeks ini) v1.25.0.
+
 ### 2026-12-06 - v1.24.0
 
-- Mendaftarkan dokumen baru `cek-komposisi.md` v1.0.0 (#117) di indeks dan peta dokumen; kolom Versi `aksesibilitas.md` v1.10.0, `log-keputusan.md` v1.36.0, dan baris `README.md` (indeks ini) v1.24.0.
+- Kolom Versi `arsitektur.md` v1.3.1, `cli.md` v1.11.0, `batasan.md` v1.11.1 (uji independensi frame dan raster penuh, #119), `log-keputusan.md` v1.36.0 (KP-116), dan baris `README.md` (indeks ini) v1.24.0.
 
 ### 2026-12-06 - v1.23.0
 
