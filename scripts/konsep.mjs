@@ -8,6 +8,7 @@
  *   bun scripts/konsep.mjs brief konsep.json [--out brief.md]
  *   bun scripts/konsep.mjs setuju konsep.json --gate G --oleh "Peran" --tanggal YYYY-MM-DD
  *                          [--berkas F] [--catatan T]
+ *   bun scripts/konsep.mjs periksa-spec visual-spec.json   (skema visual-spec alur broll-ringkas, gagal tertutup)
  *   bun scripts/konsep.mjs preset konsep.json   (props JSON: preset, audiens, profil gerak, transisi)
  *   bun scripts/konsep.mjs sinkron-preset [--periksa] [--keluar F]
  *
@@ -22,7 +23,7 @@
 import { parseArgs } from "node:util";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -43,6 +44,7 @@ const FASE = ["pra", "produksi", "pasca", "distribusi", "evaluasi"];
 const KUNCI_KONSEP = ["versi", "id", "judul", "jenis", "alur", "tahap", "tujuan", "tujuanBelajar", "audiens",
   "pesanUtama", "cta", "nada", "durasiTarget", "rasio", "narasi", "musik", "kenyaringan", "caption",
   "kurangiGerak", "kepatuhan", "persetujuan", "override", "overrideAlasan"];
+const JENIS_BERKAS_GATE = ["visual-spec", "png", "mp4"];
 const MODE_NARASI = ["tanpa", "tts-lokal", "tts-daring", "rekaman"];
 const IZIN_POTRET = ["tidak-ada-potret", "tertulis-ada", "belum"];
 const KLAIM = ["tidak-ada", "berbukti", "belum-diperiksa"];
@@ -183,9 +185,15 @@ export function periksaData(data, runtime) {
         if (gt.jenis !== (String(gt.id).startsWith("R") ? "review" : "gate")) g.push(`${pt}.gate.jenis tidak konsisten dengan id`);
         if (!teksIsi(gt.nama) || !peran.includes(gt.penyetuju)) g.push(`${pt}.gate: nama kosong atau penyetuju tidak dikenal`);
         if (!Array.isArray(gt.kriteria) || gt.kriteria.length === 0) g.push(`${pt}.gate.kriteria: kosong`);
+        if (gt.jenisBerkas !== undefined && (!JENIS_BERKAS_GATE.includes(gt.jenisBerkas) || gt.butuhHash !== true)) g.push(`${pt}.gate.jenisBerkas: harus salah satu dari ${JENIS_BERKAS_GATE.join(", ")} dan butuhHash true`);
       }
     });
     if (idG.size === 0) g.push(`${p}: tidak ada gate`);
+    if (a.rantaiHash !== undefined && a.rantaiHash !== true) g.push(`${p}.rantaiHash: harus true bila ada`);
+    if (a.rantaiHash === true) {
+      if (a.urutanKetat !== true) g.push(`${p}: rantaiHash mewajibkan urutanKetat`);
+      for (const t of a.tahap) if (t.gate && (t.gate.butuhHash !== true || t.gate.jenisBerkas === undefined)) g.push(`${p}: gate ${t.gate.id} harus butuhHash dengan jenisBerkas pada alur rantaiHash`);
+    }
     if (a.urutanKetat === true && ka === "formal") {
       for (const x of ["G1", "G2", "G3", "G4", "G5", "G6"]) if (!idG.has(x)) g.push(`${p}: gate ${x} wajib ada`);
     }
@@ -801,13 +809,116 @@ export function bangunPresetJs(data) {
 `;
 }
 
+// ------------------------------------------------------------------ visual-spec (alur broll-ringkas)
+export const KUNCI_SPEC = ["versi", "id", "makna", "metafora", "durasiDetik", "rasio", "elemen", "gerak"];
+export const JENIS_ELEMEN_SPEC = ["bentuk", "teks", "ikon", "gambar"];
+export const AKSI_GERAK_SPEC = ["masuk", "keluar", "geser", "skala", "pudar", "tahan"];
+const RASIO_SPEC = ["16:9", "9:16", "1:1", "4:5"];
+const KUNCI_ELEMEN_SPEC = ["id", "jenis", "deskripsi"];
+const KUNCI_GERAK_SPEC = ["elemen", "aksi", "awalDetik", "akhirDetik"];
+const MAKS_TEKS_SPEC = 300;
+
+/**
+ * Validasi visual-spec.json (skema milik awvd): daftar galat berawalan jalur kunci; kosong berarti sah.
+ * Gagal tertutup: kunci tak dikenal, tipe salah, rujukan elemen yang tidak ada, dan data pribadi ditolak.
+ */
+export function periksaVisualSpec(s) {
+  const g = [];
+  if (!adalahObjek(s)) return ["spec harus objek JSON"];
+  for (const k of Object.keys(s)) if (!KUNCI_SPEC.includes(k)) g.push(`${k}: kunci tidak dikenal`);
+  const teks = (jalur, v) => {
+    if (!teksIsi(v)) g.push(`${jalur}: wajib teks tidak kosong`);
+    else if (v.length > MAKS_TEKS_SPEC) g.push(`${jalur}: maksimal ${MAKS_TEKS_SPEC} karakter`);
+  };
+  if (s.versi !== 1) g.push("versi: harus 1");
+  if (!(typeof s.id === "string" && /^[a-z0-9][a-z0-9-]*$/.test(s.id))) g.push("id: harus huruf kecil, angka, atau tanda hubung");
+  teks("makna", s.makna);
+  if (!adalahObjek(s.metafora)) g.push("metafora: harus objek {gagasan, alasan}");
+  else {
+    for (const k of Object.keys(s.metafora)) if (!["gagasan", "alasan"].includes(k)) g.push(`metafora.${k}: kunci tidak dikenal`);
+    teks("metafora.gagasan", s.metafora.gagasan);
+    teks("metafora.alasan", s.metafora.alasan);
+  }
+  if (!angkaPositif(s.durasiDetik) || s.durasiDetik > 30) g.push("durasiDetik: harus angka positif, maksimal 30 (B-roll ringkas)");
+  if (!RASIO_SPEC.includes(s.rasio)) g.push(`rasio: harus salah satu dari ${RASIO_SPEC.join(", ")}`);
+  const idElemen = new Set();
+  if (!Array.isArray(s.elemen) || s.elemen.length === 0 || s.elemen.length > 12) g.push("elemen: harus daftar 1 sampai 12 elemen");
+  else {
+    s.elemen.forEach((e, i) => {
+      const p = `elemen[${i}]`;
+      if (!adalahObjek(e)) { g.push(`${p}: harus objek`); return; }
+      for (const k of Object.keys(e)) if (!KUNCI_ELEMEN_SPEC.includes(k)) g.push(`${p}.${k}: kunci tidak dikenal`);
+      if (!(typeof e.id === "string" && /^[a-z0-9][a-z0-9-]*$/.test(e.id))) g.push(`${p}.id: harus huruf kecil, angka, atau tanda hubung`);
+      else if (idElemen.has(e.id)) g.push(`${p}.id: ganda (${e.id})`);
+      else idElemen.add(e.id);
+      if (!JENIS_ELEMEN_SPEC.includes(e.jenis)) g.push(`${p}.jenis: harus salah satu dari ${JENIS_ELEMEN_SPEC.join(", ")}`);
+      teks(`${p}.deskripsi`, e.deskripsi);
+    });
+  }
+  if (!Array.isArray(s.gerak) || s.gerak.length === 0 || s.gerak.length > 24) g.push("gerak: harus daftar 1 sampai 24 langkah");
+  else {
+    s.gerak.forEach((m, i) => {
+      const p = `gerak[${i}]`;
+      if (!adalahObjek(m)) { g.push(`${p}: harus objek`); return; }
+      for (const k of Object.keys(m)) if (!KUNCI_GERAK_SPEC.includes(k)) g.push(`${p}.${k}: kunci tidak dikenal`);
+      if (!idElemen.has(m.elemen)) g.push(`${p}.elemen: tidak merujuk elemen yang ada (${JSON.stringify(m.elemen)})`);
+      if (!AKSI_GERAK_SPEC.includes(m.aksi)) g.push(`${p}.aksi: harus salah satu dari ${AKSI_GERAK_SPEC.join(", ")}`);
+      const waktuSah = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0;
+      if (!waktuSah(m.awalDetik)) g.push(`${p}.awalDetik: harus angka >= 0`);
+      if (!waktuSah(m.akhirDetik)) g.push(`${p}.akhirDetik: harus angka >= 0`);
+      if (waktuSah(m.awalDetik) && waktuSah(m.akhirDetik)) {
+        if (m.akhirDetik <= m.awalDetik) g.push(`${p}: akhirDetik harus lebih besar dari awalDetik`);
+        if (angkaPositif(s.durasiDetik) && m.akhirDetik > s.durasiDetik) g.push(`${p}.akhirDetik: melebihi durasiDetik`);
+      }
+    });
+  }
+  for (const t of cariDataPribadi(s)) g.push(`${t.jalur}: tampak memuat ${t.jenis}; hapus data pribadi (nilai tidak ditampilkan)`);
+  return g;
+}
+
+const MAGIC_PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** Memeriksa isi artefak gerbang menurut `jenisBerkas`; mengembalikan teks galat atau null. */
+export function periksaJenisBerkas(jenis, berkas) {
+  let buf;
+  try { buf = readFileSync(berkas); } catch (e) { return `tidak bisa membaca ${berkas}: ${e.message}`; }
+  if (jenis === "visual-spec") {
+    let spec;
+    try { spec = JSON.parse(buf.toString("utf8")); } catch (e) { return `${basename(berkas)}: bukan JSON sah (${e.message})`; }
+    const g = periksaVisualSpec(spec);
+    return g.length ? `${basename(berkas)} tidak sah menurut skema visual-spec: ${g[0]}${g.length > 1 ? ` (+${g.length - 1} galat lain)` : ""}` : null;
+  }
+  if (jenis === "png") return buf.length > 8 && buf.subarray(0, 8).equals(MAGIC_PNG) ? null : `${basename(berkas)} bukan PNG (tanda berkas tidak cocok)`;
+  if (jenis === "mp4") return buf.length > 12 && buf.subarray(4, 8).toString("latin1") === "ftyp" ? null : `${basename(berkas)} bukan MP4 (kotak ftyp tidak ada)`;
+  return null;
+}
+
+/**
+ * Alur dengan `rantaiHash`: setiap gerbang yang sudah disetujui mengunci berkasnya (di folder konsep.json);
+ * mengembalikan galat bila berkas hilang atau hash-nya berubah sejak disetujui. Alur lain: selalu kosong.
+ */
+export function periksaRantaiHash(data, konsep, dirBerkas) {
+  const a = data.alur.alur[konsep.alur];
+  if (!a?.rantaiHash) return [];
+  const g = [];
+  for (const gt of daftarGate(a)) {
+    const e = (konsep.persetujuan ?? []).find((x) => x.gate === gt.id);
+    if (e?.status !== "disetujui") continue;
+    if (!teksIsi(e.berkas) || e.berkas !== basename(e.berkas)) { g.push(`gate ${gt.id}: nama berkas terkunci tidak sah`); continue; }
+    const jalur = join(dirBerkas, e.berkas);
+    if (!existsSync(jalur) || !statSync(jalur).isFile()) g.push(`gate ${gt.id}: berkas ${e.berkas} yang disetujui tidak ada di ${dirBerkas}`);
+    else if (hashBerkas(jalur) !== e.hash) g.push(`gate ${gt.id}: hash ${e.berkas} berubah sesudah disetujui (perubahan berarti versi baru dengan persetujuan ulang)`);
+  }
+  return g;
+}
+
 // ------------------------------------------------------------------ setuju
 export function hashBerkas(berkas) {
   return createHash("sha256").update(readFileSync(berkas)).digest("hex");
 }
 
 /** { konsep, galat, catatan[] }: konsep baru (tidak mengubah masukan) atau galat. */
-export function terapkanSetuju(data, konsep, { gate, oleh, tanggal, hash = null, berkas = null, catatan = "" }) {
+export function terapkanSetuju(data, konsep, { gate, oleh, tanggal, hash = null, berkas = null, catatan = "", dirBerkas = null }) {
   const info = [];
   const a = data.alur.alur[konsep.alur];
   const dasar = periksaKonsep(data, konsep);
@@ -818,6 +929,11 @@ export function terapkanSetuju(data, konsep, { gate, oleh, tanggal, hash = null,
   if (!teksIsi(oleh)) return { konsep: null, galat: "--oleh wajib diisi (peran atau nama penyetuju)", catatan: info };
   if (!tanggalSah(tanggal)) return { konsep: null, galat: "--tanggal wajib berformat YYYY-MM-DD yang sah (tidak memakai jam sistem demi determinisme)", catatan: info };
   if (g.butuhHash && !hash) return { konsep: null, galat: `gate ${gate} berhash: sertakan --berkas <artefak yang disetujui>`, catatan: info };
+  if (a.rantaiHash) {
+    if (!dirBerkas) return { konsep: null, galat: `alur ${konsep.alur} mengunci hash berkas: folder konsep.json wajib diberikan (dirBerkas)`, catatan: info };
+    const rusak = periksaRantaiHash(data, konsep, dirBerkas);
+    if (rusak.length) return { konsep: null, galat: `rantai hash rusak: ${rusak[0]}`, catatan: info };
+  }
   const baru = klon(konsep);
   let e = baru.persetujuan.find((x) => x.gate === gate);
   if (!e) { e = { gate, nama: g.nama, peranDiminta: g.penyetuju, status: "menunggu", oleh: "", tanggal: null, hash: null, berkas: null, catatan: "" }; baru.persetujuan.push(e); }
@@ -842,6 +958,7 @@ const PETUNJUK = `Pemakaian:
   bun scripts/konsep.mjs periksa konsep.json [--video F]
   bun scripts/konsep.mjs brief konsep.json [--out brief.md]
   bun scripts/konsep.mjs setuju konsep.json --gate G --oleh "Peran" --tanggal YYYY-MM-DD [--berkas F] [--catatan T]
+  bun scripts/konsep.mjs periksa-spec visual-spec.json
   bun scripts/konsep.mjs preset konsep.json
   bun scripts/konsep.mjs sinkron-preset [--periksa] [--keluar F]
 Exit: 0 berhasil, 1 salinan preset basi (sinkron-preset --periksa), 2 argumen atau konsep tidak valid.`;
@@ -987,6 +1104,7 @@ async function utama() {
         else if (e?.status !== "disetujui") galat.push(`--video: gate ${gh.id} belum disetujui`);
         else if (e.hash !== hashBerkas(o.video)) galat.push(`--video: hash ${basename(o.video)} tidak sama dengan hash yang disetujui di gate ${gh.id}`);
       }
+      if (r.konsep && galat.length === 0) galat.push(...periksaRantaiHash(data, r.konsep, dirname(resolve(berkas))));
       const k = r.konsep;
       console.log(`Konsep: ${berkas}${k ? ` (jenis ${k.jenis}, alur ${k.alur}, tahap ${k.tahap})` : ""}`);
       for (const g of galat) console.log(`  GAGAL       ${g}`);
@@ -1012,12 +1130,32 @@ async function utama() {
         if (!existsSync(o.berkas) || !statSync(o.berkas).isFile()) keluarSalah(`--berkas: berkas tidak ditemukan: ${o.berkas}`);
         hash = hashBerkas(o.berkas);
       }
-      const h = terapkanSetuju(data, r.konsep, { gate: o.gate, oleh: o.oleh, tanggal: o.tanggal, hash, berkas: o.berkas, catatan: o.catatan ?? "" });
+      const alurSetuju = data.alur.alur[r.konsep.alur];
+      const gateSetuju = daftarGate(alurSetuju).find((x) => x.id === o.gate);
+      if (hash && gateSetuju?.jenisBerkas) {
+        const salah = periksaJenisBerkas(gateSetuju.jenisBerkas, o.berkas);
+        if (salah) keluarSalah(`gate ${o.gate}: ${salah}`);
+      }
+      if (hash && alurSetuju.rantaiHash && dirname(resolve(o.berkas)) !== dirname(resolve(berkas))) {
+        keluarSalah(`--berkas harus berada di folder yang sama dengan ${basename(berkas)} (alur ${r.konsep.alur} mengunci hash berkas di folder itu)`);
+      }
+      const h = terapkanSetuju(data, r.konsep, { gate: o.gate, oleh: o.oleh, tanggal: o.tanggal, hash, berkas: o.berkas, catatan: o.catatan ?? "", dirBerkas: dirname(resolve(berkas)) });
       if (h.galat) keluarSalah(h.galat);
       for (const c of h.catatan) console.error(c);
       tulis(berkas, tulisJson(h.konsep));
       console.log(`gate ${o.gate} disetujui oleh ${o.oleh} (${o.tanggal})${hash ? `, sha256 ${hash}` : ""}; tahap sekarang ${h.konsep.tahap}`);
       return 0;
+    }
+    case "periksa-spec": {
+      if (sisa.length !== 1) keluarSalah("periksa-spec: harus tepat satu berkas visual-spec.json");
+      if (!existsSync(sisa[0])) keluarSalah(`berkas tidak ditemukan: ${sisa[0]}`);
+      let spec;
+      try { spec = JSON.parse(readFileSync(sisa[0], "utf8")); } catch (e) { keluarSalah(`${sisa[0]}: bukan JSON sah (${e.message})`); }
+      const galat = periksaVisualSpec(spec);
+      console.log(`Spec: ${sisa[0]}`);
+      for (const x of galat) console.log(`  GAGAL       ${x}`);
+      console.log(`Hasil: ${galat.length ? "GAGAL" : "LOLOS"} (${galat.length} galat)`);
+      return galat.length ? 2 : 0;
     }
     case "preset": {
       const berkas = bacaBerkas();

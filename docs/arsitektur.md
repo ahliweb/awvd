@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.5.0`
+- Version: `v1.6.0`
 - Last updated: `2026-12-06`
-- Changeset: `Protokol window.video dan renderFrame: window.videoProps adalah props setelah validasi skema props dan penerapan nilai bawaan (F8/08, #127, KP-124). Sebelumnya: Aturan determinisme merujuk ke lint statis bun run lint-komposisi (#113), yang menangkap pelanggaran sebelum Chromium berjalan.`
+- Changeset: `Alur render: kunci berkas keluaran <out>.lock diambil sebelum Chromium; render kedua ke --out yang sama keluar kode 4 (F9/01, #150, KP-128). Sebelumnya: window.videoProps adalah props setelah validasi skema props dan penerapan nilai bawaan (F8/08, #127, KP-124).`
 
 Dokumen ini menjelaskan cara awvd bekerja: dari komposisi web sampai MP4, kontrak antara komposisi dan renderer, aturan yang menjaga hasil tetap deterministik, serta peran awvd sebagai upstream bagi repo proyek video. Referensi rinci ada di [api-runtime.md](api-runtime.md) dan [cli.md](cli.md).
 
@@ -13,6 +13,7 @@ Dokumen ini menjelaskan cara awvd bekerja: dari komposisi web sampai MP4, kontra
 ```mermaid
 flowchart LR
     K[Komposisi HTML<br/>defineVideo + render] --> O[render.mjs<br/>probe, bagi segmen tetap]
+    L[Kunci keluaran out.lock<br/>kode 4 bila dipegang lain] -.sebelum Chromium.-> O
     O --> P1[Pekerja 1..N<br/>Chromium + renderFrame n<br/>screenshot PNG]
     P1 --> F[ffmpeg per segmen<br/>x264 video-saja -> MPEG-TS]
     F --> G[Gabung -c copy<br/>+faststart, verifikasi PTS]
@@ -24,6 +25,8 @@ flowchart LR
 ```
 
 Rentang frame dibagi menjadi segmen berukuran tetap (`4 x round(fps/2)` frame, kelipatan GOP) yang tidak bergantung jumlah pekerja. Setiap segmen dirender pekerja `scripts/render-segmen.mjs` di proses Chromium sendiri: PNG dialirkan langsung ke stdin ffmpeg (tidak ada berkas sementara per frame) dan menghasilkan satu aliran H.264 video-saja yang diremux ke MPEG-TS. `render.mjs` menggabung segmen dengan concat demuxer `-c copy` (tanpa encode ulang), memverifikasi jumlah frame dan PTS, lalu, bila ada audio atau subtitle, memasangnya di satu tahap akhir dengan `-c:v copy` (kenyaringan dua-pass tetap tahap tunggal). Serial adalah satu pekerja di jalur yang sama, sehingga MP4 byte-identik untuk jumlah pekerja berapa pun. Alasan, parameter, dan batasannya ada di [cli.md](cli.md#render-paralel-dan-segmen).
+
+Sebelum Chromium diluncurkan (juga untuk `--still`), `render.mjs` mengambil kunci eksklusif `<out>.lock` supaya dua render ke `--out` yang sama tidak saling menimpa berkas sementara dan hasil: render kedua keluar dengan kode 4 tanpa menyentuh berkas pertama, kunci basi (pemilik tidak lagi berjalan, hanya dibaca tanpa sinyal) diambil alih dengan peringatan, dan kunci dilepas saat selesai, galat, dan sinyal. Isi kunci hanya untuk diagnosis sehingga keluaran tanpa kontensi sama persis; rincian di [cli.md](cli.md#kunci-berkas-keluaran).
 
 Dengan `--cache-segmen` (opt-in), `render.mjs` mencari tiap segmen di cache sebelum meluncurkan pekerja: segmen yang kunci globalnya (lingkungan, props, konfigurasi, flag, ukuran segmen) dan rentangnya sama, serta manifest berkas yang dimuat halaman (direkam pekerja saat render, sha256) masih cocok, diambil dari cache tanpa Chromium dan ffmpeg; sisanya dirender pekerja lalu disimpan atomik segera setelah selesai. Hasil akhirnya byte-identik dengan render tanpa cache karena segmen yang sama dikunci oleh semua masukan yang memengaruhi byte-nya dan gabungan tetap diverifikasi. Kunci, fail-safe, dan integritasnya ada di [cli.md](cli.md#cache-segmen).
 
@@ -164,6 +167,10 @@ Prasyarat (Bun, `ffmpeg`, Chromium untuk Playwright) sama dengan [Mulai cepat di
 - Panduan video formal untuk pemerintah dan swasta mengikuti standar dokumen formal internal AhliWeb; awvd menjadi alat render videonya.
 
 ## Changelog
+
+### 2026-12-06 - v1.6.0
+
+- Alur render: kunci berkas keluaran `<out>.lock` sebelum Chromium (juga `--still`), kode keluar 4 untuk render kedua ke `--out` yang sama (F9/01, #150, KP-128). Byte keluaran tanpa kontensi tidak berubah.
 
 ### 2026-12-06 - v1.5.0
 
