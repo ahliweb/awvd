@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.71.0`
+- Version: `v2.71.1`
 - Last updated: `2026-12-07`
-- Changeset: `Indeks dokumentasi memperbarui versi arsitektur.md v1.9.0, cli.md v1.20.0, batasan.md v1.16.0 (tunggu gambar baru sebelum tangkapan, #189), log-keputusan.md v1.68.0 (KP-145), dan docs/README.md v1.58.0. Sebelumnya: Indeks dokumentasi memperbarui versi narasi-caption.md v1.4.0 (caption.pinjamMaks, #190), log-keputusan.md v1.67.0 (KP-146), dan docs/README.md v1.57.0.`
+- Changeset: `Indeks dokumentasi: AGENTS.md v1.13.1 (papan koordinasi issue #195).`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -130,7 +130,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/lembar-kontak.md](docs/lembar-kontak.md) | `bun run lembar`: lembar kontak banyak frame dalam satu PNG dari satu sesi browser, pemilih frame, manifest, sel identik piksel dengan `--still` | `v1.0.0` |
 | [docs/riset-rujukan-eksternal.md](docs/riset-rujukan-eksternal.md) | Riset lima repo rujukan: lisensi dan batas pemakaian, ide yang diadopsi (F7 sampai F10), yang tidak diambil | `v1.3.1` |
 | [docs/docker.md](docs/docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
-| [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.13.0` |
+| [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.13.1` |
 | [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan software | - |
 
 ## Struktur repo
@@ -214,6 +214,10 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 **Peringatan hukum: video pihak ketiga.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya); fitur sumber hanya menerima berkas yang sah Anda miliki, dengan manifest dan atribusi. Kutipan untuk video reaction dan ulasan diperiksa terhadap kebijakan internal yang terukur dan gerbang tinjauan hukum, bukan jaminan kutipan sah. Dokumentasi ini bukan nasihat hukum; rincian di [docs/pelajari-reaction.md](docs/pelajari-reaction.md).
 
 ## Changelog
+
+### 2026-12-07 - v2.71.1
+
+- Indeks dokumentasi: `AGENTS.md` v1.13.1 (papan koordinasi issue #195).
 
 ### 2026-12-07 - v2.71.0
 
