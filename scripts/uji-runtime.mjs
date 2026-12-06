@@ -885,6 +885,151 @@ daftar("keyframe: nilai tepat di titik, easing per segmen, larik, clamp, galat",
   melempar(() => keyframe(1, [{ pada: 0, nilai: 1 }, { pada: 4, nilai: 2 }], { easing: "bezier" }), "opsi.easing tak sah");
 });
 
+daftar("tahan: konstan per n frame, mulai, validasi, murni", () => {
+  const { tahan } = api;
+  samaDengan([0, 1, 2, 3, 4, 5].map((f) => tahan(f, 2)), [0, 0, 2, 2, 4, 4], "n = 2");
+  samaDengan([0, 1, 2, 3, 4, 5, 6].map((f) => tahan(f)), [0, 0, 2, 2, 4, 4, 6], "n bawaan 2");
+  samaDengan([0, 1, 2, 3, 4, 5, 6, 7].map((f) => tahan(f, 3, { mulai: 2 })), [0, 1, 2, 2, 2, 5, 5, 5], "mulai 2, n 3");
+  samaDengan([0, 1, 2, 3].map((f) => tahan(f, 1)), [0, 1, 2, 3], "n = 1 identitas");
+  dekat(tahan(5.7, 2), 4, 0, "frame pecahan ditahan ke bawah");
+  melempar(() => tahan(3, 0), "n = 0");
+  melempar(() => tahan(3, 1.5), "n pecahan");
+  melempar(() => tahan(3, -2), "n negatif");
+  melempar(() => tahan(3, "2"), "n string");
+  melempar(() => tahan(NaN, 2), "frame NaN");
+  melempar(() => tahan(3, 2, { mulai: Infinity }), "mulai tak terhingga");
+  samaDengan(tahan(17, 4, { mulai: 1 }), tahan(17, 4, { mulai: 1 }), "deterministik");
+});
+
+daftar("benihDidih: stabil per kelompok didih, beda antar kelompok dan kunci", () => {
+  const { benihDidih } = api;
+  const o = { fps: 30, fpsDidih: 10 }; // kelompok tiap 3 frame
+  for (const f of [0, 1, 2]) tegas(benihDidih("a", f, o) === benihDidih("a", 0, o), `kelompok 0 frame ${f}`);
+  for (const f of [3, 4, 5]) tegas(benihDidih("a", f, o) === benihDidih("a", 3, o), `kelompok 1 frame ${f}`);
+  tegas(benihDidih("a", 2, o) !== benihDidih("a", 3, o), "antar-kelompok berbeda");
+  tegas(benihDidih("a", 0, o) !== benihDidih("b", 0, o), "kunci berbeda");
+  tegas(benihDidih("a", 0, o) !== benihDidih("a#0", 0, o), "kunci tidak ambigu dengan sufiks");
+  const banyak = new Set();
+  for (let g = 0; g < 200; g++) banyak.add(benihDidih("garis", g * 3, o));
+  tegas(banyak.size === 200, `200 kelompok harus 200 seed unik, dapat ${banyak.size}`);
+  for (const f of [0, 7, 100]) {
+    const s = benihDidih("k", f, { fps: 24 });
+    tegas(Number.isInteger(s) && s >= 0 && s <= 0xffffffff, "uint32");
+  }
+  // fpsDidih bawaan 12 pada 24 fps: kelompok tiap 2 frame
+  tegas(benihDidih("k", 0, { fps: 24 }) === benihDidih("k", 1, { fps: 24 }), "bawaan 12 fps didih");
+  tegas(benihDidih("k", 1, { fps: 24 }) !== benihDidih("k", 2, { fps: 24 }), "bawaan 12 fps didih, kelompok 2");
+  // tidak bergantung urutan pemanggilan: panggilan lain di antaranya tak memengaruhi
+  const s1 = benihDidih("x", 9, o); benihDidih("y", 9, o); benihDidih("x", 1, o);
+  tegas(benihDidih("x", 9, o) === s1, "murni");
+  // cocok dipakai acak(): urutan sama untuk seed sama
+  samaDengan(acak(benihDidih("x", 9, o))(), acak(benihDidih("x", 10, o))(), "acak dari seed sama");
+  melempar(() => benihDidih("a", 0), "fps wajib");
+  melempar(() => benihDidih("a", 0, { fps: 0 }), "fps 0");
+  melempar(() => benihDidih("a", 0, { fps: 30, fpsDidih: -1 }), "fpsDidih negatif");
+  melempar(() => benihDidih({}, 0, o), "kunci objek");
+  melempar(() => benihDidih("a", NaN, o), "frame NaN");
+});
+
+daftar("kurvaMonoton: melewati titik, tanpa overshoot, turunan kontinu, larik, galat", () => {
+  const { kurvaMonoton } = api;
+  const titik = [{ pada: 0, nilai: 0 }, { pada: 10, nilai: 1 }, { pada: 12, nilai: 90 }, { pada: 40, nilai: 100 }];
+  for (const p of titik) dekat(kurvaMonoton(p.pada, titik), p.nilai, 1e-9, `titik ${p.pada}`);
+  // monoton naik dan dalam batas tiap segmen
+  let sebelum = -Infinity;
+  for (let f = 0; f <= 40; f += 0.25) {
+    const v = kurvaMonoton(f, titik);
+    tegas(v >= sebelum - 1e-9, `tidak monoton di ${f}`);
+    tegas(v >= -1e-9 && v <= 100 + 1e-9, `overshoot di ${f}: ${v}`);
+    sebelum = v;
+  }
+  // turunan kontinu di titik kunci (beda hingga kiri vs kanan)
+  const h = 1e-4;
+  for (const p of [10, 12]) {
+    const kiri = (kurvaMonoton(p, titik) - kurvaMonoton(p - h, titik)) / h;
+    const kanan = (kurvaMonoton(p + h, titik) - kurvaMonoton(p, titik)) / h;
+    dekat(kiri, kanan, 0.05 * Math.max(1, Math.abs(kiri)) + 0.05, `turunan di ${p}`);
+  }
+  // keyframe linear patah di titik yang sama (pembeda perilaku): selisih kemiringan besar
+  // data datar lalu naik: tidak overshoot dan datar tetap datar
+  const datar = [{ pada: 0, nilai: 5 }, { pada: 10, nilai: 5 }, { pada: 20, nilai: 9 }];
+  for (let f = 0; f <= 10; f++) dekat(kurvaMonoton(f, datar), 5, 1e-12, `segmen datar ${f}`);
+  for (let f = 10; f <= 20; f += 0.5) tegas(kurvaMonoton(f, datar) >= 5 - 1e-12 && kurvaMonoton(f, datar) <= 9 + 1e-12, `datar-naik ${f}`);
+  // ekstrem lokal tidak dilampaui (data tidak monoton: tangen 0 di puncak)
+  const puncak = [{ pada: 0, nilai: 0 }, { pada: 10, nilai: 10 }, { pada: 20, nilai: 0 }];
+  for (let f = 0; f <= 20; f += 0.5) tegas(kurvaMonoton(f, puncak) <= 10 + 1e-12, `puncak ${f}`);
+  // dua titik = linear
+  dekat(kurvaMonoton(2.5, [{ pada: 0, nilai: 0 }, { pada: 10, nilai: 20 }]), 5, 1e-12, "dua titik linear");
+  // clamp
+  dekat(kurvaMonoton(-5, titik), 0, 0, "clamp awal");
+  dekat(kurvaMonoton(99, titik), 100, 0, "clamp akhir");
+  dekat(kurvaMonoton(-5, [{ pada: 0, nilai: 0 }, { pada: 10, nilai: 20 }], { clamp: false }), -10, 1e-12, "ekstrapolasi awal");
+  dekat(kurvaMonoton(15, [{ pada: 0, nilai: 0 }, { pada: 10, nilai: 20 }], { clamp: false }), 30, 1e-12, "ekstrapolasi akhir");
+  // larik: sama dengan hitung per elemen, dan salinan baru
+  const dua = [{ pada: 0, nilai: [0, 100] }, { pada: 10, nilai: [10, 50] }, { pada: 30, nilai: [40, 0] }];
+  const a = kurvaMonoton(7, dua);
+  tegas(Array.isArray(a) && a.length === 2, "hasil larik");
+  dekat(a[0], kurvaMonoton(7, dua.map((p) => ({ pada: p.pada, nilai: p.nilai[0] }))), 1e-12, "elemen 0");
+  dekat(a[1], kurvaMonoton(7, dua.map((p) => ({ pada: p.pada, nilai: p.nilai[1] }))), 1e-12, "elemen 1");
+  tegas(kurvaMonoton(0, dua) !== kurvaMonoton(0, dua), "larik baru tiap panggilan");
+  samaDengan(kurvaMonoton(13.3, dua), kurvaMonoton(13.3, dua), "deterministik");
+  // galat
+  melempar(() => kurvaMonoton(0, [{ pada: 0, nilai: 1 }]), "kurang dari 2 titik");
+  melempar(() => kurvaMonoton(0, "x"), "bukan larik");
+  melempar(() => kurvaMonoton(NaN, titik), "frame NaN");
+  melempar(() => kurvaMonoton(0, [{ pada: 5, nilai: 1 }, { pada: 5, nilai: 2 }]), "pada sama");
+  melempar(() => kurvaMonoton(0, [{ pada: 5, nilai: 1 }, { pada: 3, nilai: 2 }]), "pada turun");
+  melempar(() => kurvaMonoton(0, [{ pada: 0, nilai: 1 }, { pada: 1, nilai: [2] }]), "campur angka dan larik");
+  melempar(() => kurvaMonoton(0, [{ pada: 0, nilai: [1, 2] }, { pada: 1, nilai: [2] }]), "panjang larik beda");
+  melempar(() => kurvaMonoton(0, [{ pada: 0, nilai: "a" }, { pada: 1, nilai: 2 }]), "nilai bukan angka");
+  melempar(() => kurvaMonoton(0, [{ pada: 0, nilai: [] }, { pada: 1, nilai: [] }]), "larik kosong");
+});
+
+daftar("sampul: 0 di luar jendela, 1 di tengah, lereng masuk dan keluar, validasi", () => {
+  const { sampul } = api;
+  const o = { mulai: 10, akhir: 50, masuk: 10, keluar: 20 };
+  dekat(sampul(9, o), 0, 0, "sebelum");
+  dekat(sampul(50, o), 0, 0, "akhir (setengah terbuka)");
+  dekat(sampul(80, o), 0, 0, "sesudah");
+  dekat(sampul(10, o), 0, 1e-12, "awal masuk");
+  dekat(sampul(15, o), 0.5, 1e-12, "tengah masuk");
+  dekat(sampul(20, o), 1, 1e-12, "akhir masuk");
+  dekat(sampul(30, o), 1, 1e-12, "tengah");
+  dekat(sampul(30, o), 1, 1e-12, "awal keluar");
+  dekat(sampul(40, o), 0.5, 1e-12, "tengah keluar (frame 40)");
+  dekat(sampul(45, o), 0.25, 1e-12, "dekat akhir keluar");
+  // masuk dan keluar nol: potong tegas
+  dekat(sampul(10, { mulai: 10, akhir: 20 }), 1, 0, "tanpa masuk: 1 di mulai");
+  dekat(sampul(19, { mulai: 10, akhir: 20 }), 1, 0, "tanpa keluar: 1 sampai akhir-1");
+  dekat(sampul(20, { mulai: 10, akhir: 20 }), 0, 0, "tanpa keluar: 0 di akhir");
+  // lereng tumpang tepat (masuk + keluar = lebar): puncak 1 di titik temu
+  dekat(sampul(15, { mulai: 10, akhir: 20, masuk: 5, keluar: 5 }), 1, 1e-12, "segitiga");
+  // easing membentuk lereng tapi tetap 0..1
+  const e = { mulai: 0, akhir: 30, masuk: 10, keluar: 10, easing: "masukQuad" };
+  dekat(sampul(5, e), 0.25, 1e-12, "easing masukQuad");
+  dekat(sampul(15, e), 1, 1e-12, "easing di tengah");
+  for (let f = -5; f < 40; f += 0.5) {
+    const v = sampul(f, e);
+    tegas(v >= 0 && v <= 1, `rentang ${f}: ${v}`);
+  }
+  samaDengan(sampul(7.3, o), sampul(7.3, o), "deterministik");
+  melempar(() => sampul(0), "tanpa opsi");
+  melempar(() => sampul(0, { mulai: 5 }), "tanpa akhir");
+  melempar(() => sampul(0, { mulai: 5, akhir: 5 }), "akhir = mulai");
+  melempar(() => sampul(0, { mulai: 5, akhir: 3 }), "akhir < mulai");
+  melempar(() => sampul(0, { mulai: 0, akhir: 10, masuk: -1 }), "masuk negatif");
+  melempar(() => sampul(0, { mulai: 0, akhir: 10, masuk: 6, keluar: 6 }), "lereng melebihi jendela");
+  melempar(() => sampul(0, { mulai: 0, akhir: 10, easing: "tidakAda" }), "easing tak dikenal");
+  melempar(() => sampul(NaN, o), "frame NaN");
+});
+
+daftar("ekspor: tahan, benihDidih, kurvaMonoton, sampul sebagai global dan di VideoTerprogram", () => {
+  for (const k of ["tahan", "benihDidih", "kurvaMonoton", "sampul"]) {
+    tegas(typeof api[k] === "function", `${k} tidak diekspor`);
+    tegas(globalThis.window[k] === api[k] || globalThis[k] === api[k], `${k} bukan global`);
+  }
+});
+
 const t0 = Date.now();
 let gagal = 0;
 for (const [nama, fn] of uji) {
