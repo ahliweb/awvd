@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.3.1`
-- Last updated: `2026-12-06`
-- Changeset: `Perpanjangan cue demi batas cps dibulatkan ke atas ke frame utuh (koreksi pembulatan ke bawah yang membuat lint cps gagal tipis).`
+- Version: `v1.4.0`
+- Last updated: `2026-12-07`
+- Changeset: `Peminjaman waktu terbatas antar cue sekalimat (caption.pinjamMaks, peringatan mulai-bergeser) untuk cue hasil pemotongan koma yang kurang beberapa frame dari batas cps; cps tetap dinilai per cue (#190, KP-146). Sebelumnya: Perpanjangan cue demi batas cps dibulatkan ke atas ke frame utuh (koreksi pembulatan ke bawah yang membuat lint cps gagal tipis).`
 
 `bun run narasi` mengubah naskah narasi (`naskah.json`) dan berkas WAV narasinya menjadi caption yang sinkron dengan ucapan: cue WebVTT dan SRT, stempel waktu tiap kata, dan rencana audio untuk [`bun run audio`](video-tertanam-audio.md#timeline-audio). Keputusannya tercatat di [log-keputusan.md](log-keputusan.md) (KP-036 sampai KP-039 sementara; nomor tetap diberikan saat merge).
 
@@ -57,6 +57,7 @@ Contoh lengkap ada di `templates/narasi-contoh/naskah.json`. Kunci tak dikenal d
 | `caption.maksBaris` | Baris maksimum per cue | 1..3; bawaan 2 |
 | `caption.cps` | Batas karakter per detik | Bawaan: `cps` efektif profil audiens. Override 0..20; yang lebih longgar dari profil hanya diperingatkan |
 | `caption.tahanMaks` | Paling lama caption bertahan sesudah ucapan demi kecepatan baca (detik) | 0..1,5; bawaan 0,5 |
+| `caption.pinjamMaks` | Paling lama cue berikutnya dalam kalimat yang sama boleh mulai terlambat dari kata pertamanya agar cue sebelumnya cukup waktu baca ([lihat di bawah](#peminjaman-waktu-antar-cue-sekalimat)) | 0..0,3 detik; bawaan 0,1; 0 mematikan |
 | `caption.mode` | Mode tampil bawaan di komposisi | `pop-on`, `roll-up`, `paint-on`, `sorot-kata`, atau `satu-kata`. Tidak memengaruhi cue atau lint; hanya diteruskan ke `kata.json` ([Mode dan posisi](#mode-dan-posisi-caption)) |
 | `caption.posisi` | Posisi bawaan | `bawah`, `atas`, `auto`, atau `dekat-penutur`; diteruskan ke `kata.json` |
 | `suara.mesin` | Mesin suara | `berkas-beku` (bawaan; WAV sudah jadi) atau `sherpa-onnx` (TTS lokal opsional) |
@@ -111,12 +112,23 @@ Pengelompokan (`scripts/narasi-cue.mjs`; baris dipecah oleh `pecahBaris` dari `r
 - cue tidak melebihi `maksBaris` x `maksKarakter` maupun 7 detik; sisa kalimat 1 sampai 2 kata tidak dibiarkan yatim (kata ikut dibawa ke cue berikut);
 - cue mulai saat kata pertama diucapkan dan berakhir 0,2 detik sesudah kata terakhir. Bila kecepatan baca melebihi batas cps, tampil diperpanjang ke dalam jeda berikutnya sampai `tahanMaks` (panjang yang dibutuhkan dibulatkan ke atas ke frame utuh, sehingga cue tidak pernah kurang beberapa milidetik dari batas; hasilnya tetap dibatasi cue berikut dan akhir adegan); bila durasi kurang dari 5/6 detik, diperpanjang bila ada ruang. Perpanjangan tidak pernah menimpa cue berikut (celah minimum 2 frame) atau melewati akhir adegan.
 
-Caption **tidak dipercepat atau diperlambat** agar lolos: bila batas cps tetap terlampaui, lint melaporkan `gagal`, dan perbaikannya di naskah (ringkas teks) atau di kecepatan narasi (`pengaliKecepatanNarasi` profil audiens untuk mesin TTS).
+Caption **tidak dipercepat atau diperlambat** agar lolos: bila batas cps tetap terlampaui, lint melaporkan `gagal`, dan perbaikannya di naskah (ringkas teks) atau di kecepatan narasi (`pengaliKecepatanNarasi` profil audiens untuk mesin TTS). Satu-satunya pengecualian adalah peminjaman waktu terbatas di bawah ini, yang tidak mengubah batas cps maupun cara menilainya.
+
+### Peminjaman waktu antar cue sekalimat
+
+Kecepatan baca dinilai **per cue**, bukan per kalimat: pemirsa membaca cue demi cue, dan pedoman takarir (Netflix Timed Text Style Guide) menilai kecepatan baca per peristiwa takarir, sehingga rata-rata kalimat akan menyembunyikan cue yang sungguh terlalu cepat (KP-146). Cue hasil pemotongan di koma sering kurang beberapa frame saja: jeda ke cue berikutnya habis (celah 2 frame) sementara perpanjangan demi cps masih butuh sedikit lagi. Untuk selisih sekecil itu, cue berikutnya boleh **mulai terlambat paling lama `caption.pinjamMaks`** (bawaan 0,1 detik, 3 frame pada 30 fps) dari kata pertamanya, sehingga cue sebelumnya mendapat waktu persis cukup. Syaratnya ketat:
+
+- hanya antar dua cue yang sekalimat, seadegan, dan sepenutur (tidak melintasi kalimat, adegan, atau penutur);
+- hanya bila cue sebelumnya melebihi cps karena cue berikutnya menempel (bukan karena batas `tahanMaks` atau akhir adegan), dan kebutuhan pinjamnya tidak lebih dari `pinjamMaks`;
+- hanya bila **kedua** cue lolos cps sesudahnya; bila cue berikutnya sendiri terlalu cepat atau kebutuhan melebihi batas, tidak ada pergeseran dan lint tetap `gagal`;
+- cue yang sudah lolos tidak berubah (keluaran identik dengan sebelum fitur ini); `caption.pinjamMaks: 0` mematikannya sepenuhnya.
+
+Setiap peminjaman dilaporkan sebagai peringatan `mulai-bergeser` (cue `n` mulai `k` frame sesudah kata pertamanya) dan tercatat sebagai `geserMulai` pada cue. Batasnya: caption yang bergeser tiba paling `pinjamMaks` lebih lambat dari ucapan; mode `sorot-kata` memakai stempel kata (`kata.json`) yang tidak ikut bergeser. Pada simulasi 2.581 cue sintetik dengan laju ucap 16 sampai 19 cps, peminjaman menurunkan cue yang gagal cps dari 22 ke 3 (16 cps), 193 ke 78 (17 cps), 125 ke 51 (18 cps), dan 409 ke 238 (19 cps); sisanya butuh lebih dari 3 frame atau berhadapan dengan cue yang sendiri terlalu cepat, dan memang tidak terbaca pada batas itu.
 
 | Tingkat | Pemeriksaan |
 | --- | --- |
 | `gagal` (exit 1) | cps cue melebihi batas profil audiens atau `caption.cps`; baris atau karakter melebihi batas; cue tumpang tindih atau celah kurang dari 2 frame; segmen audio senyap |
-| `peringatan` | durasi cue di luar 5/6..7 detik (tanpa ruang untuk diperpanjang); cue yatim satu kata; batas kalimat atau segmen tidak jatuh di jeda; jumlah penanda mesin tidak sama dengan jumlah kata; `caption.cps` lebih longgar dari profil |
+| `peringatan` | durasi cue di luar 5/6..7 detik (tanpa ruang untuk diperpanjang); cue yatim satu kata; `mulai-bergeser` (peminjaman waktu antar cue sekalimat); batas kalimat atau segmen tidak jatuh di jeda; jumlah penanda mesin tidak sama dengan jumlah kata; `caption.cps` lebih longgar dari profil |
 
 **Batas cps.** Batasnya adalah `cps` efektif profil audiens di `data/audiens.json` (profil yang paling ketat menang; umum 17, anak 13, lansia 14, low vision 13) kecuali `caption.cps` diisi. Dasar angkanya adalah Netflix Indonesian Timed Text Style Guide (subtitle dewasa 17 cps, anak 13; SDH dewasa 20, anak 17). Karena caption narasi verbatim setara SDH, batas dewasa boleh dilonggarkan sampai 20 lewat `caption.cps`, dengan peringatan.
 
@@ -469,6 +481,9 @@ Uji: `bun run uji:caption` ([scripts/uji-caption.mjs](../scripts/uji-caption.mjs
 
 ## Changelog
 
+### 2026-12-07 - v1.4.0
+
+- Peminjaman waktu terbatas antar cue sekalimat (#190, KP-146): `caption.pinjamMaks` (0..0,3 s, bawaan 0,1), peringatan `mulai-bergeser`, bidang `geserMulai` pada cue; cps tetap per cue, keputusan menolak cps per kalimat dan redistribusi tanpa batas didokumentasikan.
 ### 2026-12-06 - v1.3.1
 
 - Perpanjangan cue demi batas cps kini dibulatkan ke atas ke frame utuh (sebelumnya `Math.round`, yang dapat membuat cue kurang dari batas, mis. 14,02 cps terhadap batas 14, dan lint cps gagal). Tetap dibatasi cue berikut dan akhir adegan.

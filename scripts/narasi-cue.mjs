@@ -14,6 +14,13 @@
  * diperlambat menyimpang dari ucapan: bila batas cps tetap terlampaui, lint melaporkan
  * `gagal` (perbaikannya di naskah atau kecepatan narasi), bukan menyembunyikannya.
  *
+ * Satu pengecualian terbatas (`pinjamMaks`): bila sebuah cue masih melebihi cps hanya karena cue
+ * berikutnya dalam kalimat, adegan, dan penutur yang sama mulai terlalu dekat (jeda habis), cue
+ * berikutnya boleh dimulai paling lama `pinjamMaks` sesudah kata pertamanya diucapkan supaya cue
+ * sebelumnya mendapat waktu baca. Kecepatan baca tetap dinilai per cue (batas yang sama), tidak
+ * per kalimat; peminjaman hanya dilakukan bila kedua cue lolos sesudahnya, dan dilaporkan sebagai
+ * peringatan `mulai-bergeser`.
+ *
  * Karya asli repo ini. Batas dan dasar: docs/narasi-caption.md.
  */
 import { createRequire } from "node:module";
@@ -41,6 +48,7 @@ export const OPSI_CUE = {
   maksDurasi: 7,
   tahan: 0.2, // detik tampil sesudah kata terakhir
   tahanMaks: 0.5, // paling jauh caption bertahan sesudah ucapan demi kecepatan baca
+  pinjamMaks: 0.1, // detik; paling lama cue berikutnya (satu kalimat) mulai terlambat dari kata pertamanya demi cps cue sebelumnya; 0 = mati
   celahFrame: 2, // celah minimum antar-cue (nilai usulan awvd, bukan angka Netflix)
   klausaMin: null, // karakter minimum agar koma mengakhiri cue; null = 2/3 maksKarakter
   totalFrame: Infinity,
@@ -54,7 +62,7 @@ const KATA_SAMBUNG = ["dan", "atau", "tetapi", "yang", "untuk", "dengan", "di", 
 /**
  * Mengelompokkan kata menjadi cue. `kata`: [{ tampil, tp, mulai, akhir, adegan, kalimat,
  * penutur }] dalam detik absolut dan urut. Mengembalikan cue:
- * { n, mulai, akhir, mulaiFrame, akhirFrame, adegan, penutur, teks, baris, karakter, cps,
+ * { n, mulai, akhir, mulaiFrame, akhirFrame, geserMulai (frame; 0 bila mulai tepat di kata pertama), adegan, penutur, teks, baris, karakter, cps,
  *   melebihi, indeks: [indeksKata...], jumlahKata, awalKalimat, akhirKalimat, kalimatKunci }.
  */
 export function susunCue(kata, opsi = {}) {
@@ -121,22 +129,46 @@ export function susunCue(kata, opsi = {}) {
   const mulaiF = grup.map((g) => Math.round(kata[g.indeks[0]].mulai * fps));
   for (let i = 1; i < mulaiF.length; i++) mulaiF[i] = Math.max(mulaiF[i], mulaiF[i - 1] + celah + 1);
 
-  const cues = grup.map((g, n) => {
-    const pertama = kata[g.indeks[0]], terakhir = kata[g.indeks[g.indeks.length - 1]];
-    const teks = teksGrup(g);
-    const karakter = panjang(teks);
+  const batasAdegan = (n) => op.akhirAdegan[kata[grup[n].indeks[0]].adegan] ?? Infinity;
+  const karakterGrup = grup.map((g) => panjang(teksGrup(g)));
+  /** Frame akhir cue ke-n untuk mulaiF saat ini (perpanjangan cps dibulatkan ke ATAS, dibatasi cue berikut dan akhir adegan). */
+  const akhirDari = (n) => {
+    const terakhir = kata[grup[n].indeks[grup[n].indeks.length - 1]];
     const batasBerikut = n + 1 < grup.length ? mulaiF[n + 1] - celah : op.totalFrame;
-    const batasAdegan = op.akhirAdegan[pertama.adegan] ?? Infinity;
-    const batas = Math.min(batasBerikut, batasAdegan);
+    const batas = Math.min(batasBerikut, batasAdegan(n));
     const mulaiDtk = mulaiF[n] / fps;
     const akhirUcap = terakhir.akhir + op.tahan;
     const untukMin = Math.max(akhirUcap, mulaiDtk + op.minDurasi);
-    const untukCps = Math.min(mulaiDtk + karakter / op.cps, terakhir.akhir + op.tahanMaks);
+    const untukCps = Math.min(mulaiDtk + karakterGrup[n] / op.cps, terakhir.akhir + op.tahanMaks);
     // perpanjangan demi cps dibulatkan ke ATAS (ke frame utuh) supaya cue pasti memenuhi batas;
     // toleransi 1e-9 menahan galat floating point pada kelipatan frame tepat. Tetap dibatasi `batas`.
     const akhirMinF = Math.round(untukMin * fps);
     const akhirCpsF = Math.ceil(untukCps * fps - 1e-9);
-    const akhirF = Math.max(mulaiF[n] + 1, Math.min(Math.max(akhirMinF, akhirCpsF), batas));
+    return Math.max(mulaiF[n] + 1, Math.min(Math.max(akhirMinF, akhirCpsF), batas));
+  };
+  const lolosCps = (n) => karakterGrup[n] / ((akhirDari(n) - mulaiF[n]) / fps) <= op.cps + 1e-9;
+  const mulaiAsli = mulaiF.slice();
+  const pinjamF = Math.floor(op.pinjamMaks * fps + 1e-9);
+  if (pinjamF > 0) {
+    for (let n = 0; n + 1 < grup.length; n++) {
+      const a = kata[grup[n].indeks[0]], b = kata[grup[n + 1].indeks[0]];
+      if (a.adegan !== b.adegan || a.penutur !== b.penutur || a.kalimat !== b.kalimat) continue;
+      if (lolosCps(n)) continue;
+      const butuhF = Math.ceil((karakterGrup[n] / op.cps) * fps - 1e-9);
+      const lama = mulaiF[n + 1];
+      const baru = mulaiF[n] + butuhF + celah; // awal cue berikut yang memberi cue ini waktu persis cukup
+      const atas = Math.min(mulaiAsli[n + 1] + pinjamF, n + 2 < grup.length ? mulaiF[n + 2] - celah - 1 : Infinity);
+      if (baru <= lama || baru > atas) continue;
+      mulaiF[n + 1] = baru;
+      if (!(lolosCps(n) && lolosCps(n + 1))) mulaiF[n + 1] = lama; // tidak menolong atau memindahkan masalah: batalkan
+    }
+  }
+
+  const cues = grup.map((g, n) => {
+    const pertama = kata[g.indeks[0]], terakhir = kata[g.indeks[g.indeks.length - 1]];
+    const teks = teksGrup(g);
+    const karakter = karakterGrup[n];
+    const akhirF = akhirDari(n);
     const dur = (akhirF - mulaiF[n]) / fps;
     const baris = pecahBaris(teks, { maks: op.maksKarakter, baris: op.maksBaris });
     const sebelum = n > 0 ? kata[grup[n - 1].indeks[grup[n - 1].indeks.length - 1]] : null;
@@ -145,6 +177,7 @@ export function susunCue(kata, opsi = {}) {
       mulai: mulaiF[n] / fps,
       akhir: akhirF / fps,
       mulaiFrame: mulaiF[n],
+      geserMulai: mulaiF[n] - mulaiAsli[n],
       akhirFrame: akhirF,
       adegan: pertama.adegan,
       penutur: pertama.penutur,
@@ -166,7 +199,8 @@ export function susunCue(kata, opsi = {}) {
 /**
  * Memeriksa cue terhadap batas. Mengembalikan [{ n, tingkat: "gagal"|"peringatan", kode, pesan }].
  * gagal: cps melebihi batas, baris/karakter melebihi, cue tumpang tindih atau celah < celahFrame,
- * waktu terbalik. peringatan: durasi di luar [minDurasi, maksDurasi], cue yatim satu kata.
+ * waktu terbalik. peringatan: durasi di luar [minDurasi, maksDurasi], cue yatim satu kata, mulai bergeser
+ * (`mulai-bergeser`, peminjaman waktu dari cue berikutnya demi cps cue sebelumnya).
  */
 export function periksaCue(cues, opsi = {}) {
   const op = { ...OPSI_CUE, ...opsi };
@@ -186,6 +220,7 @@ export function periksaCue(cues, opsi = {}) {
     }
     if (dur > op.maksDurasi + EPS) tambah(c, "peringatan", "durasi-panjang", `durasi ${dur.toFixed(2)} s melebihi ${op.maksDurasi} s`);
     if (dur < op.minDurasi - 1e-6) tambah(c, "peringatan", "durasi-pendek", `durasi ${dur.toFixed(2)} s kurang dari ${op.minDurasi.toFixed(2)} s (tidak ada ruang untuk diperpanjang)`);
+    if (c.geserMulai > 0) tambah(c, "peringatan", "mulai-bergeser", `mulai ${c.geserMulai} frame (${(c.geserMulai / op.fps).toFixed(2)} s) sesudah kata pertama diucapkan, dipinjamkan ke cue sebelumnya demi cps`);
     if (c.jumlahKata === 1 && c.akhirKalimat && !c.awalKalimat) tambah(c, "peringatan", "yatim", "satu kata sisa kalimat berdiri sendiri");
     if (i + 1 < cues.length) {
       const b = cues[i + 1];

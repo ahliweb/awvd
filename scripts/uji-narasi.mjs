@@ -273,6 +273,53 @@ tes("susunCue: perpanjangan cps dibulatkan ke atas ke frame utuh (regresi 14,02 
   tegas(dua[0].akhirFrame <= dua[1].mulaiFrame - 2, "celah ke cue berikut terjaga");
 });
 
+tes("susunCue: peminjaman waktu terbatas antar cue sekalimat (cps tetap dinilai per cue)", () => {
+  // Klausa A (38 karakter, koma menutup cue) lalu klausa B sekalimat. A butuh 68 frame pada 17 cps; B menempel,
+  // sehingga A kurang beberapa frame. mulaiB menentukan kurangnya A; durB menentukan apakah B sendiri lolos.
+  const A = ["Buka", "menu", "pengaturan", "layar", "lalu", "pilih,"];
+  const B = ["kemudian", "tekan", "tombol", "simpan", "di", "pojok", "kanan", "atas."];
+  const bangun = (durA, mulaiB, durB, { kalimatB = 0, adeganB = "a" } = {}) => {
+    const kata = [];
+    A.forEach((w, i) => kata.push({ tampil: w, teks: w.replace(",", ""), tp: i === A.length - 1 ? "koma" : null, mulai: (durA / A.length) * i, akhir: (durA / A.length) * (i + 0.95), adegan: "a", kalimat: 0, penutur: "x" }));
+    B.forEach((w, i) => kata.push({ tampil: w, teks: w.replace(".", ""), tp: i === B.length - 1 ? "titik" : null, mulai: mulaiB + (durB / B.length) * i, akhir: mulaiB + (durB / B.length) * (i + 0.95), adegan: adeganB, kalimat: kalimatB, penutur: "x" }));
+    return kata;
+  };
+  const opsi = { fps: 30, cps: 17, totalFrame: 600 };
+  const kodeCps = (cues, o) => periksaCue(cues, o).filter((c) => c.kode === "cps").map((c) => c.n);
+
+  // kurang 3 frame: lolos dengan B bergeser 3 frame, dilaporkan, dan keduanya tetap di bawah 17 cps
+  const k = bangun(2.1, 67 / 30, 3.2);
+  const mati = susunCue(k, { ...opsi, pinjamMaks: 0 });
+  samaDengan(kodeCps(mati, opsi), [1], "tanpa peminjaman: cue 1 gagal cps");
+  samaDengan(mati.map((c) => c.geserMulai), [0, 0], "pinjamMaks 0 tidak menggeser");
+  const pinjam = susunCue(k, opsi);
+  samaDengan(kodeCps(pinjam, opsi), [], "dengan peminjaman: cps lolos");
+  samaDengan(pinjam.map((c) => c.geserMulai), [0, 3], "cue 2 mulai 3 frame sesudah kata pertamanya");
+  samaDengan(pinjam[1].mulaiFrame, mati[1].mulaiFrame + 3, "mulai cue 2 bergeser tepat 3 frame");
+  tegas(pinjam.every((c) => c.cps <= 17 + 1e-9), `cps per cue: ${pinjam.map((c) => c.cps)}`);
+  tegas(periksaCue(pinjam, opsi).some((c) => c.kode === "mulai-bergeser" && c.tingkat === "peringatan" && c.n === 2), "peringatan mulai-bergeser dilaporkan");
+  tegas(pinjam[0].akhirFrame <= pinjam[1].mulaiFrame - 2, "celah ke cue berikut terjaga");
+  samaDengan(pinjam[0].mulaiFrame, mati[0].mulaiFrame, "cue pertama tidak bergeser");
+  // batas pinjam adalah pilihan: bawaan 0,1 s tidak menutup kurang lebih dari 3 frame (fail-closed), 0,3 s menutupnya
+  const kurang8 = bangun(2.1, 62 / 30, 3.2);
+  samaDengan(kodeCps(susunCue(kurang8, opsi), opsi), [1], "kurang lebih dari 3 frame tetap gagal pada bawaan");
+  samaDengan(kodeCps(susunCue(kurang8, { ...opsi, pinjamMaks: 0.3 }), { ...opsi }), [], "pinjamMaks 0,3 menutup kurang 8 frame");
+  // cue yang sudah lolos tidak berubah
+  const lolos = bangun(2.1, 3.0, 3.2);
+  const a = susunCue(lolos, opsi), b = susunCue(lolos, { ...opsi, pinjamMaks: 0 });
+  samaDengan(a.map((c) => [c.mulaiFrame, c.akhirFrame]), b.map((c) => [c.mulaiFrame, c.akhirFrame]), "keluaran yang sudah lolos byte-identik");
+  samaDengan(a.map((c) => c.geserMulai), [0, 0], "tanpa pergeseran bila sudah lolos");
+  // cue berikut sendiri terlalu cepat: tidak menolong, tidak ada pergeseran, kedua cue tetap gagal (jujur)
+  const cepat = susunCue(bangun(2.1, 67 / 30, 1.0), opsi);
+  samaDengan(cepat.map((c) => c.geserMulai), [0, 0], "tidak meminjam dari cue yang sendiri cepat");
+  samaDengan(kodeCps(cepat, opsi), [1, 2], "kedua cue tetap gagal");
+  // lintas kalimat dan lintas adegan tidak meminjam
+  samaDengan(susunCue(bangun(2.1, 67 / 30, 3.2, { kalimatB: 1 }), opsi).map((c) => c.geserMulai), [0, 0], "kalimat berbeda");
+  samaDengan(susunCue(bangun(2.1, 67 / 30, 3.2, { adeganB: "b" }), opsi).map((c) => c.geserMulai), [0, 0], "adegan berbeda");
+  // deterministik
+  samaDengan(susunCue(k, opsi), susunCue(k, opsi), "deterministik");
+});
+
 tes("susunCue: deterministik dan keluaran VTT/SRT terbaca runtime.js", () => {
   const kata = kataSintetik(["Selamat datang di panduan singkat merapikan meja kerja.", "Pertama, singkirkan barang yang tak dipakai."], { dt: 0.33, mulai: 0.3 });
   const opsi = { fps: 30, totalFrame: 600 };
@@ -326,6 +373,9 @@ tes("validasiNaskah: penolakan dan normalisasi", () => {
   galat((n) => { n.suara = { mesin: "tidak-ada" }; }, "tidak dikenal", "mesin tak dikenal");
   galat((n) => { n.suara = { kalibrasi: { awal: 2 } }; }, "kalibrasi", "kalibrasi di luar rentang");
   galat((n) => { n.caption = { cps: 25 }; }, "caption.cps", "cps di atas 20");
+  galat((n) => { n.caption = { pinjamMaks: 0.5 }; }, "caption.pinjamMaks", "pinjamMaks di atas 0,3");
+  galat((n) => { n.caption = { pinjamMaks: -0.1 }; }, "caption.pinjamMaks", "pinjamMaks negatif");
+  samaDengan(validasiNaskah(dasar, tmp).naskah.batas.pinjamMaks, 0.1, "pinjamMaks bawaan 0,1");
   galat((n) => { n.caption = { maksBaris: 9 }; }, "maksBaris", "baris terlalu banyak");
   // bacaan membolehkan angka pada teks tampilan
   const n1 = salin(dasar);

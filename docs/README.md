@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.54.0`
+- Version: `v1.55.0`
 - Last updated: `2026-12-07`
-- Changeset: `Kolom Versi roadmap.md v1.32.0 (F10 selesai), cli.md v1.19.0, timeline.md v1.7.1, riset-rujukan-eksternal.md v1.3.1, dan baris README.md (indeks ini) v1.54.0. Sebelumnya: Kolom Versi tokoh.md v1.1.0 (templat contoh tokoh-contoh, #171), log-keputusan.md v1.64.0 (KP-139), dan baris README.md (indeks ini) v1.53.0.`
+- Changeset: `Kolom Versi narasi-caption.md v1.4.0, log-keputusan.md v1.65.0 (KP-146), dan baris README.md (indeks ini) v2.68.0. Sebelumnya: Kolom Versi roadmap.md v1.32.0 (F10 selesai), cli.md v1.19.0, timeline.md v1.7.1, riset-rujukan-eksternal.md v1.3.1, dan baris README.md (indeks ini) v1.54.0. Sebelumnya: Kolom Versi tokoh.md v1.1.0 (templat contoh tokoh-contoh, #171), log-keputusan.md v1.64.0 (KP-139), dan baris README.md (indeks ini) v1.53.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -35,8 +35,8 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.10.0` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.3.1` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F10 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.32.0` |
-| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.64.0` |
-| [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.3.1` |
+| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.65.0` |
+| [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.4.0` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [analisis-audio.md](analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.1` |
 | [potong-senyap.md](potong-senyap.md) | `bun run potong-senyap`: rencana potong jeda senyap berbilangan bulat dari analisis audio, parameter bawaan, penerapan ke satu butir klip video di `timeline.json` (pecah, geser, validasi ketat, sumber tak ditimpa), batas bukti | `v1.1.0` |
@@ -136,6 +136,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-07 - v1.55.0
+
+- Kolom Versi `narasi-caption.md` v1.4.0, `log-keputusan.md` v1.65.0 (KP-146), dan baris `README.md` (indeks ini) v1.55.0.
 
 ### 2026-12-07 - v1.54.0
 
