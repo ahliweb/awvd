@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.26.0`
+- Version: `v1.27.0`
 - Last updated: `2026-12-06`
-- Changeset: `Mendaftarkan lint-komposisi.md v1.0.0 (#113) di tabel indeks dan peta dokumen; kolom Versi arsitektur.md v1.4.0, log-keputusan.md v1.38.0 (KP-110), dan baris README.md sendiri v1.26.0. Sebelumnya: Dokumen baru cek-komposisi.md v1.0.0 (bun run cek, #117) di indeks dan peta dokumen; kolom Versi aksesibilitas.md v1.10.0, log-keputusan.md v1.37.0 (KP-114), dan baris README.md sendiri v1.25.0.`
+- Changeset: `Mendaftarkan lembar-kontak.md v1.0.0 (#114) di tabel indeks dan peta dokumen; kolom Versi pedoman-produksi.md v1.3.0, log-keputusan.md v1.39.0 (KP-111), dan baris README.md sendiri v1.27.0. Sebelumnya: Mendaftarkan lint-komposisi.md v1.0.0 (#113) di tabel indeks dan peta dokumen; kolom Versi arsitektur.md v1.4.0, log-keputusan.md v1.38.0 (KP-110), dan baris README.md sendiri v1.26.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -31,9 +31,9 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [aksesibilitas.md](aksesibilitas.md) | Subtitle, kontras, kilatan, kontrol pratinjau, gerak, teks alternatif aset, peta fitur aksesibilitas | `v1.10.0` |
 | [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.11.1` |
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.8.0` |
-| [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.2.0` |
+| [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.3.0` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F8 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.27.0` |
-| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.38.0` |
+| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.39.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.3.1` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [sfx.md](sfx.md) | `bun run sfx`: sintesis efek suara prosedural (klik, pop, whoosh, thump, ding, kertas, ketik) ke WAV 48 kHz tanpa sampel pihak ketiga, skema `sfx.json` fail-closed, determinisme byte, batas bukti | `v1.0.0` |
@@ -41,8 +41,9 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [timeline.md](timeline.md) | `timeline.json` (skema 1): track, butir, transisi tumpang tindih, pemetaan waktu klip; validator `bun run timeline periksa`, aturan R01-R17 dan W01-W09, kebijakan kutipan turunan; templat render generik `templates/timeline/` dan rencana audio turunan | `v1.4.0` |
 | [penyunting.md](penyunting.md) | Penyunting pratinjau lokal F6: `bun run penyunting` (server `Bun.serve` berpengerasan, scrubber, grid track, frame identik piksel dengan render; penyuntingan dasar pindah, potong, ubah durasi, urungkan; ekspor `<nama>.sunting.json` hanya bila validator lolos; jalur tanpa seret; aksesibilitas yang diterapkan; penyimpangan dari rancangan) | `v2.2.0` |
 | [segmentasi-latar.md](segmentasi-latar.md) | Hapus latar lokal F5: modul segmentasi dan registri model bersha256 (#88), efek klip `hapusLatar` (#89; kondisi nyata, penyimpangan dari rancangan, uji dengan ORT palsu), inventaris model dan lisensi, uji CPU sintetis dan batas bukti, ORT opsional, EMA, keamanan sha256, data pribadi | `v1.2.0` |
+| [lembar-kontak.md](lembar-kontak.md) | `bun run lembar`: lembar kontak banyak frame dalam satu PNG dari satu sesi browser, pemilih frame, manifest, sel identik piksel dengan `--still`, kode keluar | `v1.0.0` |
 | [riset-rujukan-eksternal.md](riset-rujukan-eksternal.md) | Riset lima repo rujukan (HyperFrames, OneTake, Collage B-roll, Claude Animation Base, Lemo-Opuscar): lisensi dan batas pemakaian, ide yang diadopsi sebagai F7 dan F8, yang sengaja tidak diambil | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.26.0` |
+| [README.md](README.md) | Indeks ini | `v1.27.0` |
 
 ## Peta dokumen
 
@@ -78,6 +79,7 @@ flowchart TD
     CLI --> TML[timeline]
     TML --> KLP
     TML --> ASET
+    CLI --> LKT[lembar-kontak<br/>tinjau banyak frame F7]
     KLP --> SEG[segmentasi-latar<br/>modul dan efek klip F5]
     SEG --> LIS
     TML --> PNY[penyunting<br/>F6]
@@ -111,6 +113,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-06 - v1.27.0
+
+- Mendaftarkan `lembar-kontak.md` (v1.0.0, #114) di tabel indeks dan peta dokumen; kolom Versi `pedoman-produksi.md` v1.3.0, `log-keputusan.md` v1.39.0 (KP-111), dan baris `README.md` (indeks ini) v1.27.0.
 
 ### 2026-12-06 - v1.26.0
 
