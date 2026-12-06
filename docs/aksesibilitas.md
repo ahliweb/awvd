@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.10.0`
+- Version: `v1.10.1`
 - Last updated: `2026-12-06`
-- Changeset: `Peta fitur: baris cek komposisi otomatis (bun run cek, #117: teks luber, area aman, ukuran teks, kontras terukur dari piksel). Sebelumnya: Baris antarmuka penyunting: tombol Unduh cadangan (#98) dapat dioperasikan papan ketik tanpa pintasan karakter global.`
+- Changeset: `Peta fitur: baris cek keterbacaan teks layar dan jeda mati (bun run cek --sapu, #118). Sebelumnya: Peta fitur: baris cek komposisi otomatis (bun run cek, #117).`
 
 Aksesibilitas video yang dihasilkan awvd dan antarmuka pratinjaunya.
 
@@ -29,6 +29,7 @@ Aksesibilitas video yang dihasilkan awvd dan antarmuka pratinjaunya.
 | Kontras teks | `luminansRelatif`, `kontras`, `pilihTeksKontras` (WCAG 2.2 SC 1.4.3); preset jenis tidak boleh menurunkan kontras di bawah 4,5:1 | [api-runtime.md](api-runtime.md), [konsep-jenis-alur.md](konsep-jenis-alur.md) |
 | Area aman layar | `areaAman` | [api-runtime.md](api-runtime.md) |
 | Cek komposisi otomatis (teks keluar kanvas, di luar area aman, di bawah ukuran minimum `ukuranTeks` per audiens, kontras terukur dari piksel tangkapan, frame 0 kosong); penyaringan, bukan sertifikasi, dan elemen yang bergerak tidak dinilai | `bun run cek` (pengecualian per elemen `data-cek-izin` wajib beralasan) | [cek-komposisi.md](cek-komposisi.md) |
+| Cek keterbacaan teks layar: blok teks yang utuh terlihat lebih singkat dari `durasiBaca` profil audiens, teks yang tak pernah utuh, dan jeda mati 3 detik; penyaringan, caption dikecualikan | `bun run cek --sapu` | [cek-komposisi.md](cek-komposisi.md#mode-sapuan---sapu) |
 | Penonton buta warna | `periksaPalet`, `simulasiButaWarna`, `bedaWarna`, `paletOkabeIto` (WCAG 2.2 SC 1.4.1 dan 1.4.11) | [visual-audiens.md](visual-audiens.md#warna-dan-buta-warna) |
 | Ukuran teks terbaca | `ukuranTeks` (menurut sudut pandang, konteks tonton, dan audiens) | [visual-audiens.md](visual-audiens.md#ukuran-teks) |
 | Lansia, low vision, dan anak | Profil di `data/audiens.json` (ukuran teks, kontras 7:1, cps 13, tempo, elemen per adegan); `bun run konsep -- baru --audiens` | [visual-audiens.md](visual-audiens.md#profil-audiens) |
@@ -45,6 +46,10 @@ Caption yang dibuat ASR tidak boleh dianggap setara caption akurat tanpa tinjaua
 PDF SOP bertag (outline, bahasa `id`, tabel `th scope`) tetapi **tidak** mengklaim PDF/UA; lihat [sop.md](sop.md).
 
 ## Changelog
+
+### 2026-12-06 - v1.10.1
+
+- Peta fitur: baris cek keterbacaan teks layar dan jeda mati (`bun run cek --sapu`, #118).
 
 ### 2026-12-06 - v1.10.0
 

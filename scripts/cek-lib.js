@@ -7,8 +7,10 @@
  *     luar dirinya.
  *   - dekodePng dan ukurKontras: kontras diukur dari piksel tangkapan, bukan dari CSS.
  *   - evaluasiFrame: aturan murni (galat dan peringatan) atas kotak yang sudah dikumpulkan; tanpa
- *     browser, tanpa jam, tanpa acak. Daftar aturan ada di ATURAN_FRAME supaya mode lain (mis. sapuan
- *     keterbacaan berbasis durasi, #118) dapat menambah aturan tanpa mengubah pengumpulan.
+ *     browser, tanpa jam, tanpa acak. Daftar aturan ada di ATURAN_FRAME supaya mode lain dapat
+ *     menambah aturan tanpa mengubah pengumpulan.
+ *   - gridPng, bedaGrid, analisisSapuan: mode sapuan (`--sapu`, F7/06 #118): pelacakan blok teks antar
+ *     frame, durasi baca terhadap durasiBaca profil audiens, dan jeda mati dari tangkapan diperkecil.
  *
  * Ambang ukuran teks dan kontras berasal dari runtime.js (`ukuranTeks`, `kontras`, `areaAman`,
  * `areaAmanVertikal`) dan data/audiens.json; tidak ada angka ambang baru di sini selain batas WCAG
@@ -28,6 +30,9 @@ export const KODE = {
   "kontras-rendah": { tingkat: "peringatan", deskripsi: "kontras teks terukur dari piksel di bawah ambang WCAG 2.2 SC 1.4.3" },
   "frame0-kosong": { tingkat: "peringatan", deskripsi: "frame 0 tanpa konten tampak dan piksel seragam (thumbnail kosong)" },
   "izin-tanpa-alasan": { tingkat: "peringatan", deskripsi: "data-cek-izin tanpa alasan tidak menekan temuan" },
+  "teks-singkat": { tingkat: "peringatan", deskripsi: "(sapuan) blok teks utuh terlihat lebih singkat dari durasiBaca profil audiens ditambah jeda masuk" },
+  "teks-tak-utuh": { tingkat: "peringatan", deskripsi: "(sapuan) blok teks tidak pernah utuh terlihat (di dalam kanvas, tidak terpotong, opasitas efektif >= 0,9)" },
+  "jeda-mati": { tingkat: "peringatan", deskripsi: "(sapuan) tangkapan tidak berubah selama sedikitnya 3 detik" },
 };
 
 /** Toleransi (px) di luar tepi sebelum teks dianggap keluar; menyerap pembulatan subpiksel. */
@@ -44,8 +49,11 @@ const MAKS_SAMPEL = 20000;
 // ------------------------------------------------------------------ halaman
 /**
  * Dijalankan di halaman (lewat teks fungsinya). Mengembalikan objek JSON-aman:
- *   { kotak: [{ sel, x, y, w, h, fontPx, bobot, warna: [r,g,b,a], opasitas, izin: [teks...], cuplikan }],
- *     gambar: jumlah elemen gambar/svg/canvas/video yang tampak }
+ *   { kotak: [{ sel, x, y, w, h, fontPx, bobot, warna: [r,g,b,a], opasitas, izin: [teks...], cuplikan,
+ *              isi (teks penuh), caption (di bawah data-caption atau data-cek-caption),
+ *              terpotong (dipotong leluhur ber-overflow > 1 px) }],
+ *     gambar: jumlah elemen gambar/svg/canvas/video yang tampak,
+ *     izinDok: nilai data-cek-izin pada <html> dan <body> }
  * Kotak = gabungan persegi panjang teks (Range) dipotong oleh leluhur ber-overflow yang lebih kecil
  * dari kanvas; leluhur seukuran kanvas (mis. #layar) tidak memotong supaya luber tetap terdeteksi.
  * Elemen display:none, visibility bukan visible, atau tanpa teks tampak dilewati.
@@ -89,6 +97,11 @@ export function kumpulkanKotakTeks(lebar, tinggi) {
 
   const kotak = [];
   let gambar = 0;
+  const izinDok = [];
+  for (const a of [document.documentElement, document.body]) {
+    const v = a && a.getAttribute("data-cek-izin");
+    if (v) izinDok.push(v);
+  }
   const semua = [document.body].concat(Array.from(document.body.querySelectorAll("*")));
   for (const el of semua) {
     if (LEWATI[el.tagName]) continue;
@@ -96,11 +109,12 @@ export function kumpulkanKotakTeks(lebar, tinggi) {
     if (cs.display === "none" || cs.visibility !== "visible") continue;
 
     // opasitas efektif, skala transform, dan pemotongan oleh leluhur
-    let opasitas = 1, skala = 1, tersembunyi = false;
+    let opasitas = 1, skala = 1, tersembunyi = false, caption = false;
     const klip = [];
     for (let a = el; a; a = a.parentElement) {
       const sa = getComputedStyle(a);
       if (sa.display === "none") { tersembunyi = true; break; }
+      if (a.hasAttribute("data-caption") || a.hasAttribute("data-cek-caption")) caption = true;
       opasitas *= parseFloat(sa.opacity);
       skala *= skalaTransform(sa);
       if (a !== el && (sa.overflowX !== "visible" || sa.overflowY !== "visible")) {
@@ -128,11 +142,13 @@ export function kumpulkanKotakTeks(lebar, tinggi) {
       }
     }
     if (!(x1 > x0 && y1 > y0)) continue;
+    const asli = [x0, y0, x1, y1];
     for (const r of klip) {
       x0 = Math.max(x0, r.left); y0 = Math.max(y0, r.top);
       x1 = Math.min(x1, r.right); y1 = Math.min(y1, r.bottom);
     }
     if (!(x1 > x0 && y1 > y0)) continue;
+    const terpotong = Math.abs(x0 - asli[0]) > 1 || Math.abs(y0 - asli[1]) > 1 || Math.abs(x1 - asli[2]) > 1 || Math.abs(y1 - asli[3]) > 1;
 
     const izin = [];
     for (let a = el; a; a = a.parentElement) {
@@ -157,9 +173,10 @@ export function kumpulkanKotakTeks(lebar, tinggi) {
       opasitas: bulat(opasitas),
       izin,
       cuplikan: isi.length > 24 ? isi.slice(0, 24) + "..." : isi,
+      isi, caption, terpotong,
     });
   }
-  return { kotak, gambar };
+  return { kotak, gambar, izinDok };
 }
 
 /** Skrip yang disuntikkan ke halaman sebelum skrip komposisi: membungkus window.video.renderFrame. */
@@ -320,9 +337,11 @@ export function aturanDariAudiens(dataAudiens, profil, konteks) {
   });
   const pengali = Math.max(...daftar.map((n) => n.pengaliUkuranTeks));
   const kontrasTeks = Math.max(...daftar.map((n) => n.kontrasTeksMin));
+  const cps = Math.min(...daftar.map((n) => n.cps ?? 17));
   return {
     profil: [...profil],
     pengaliUkuranTeks: pengali,
+    cps,
     kontrasTeks,
     // WCAG 2.2 SC 1.4.3 (teks besar 3:1) dan 1.4.6 (AAA teks besar 4,5:1)
     kontrasTeksBesar: kontrasTeks >= 7 ? 4.5 : 3,
@@ -462,6 +481,11 @@ export function evaluasiFrame(p) {
   const mentah = [];
   for (const fn of ATURAN_FRAME) mentah.push(...fn(konteksAturan));
 
+  return jadikanTemuan(mentah, p.frame);
+}
+
+/** Ubah hasil aturan mentah menjadi temuan, dengan menerapkan data-cek-izin dari kotak teksnya. */
+function jadikanTemuan(mentah, frame) {
   const temuan = [];
   for (const t of mentah) {
     const k = t.kotakTeks;
@@ -469,10 +493,10 @@ export function evaluasiFrame(p) {
       const izin = uraiIzin(k.izin).filter((i) => i.kode === t.kode);
       if (izin.some((i) => i.alasan)) continue; // dikecualikan dengan alasan
       if (izin.length) {
-        temuan.push({ frame: p.frame, kode: "izin-tanpa-alasan", tingkat: KODE["izin-tanpa-alasan"].tingkat, selektor: k.sel, kotak: kotakRingkas(k), pesan: `data-cek-izin untuk ${t.kode} tanpa alasan tidak menekan temuan` });
+        temuan.push({ frame, kode: "izin-tanpa-alasan", tingkat: KODE["izin-tanpa-alasan"].tingkat, selektor: k.sel, kotak: kotakRingkas(k), pesan: `data-cek-izin untuk ${t.kode} tanpa alasan tidak menekan temuan` });
       }
     }
-    const baris = { frame: p.frame, kode: t.kode, tingkat: KODE[t.kode].tingkat, selektor: k ? k.sel : null, kotak: k ? kotakRingkas(k) : null, pesan: t.pesan };
+    const baris = { frame, kode: t.kode, tingkat: KODE[t.kode].tingkat, selektor: k ? k.sel : null, kotak: k ? kotakRingkas(k) : null, pesan: t.pesan };
     if (t.rasio !== undefined) baris.rasio = t.rasio;
     temuan.push(baris);
   }
@@ -507,4 +531,173 @@ export function formatTabel(temuan) {
   }
   const lebar = baris[0].slice(0, 5).map((_, c) => Math.max(...baris.map((b) => b[c].length)));
   return baris.map((b) => b.slice(0, 5).map((s, c) => s.padEnd(lebar[c])).join("  ") + "  " + b[5]).join("\n");
+}
+
+// ------------------------------------------------------------------ sapuan
+/** Jeda masuk (detik) ditambahkan ke durasiBaca: waktu mata menemukan teks yang baru muncul. */
+export const JEDA_MASUK_DETIK = 0.4;
+/** Tangkapan yang tidak berubah selama sedikitnya ini (detik) dilaporkan sebagai jeda mati. */
+export const JEDA_MATI_DETIK = 3;
+/** Opasitas efektif minimum agar blok teks dihitung utuh terlihat. */
+export const OPASITAS_UTUH = 0.9;
+/** Alfa total di bawah ini dianggap tak tampak (menutup blok); sama dengan evaluasiFrame. */
+const ALFA_TAMPAK = 0.05;
+/** Kolom grid tangkapan diperkecil; baris mengikuti rasio bingkai. */
+export const KOLOM_GRID = 64;
+/** Selisih rata-rata kanal (0..255) per sel grid di atas ini dihitung sebagai perubahan piksel. */
+export const AMBANG_BEDA_GRID = 3;
+
+/** Perkecil tangkapan ke grid rata-rata kotak (kolom x baris, RGB). Deterministik, bilangan bulat. */
+export function gridPng(png, kolom = KOLOM_GRID) {
+  const k = Math.max(1, Math.min(kolom, png.w));
+  const b = Math.max(1, Math.min(Math.round((k * png.h) / png.w), png.h));
+  const data = new Uint8Array(k * b * 3);
+  for (let j = 0; j < b; j++) {
+    const y0 = Math.floor((j * png.h) / b), y1 = Math.max(y0 + 1, Math.floor(((j + 1) * png.h) / b));
+    for (let i = 0; i < k; i++) {
+      const x0 = Math.floor((i * png.w) / k), x1 = Math.max(x0 + 1, Math.floor(((i + 1) * png.w) / k));
+      let r = 0, g = 0, bl = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const o = (y * png.w + x) * 4;
+          r += png.data[o]; g += png.data[o + 1]; bl += png.data[o + 2];
+        }
+      }
+      const n = (y1 - y0) * (x1 - x0);
+      const t = (j * k + i) * 3;
+      data[t] = Math.round(r / n); data[t + 1] = Math.round(g / n); data[t + 2] = Math.round(bl / n);
+    }
+  }
+  return { k, b, data };
+}
+
+/** true bila ada sel grid yang berbeda lebih dari `ambang` pada salah satu kanal. */
+export function bedaGrid(a, c, ambang = AMBANG_BEDA_GRID) {
+  if (a.k !== c.k || a.b !== c.b) return true;
+  for (let i = 0; i < a.data.length; i++) if (Math.abs(a.data[i] - c.data[i]) > ambang) return true;
+  return false;
+}
+
+const adaHuruf = (t) => /\p{L}/u.test(t);
+/** Teks berikutnya melanjutkan blok: sama, tumbuh atau menyusut sebagai awalan, atau sama-sama tanpa huruf (angka berjalan). */
+function bersambung(lama, baru) {
+  return lama === baru || baru.startsWith(lama) || lama.startsWith(baru) || (!adaHuruf(lama) && !adaHuruf(baru));
+}
+
+const bulat2 = (n) => Math.round(n * 100) / 100;
+const detikTeks = (n) => String(bulat2(n)).replace(".", ",");
+
+/**
+ * Analisis sapuan: pelacakan blok teks antar frame, aturan durasi baca, dan jeda mati. Murni.
+ *
+ * Blok = satu elemen (selektor dan urutannya) selama teksnya bersambung: sama, tumbuh sebagai awalan
+ * (efek ketik) atau menyusut, atau sama-sama tanpa huruf (angka berjalan). Teks akhir blok = teks
+ * terpanjang (angka berjalan: yang terakhir). Blok ditutup bila elemen hilang, tak tampak (alfa total
+ * < 5%), atau teksnya berganti tak bersambung. Elemen caption (data-caption, data-cek-caption)
+ * dilewati karena diatur oleh lint subtitle (`periksa --subtitle`).
+ *
+ * Sampel utuh = teks sama dengan teks akhir, di dalam kanvas (toleransi 1 px), tidak terpotong
+ * leluhur, opasitas efektif >= 0,9. Durasi utuh = deret sampel utuh berurutan terpanjang, dihitung
+ * batas bawahnya: (frame akhir - frame awal + 1) / fps. Minimum = durasiBaca(teks akhir, { cps profil
+ * paling lambat }) + JEDA_MASUK_DETIK.
+ *
+ * Jeda mati = sampel berurutan yang grid tangkapannya tidak menyimpang lebih dari ambang dari sampel
+ * jangkar (pergeseran lambat menumpuk terhadap jangkar), batas bawah (frame akhir - awal + 1) / fps
+ * >= JEDA_MATI_DETIK.
+ *
+ * @param {object} p
+ * @param {number} p.fps
+ * @param {number} p.lebar
+ * @param {number} p.tinggi
+ * @param {{frame:number,kotak:object[],grid:object,izinDok?:string[]}[]} p.sampel urut menurut frame
+ * @param {ReturnType<typeof aturanDariAudiens>} p.aturan
+ * @returns {{temuan: object[], blok: object[]}}
+ */
+export function analisisSapuan(p) {
+  const { fps, lebar, tinggi, sampel } = p;
+  const cps = p.aturan.cps ?? 17;
+  const utuhDi = (k) => !k.terpotong && k.opasitas >= OPASITAS_UTUH &&
+    k.x >= -TOLERANSI_PX && k.y >= -TOLERANSI_PX && k.x + k.w <= lebar + TOLERANSI_PX && k.y + k.h <= tinggi + TOLERANSI_PX;
+
+  // ---- pelacakan blok
+  const aktif = new Map();
+  const semuaBlok = [];
+  for (const s of sampel) {
+    const hadir = new Set();
+    const hitung = new Map();
+    for (const k of s.kotak) {
+      if (k.caption || !k.isi || k.warna[3] * k.opasitas < ALFA_TAMPAK) continue;
+      const n = hitung.get(k.sel) || 0;
+      hitung.set(k.sel, n + 1);
+      const kunci = k.sel + "|" + n;
+      hadir.add(kunci);
+      let b = aktif.get(kunci);
+      if (b && !bersambung(b.teksTerakhir, k.isi)) { aktif.delete(kunci); b = undefined; }
+      if (!b) {
+        b = { sel: k.sel, izin: k.izin || [], mulai: s.frame, entri: [] };
+        aktif.set(kunci, b);
+        semuaBlok.push(b);
+      }
+      b.teksTerakhir = k.isi;
+      b.entri.push({ frame: s.frame, isi: k.isi, utuhPosisi: utuhDi(k), kotak: k });
+    }
+    for (const kunci of [...aktif.keys()]) if (!hadir.has(kunci)) aktif.delete(kunci);
+  }
+
+  // ---- aturan durasi baca dan tak pernah utuh
+  const mentah = [];
+  const blok = [];
+  for (const b of semuaBlok) {
+    let teksAkhir = b.entri[0].isi;
+    const angkaSaja = !adaHuruf(teksAkhir);
+    for (const e of b.entri) if (angkaSaja ? true : e.isi.length >= teksAkhir.length) teksAkhir = e.isi;
+    // deret sampel utuh berurutan terpanjang (berurutan dalam daftar sampel blok, yang selalu bersambung)
+    let terbaik = null, saatIni = null;
+    for (const e of b.entri) {
+      if (e.isi === teksAkhir && e.utuhPosisi) {
+        saatIni = saatIni ? { ...saatIni, akhir: e.frame } : { awal: e.frame, akhir: e.frame, kotak: e.kotak };
+        if (!terbaik || saatIni.akhir - saatIni.awal > terbaik.akhir - terbaik.awal) terbaik = saatIni;
+      } else saatIni = null;
+    }
+    const perlu = runtime.durasiBaca(teksAkhir, { cps }).detik + JEDA_MASUK_DETIK;
+    const utuh = terbaik ? (terbaik.akhir - terbaik.awal + 1) / fps : 0;
+    const wakil = terbaik ? terbaik.kotak : b.entri[0].kotak;
+    const kotakTeks = { ...wakil, izin: b.izin, cuplikan: teksAkhir.length > 24 ? teksAkhir.slice(0, 24) + "..." : teksAkhir };
+    blok.push({
+      selektor: b.sel, teks: kotakTeks.cuplikan, mulai: b.entri[0].frame, akhir: b.entri[b.entri.length - 1].frame,
+      utuhDetik: bulat2(utuh), perluDetik: bulat2(perlu),
+    });
+    const frame = terbaik ? terbaik.awal : b.entri[0].frame;
+    if (!terbaik) {
+      mentah.push({ frame, kode: "teks-tak-utuh", kotakTeks, pesan: `teks "${kotakTeks.cuplikan}" tidak pernah utuh terlihat (di dalam kanvas ${lebar}x${tinggi}, tidak terpotong, opasitas >= ${OPASITAS_UTUH})` });
+    } else if (utuh < perlu) {
+      mentah.push({ frame, kode: "teks-singkat", kotakTeks, pesan: `teks "${kotakTeks.cuplikan}" utuh terlihat ${detikTeks(utuh)} s, kurang dari ${detikTeks(perlu)} s (durasiBaca ${cps} cps + jeda masuk ${detikTeks(JEDA_MASUK_DETIK)} s)` });
+    }
+  }
+  const temuan = [];
+  for (const m of mentah) temuan.push(...jadikanTemuan([m], m.frame));
+
+  // ---- jeda mati
+  const izinDok = uraiIzin(sampel.flatMap((s) => s.izinDok || [])).filter((i) => i.kode === "jeda-mati");
+  const tekan = izinDok.some((i) => i.alasan);
+  if (izinDok.length && !tekan) {
+    temuan.push({ frame: null, kode: "izin-tanpa-alasan", tingkat: KODE["izin-tanpa-alasan"].tingkat, selektor: null, kotak: null, pesan: "data-cek-izin untuk jeda-mati tanpa alasan tidak menekan temuan" });
+  }
+  if (!tekan && sampel.length) {
+    const tutup = (awal, akhir) => {
+      const detik = (sampel[akhir].frame - sampel[awal].frame + 1) / fps;
+      if (detik >= JEDA_MATI_DETIK) {
+        temuan.push({
+          frame: sampel[awal].frame, kode: "jeda-mati", tingkat: KODE["jeda-mati"].tingkat, selektor: null, kotak: null,
+          pesan: `tangkapan tidak berubah sedikitnya ${detikTeks(detik)} s (frame ${sampel[awal].frame} sampai ${sampel[akhir].frame}); minimum ${JEDA_MATI_DETIK} s`,
+        });
+      }
+    };
+    let jangkar = 0;
+    for (let i = 1; i < sampel.length; i++) {
+      if (bedaGrid(sampel[jangkar].grid, sampel[i].grid)) { tutup(jangkar, i - 1); jangkar = i; }
+    }
+    tutup(jangkar, sampel.length - 1);
+  }
+  return { temuan, blok };
 }

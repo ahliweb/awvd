@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.0.0`
+- Version: `v1.1.0`
 - Last updated: `2026-12-06`
-- Changeset: `Dokumen baru: bun run cek (F7/05, #117): kode temuan, ambang dari ukuranTeks dan data audiens, cara ukur kontras dari piksel dan batasnya, pengecualian data-cek-izin, kode keluar, format JSON.`
+- Changeset: `Mode sapuan --sapu [langkah] (F7/06, #118): kode teks-singkat, teks-tak-utuh, jeda-mati, pelacakan blok teks, ambang dan cara hitung, atribut data-caption dan data-cek-caption, format JSON sapuan. Sebelumnya: Dokumen baru: bun run cek (F7/05, #117).`
 
 `bun run cek <komposisi.html>` membuka komposisi di sesi render, merender beberapa frame sampel, lalu melaporkan masalah tata letak dan keterbacaan **per elemen dan per frame** sebelum render penuh. Ini melengkapi `bun run periksa` ([pemeriksaan-mutu.md](pemeriksaan-mutu.md)) yang bekerja pada MP4 dan tidak tahu elemen mana yang bermasalah. Helper `kontras`, `areaAman`, `areaAmanVertikal`, dan `ukuranTeks` ([api-runtime.md](api-runtime.md), [visual-audiens.md](visual-audiens.md)) dipanggil otomatis di sini.
 
@@ -15,6 +15,8 @@ Konsep audit DOM terinspirasi alat sejenis berlisensi Apache-2.0; rancangan, nam
 ```text
 bun run cek <komposisi.html> [--sampel N] [--frame a,b] [--props JSON | --props-file F]
                              [--audiens P[,P2]] [--konteks K] [--json] [--ketat] [--browser PATH]
+bun run cek <komposisi.html> --sapu [langkah] [--props JSON | --props-file F] [--audiens P[,P2]]
+                             [--json] [--ketat] [--browser PATH]
 ```
 
 | Opsi | Arti |
@@ -26,6 +28,7 @@ bun run cek <komposisi.html> [--sampel N] [--frame a,b] [--props JSON | --props-
 | `--konteks K` | Konteks tonton `ukuranTeks` (`tv`, `laptop`, `ponselLanskap`, `ponselVertikalPenuh`, `ponselPotret169`); bawaan `ponselLanskap`, atau `ponselVertikalPenuh` untuk bingkai potret |
 | `--json` | Keluaran JSON (lihat di bawah) |
 | `--ketat` | Peringatan juga membuat kode keluar 2 |
+| `--sapu [langkah]` | Mode sapuan keterbacaan dan jeda mati ([lihat di bawah](#mode-sapuan---sapu)); `langkah` dalam frame, tidak dapat digabung dengan `--sampel` atau `--frame` |
 
 **Kode keluar:** `0` tanpa galat; `2` ada galat (atau peringatan dengan `--ketat`); `1` galat pemakaian atau komposisi gagal dibuka (berkas tidak ada, `window.video` tidak terdefinisi, jaringan diblokir, browser tidak ditemukan). Keluaran tabel: frame, tingkat, kode, selektor ringkas, kotak (`x,y lebarxtinggi`), pesan.
 
@@ -51,6 +54,9 @@ Kode bersifat stabil (dipakai oleh `data-cek-izin`, skrip, dan JSON).
 | `kontras-rendah` | peringatan | Kontras teks terukur dari piksel di bawah 4,5:1 (3:1 untuk teks besar); profil dengan `kontrasTeksMin` 7 (lansia, low vision) memakai 7:1 dan 4,5:1 (WCAG 2.2 SC 1.4.3 dan 1.4.6) |
 | `frame0-kosong` | peringatan | Frame 0 tanpa teks atau gambar tampak **dan** piksel seragam (toleransi 3 per kanal); thumbnail dan pratinjau akan kosong |
 | `izin-tanpa-alasan` | peringatan | `data-cek-izin` untuk suatu kode tanpa alasan: izin tidak menekan temuan |
+| `teks-singkat` | peringatan | (sapuan) blok teks utuh terlihat lebih singkat dari `durasiBaca` profil audiens ditambah jeda masuk |
+| `teks-tak-utuh` | peringatan | (sapuan) blok teks tidak pernah utuh terlihat |
+| `jeda-mati` | peringatan | (sapuan) tangkapan tidak berubah selama sedikitnya 3 detik |
 
 "Teks besar" menurut WCAG: font efektif >= 24 px, atau >= 18,66 px dan bobot >= 700 (piksel bingkai video, bukan piksel CSS perangkat).
 
@@ -72,6 +78,49 @@ Keterbatasan yang diketahui:
 **Ambang ukuran teks.** Diambil dari `ukuranTeks` (sudut pandang, konteks tonton, dan pengali audiens, [visual-audiens.md](visual-audiens.md#ukuran-teks)) tanpa angka baru. Pada 1080p, profil `umum`, konteks `ponselLanskap`, peran terkecil ("keterangan") bernilai 39 px; pada 720p, 26 px. Konteks tonton adalah asumsi geometri perangkat, sehingga `teks-kecil` adalah peringatan, bukan galat.
 
 **Bagaimana halaman diinstrumentasi.** Sesi dibuka lewat `bukaSesi` dan `buatJaring` dari `render-sesi.mjs` (hanya impor; pemblokiran jaringan sama dengan render). Karena sesi tidak mengekspor halaman, `cek.mjs` menulis salinan sementara komposisi di folder sementara dengan `<base href>` ke folder asli dan skrip yang membungkus `window.video.renderFrame`; hasil pengukuran dikirim lewat `console.error` berpenanda yang ditangkap `log` sesi. Berkas asli tidak diubah. Akibatnya: hanya berkas lokal (bukan URL http/https), `<base>` bawaan komposisi ditimpa, dan komposisi yang membaca `location.search` tidak melihat query aslinya.
+
+## Mode sapuan (`--sapu`)
+
+Mode sampel menilai tata letak di beberapa frame, tetapi tidak tahu **berapa lama** teks terlihat. `--sapu [langkah]` menelusuri frame berurutan dengan langkah tetap, melacak blok teks antar frame, dan melaporkan teks yang hilang sebelum sempat dibaca, teks yang tidak pernah utuh, dan jeda mati. Teks dibaca dari DOM; komposisi tidak perlu mendaftarkan teksnya. Mode ini terpisah dari mode sampel: aturan tata letak, ukuran, dan kontras di atas tidak dijalankan (jalankan `cek` tanpa `--sapu` untuk itu), dan keluaran mode sampel tidak berubah.
+
+```text
+bun run cek templates/contoh-dasar/index.html --props-file templates/contoh-dasar/props.json --sapu
+bun run cek komposisi.html --sapu 10 --audiens lansia --json
+```
+
+**Langkah.** Dalam frame. Bawaan `round(fps / 5)` (0,2 detik; 6 frame pada 30 fps), dinaikkan bila perlu supaya paling banyak 600 sampel; frame terakhir selalu ikut. Langkah eksplisit dipakai apa adanya. Biaya sekitar satu render dan tangkapan per sampel: templat `contoh-dasar` (180 frame) selesai dalam sekitar 3 detik. Blok yang tampil lebih singkat dari satu langkah dapat tidak terlihat sama sekali; perkecil langkah bila perlu.
+
+```mermaid
+flowchart LR
+    F[frame 0, L, 2L ... akhir] --> K[kotak teks + isi penuh<br/>tangkapan diperkecil 64 kolom]
+    K --> B[pelacakan blok<br/>per elemen dan teks bersambung]
+    K --> J[jeda mati<br/>sel grid vs jangkar]
+    B --> D{utuh terlihat >= durasiBaca + jeda masuk?}
+    D -->|tidak| T[teks-singkat atau teks-tak-utuh]
+    J -->|>= 3 detik| M[jeda-mati]
+```
+
+**Blok teks.** Satu blok = satu elemen (selektor dan urutannya di antara selektor yang sama) selama teksnya bersambung: sama, tumbuh atau menyusut sebagai **awalan** (efek ketik), atau sama-sama tanpa huruf (angka berjalan, mis. penghitung `0%` sampai `100%`). Teks akhir blok = teks terpanjang (angka berjalan: yang terakhir). Blok ditutup bila elemen hilang, tak tampak (alfa total < 5%), atau teksnya berganti ke teks yang tak bersambung (blok baru). Teks yang diketik karena itu dinilai dari saat **teks akhirnya lengkap**, bukan dari awal mengetik.
+
+**Elemen caption dikecualikan** karena diatur lint subtitle (`periksa --subtitle`, [narasi-caption.md](narasi-caption.md)). Penandanya: atribut `data-caption` (dipasang otomatis oleh `captionHtml` runtime) atau `data-cek-caption` (untuk caption buatan sendiri) pada elemen teks atau leluhurnya.
+
+**Utuh terlihat.** Sampel dihitung utuh bila teks sama dengan teks akhir blok, kotaknya seluruhnya di dalam kanvas (toleransi 1 px), **tidak terpotong** leluhur ber-`overflow` yang lebih kecil dari kanvas (lebih dari 1 px), dan opasitas efektif >= 0,9. Durasi utuh = deret sampel utuh berurutan terpanjang, dihitung sebagai batas bawah `(frame akhir - frame awal + 1) / fps`, sehingga temuan tidak muncul karena kuantisasi langkah.
+
+**Durasi minimum.** `durasiBaca(teks akhir, { cps }).detik + 0,4 detik`, dengan `cps` profil audiens (bawaan 17; `lansia` 14, `anak` 13; beberapa profil memakai yang terkecil) dan 0,4 detik jeda masuk untuk mata menemukan teks yang baru muncul. Batas bawah dan atas `durasiBaca` (5/6 detik sampai 7 detik) berlaku. `teks-singkat` memuat durasi terukur dan minimum di pesannya; `frame` adalah awal deret utuh. `teks-tak-utuh` berlaku bagi blok yang tidak pernah memenuhi syarat utuh: teks berjalan yang lebih lebar dari kanvas, teks terpotong pagar, atau teks yang tetap redup (opasitas < 0,9); `frame` adalah kemunculan pertama.
+
+**Jeda mati.** Tiap tangkapan diperkecil ke grid rata-rata kotak 64 kolom (baris mengikuti rasio bingkai). Sampel berurutan dianggap tidak berubah selama tidak ada sel dengan selisih kanal lebih dari 3 (dari 255) terhadap sampel **jangkar** (sampel pertama deret); membandingkan dengan jangkar, bukan sampel sebelumnya, membuat pergeseran lambat yang menumpuk memutus deret. Deret yang batas bawahnya `(frame akhir - frame awal + 1) / fps` mencapai 3 detik dilaporkan sekali, `frame` = awal deret. Layar diam yang disengaja (kartu judul statis, jeda dramatis) ditekan dengan `data-cek-izin="jeda-mati <alasan>"` pada `<html>` atau `<body>`; izin tanpa alasan menambah `izin-tanpa-alasan`.
+
+**Pengecualian.** `data-cek-izin="teks-singkat <alasan>"` atau `teks-tak-utuh` pada elemen teks atau leluhurnya, sama seperti di atas.
+
+Batasan:
+
+- Penyaringan: teks yang tertutup elemen lain, teks di dalam gambar atau kanvas, dan kecepatan baca yang sebenarnya (naratif, bahasa, tipografi) tidak dinilai; `cps` adalah pedoman subtitle, bukan batas baca teks bebas.
+- Teks dekoratif redup (opasitas < 0,9 yang disengaja) menjadi `teks-tak-utuh`; tekan dengan `data-cek-izin`.
+- Elemen yang bertukar teks tak bersambung tiap beberapa frame (mis. label yang berganti isi) dilacak sebagai banyak blok singkat dan menghasilkan banyak `teks-singkat`; itu akurat bagi pembaca, tetapi bisa ramai pada HUD.
+- Gerak sangat lambat (selisih per sel di bawah ambang sepanjang 3 detik terhadap jangkar) dihitung diam.
+- Pencocokan angka di layar dengan sumber fakta dan asersi gerak di luar cakupan.
+
+**Format JSON sapuan.** Kepala sama dengan mode sampel (`versi`, `komposisi`, `kanvas`, `audiens`, `konteks`), lalu `mode: "sapu"`, `sapuan: { langkah, jumlahSampel, cps }`, `blok` (tiap blok: `selektor`, `teks` ringkas, `mulai`, `akhir`, `utuhDetik`, `perluDetik`), `temuan`, dan `ringkasan`; tanpa kunci `sampel`. Keluaran deterministik (dua kali jalan identik).
 
 ## Pengecualian per elemen
 
@@ -109,9 +158,13 @@ Uji `bun run uji:cek` menjalankan `cek` pada templat yang bisa dibuka tanpa pers
 
 ## Perluasan
 
-Aturan ada di `scripts/cek-lib.js` sebagai daftar `ATURAN_FRAME` (fungsi murni dari konteks frame ke temuan), terpisah dari pengumpulan kotak (`kumpulkanKotakTeks`, dijalankan di halaman) dan dari pengukuran piksel. Mode lain, mis. sapuan keterbacaan berbasis durasi dan jeda mati, menambah aturan atau fungsi pengumpul tanpa mengubah yang ada. Itu belum ada di dokumen ini.
+Aturan mode sampel ada di `scripts/cek-lib.js` sebagai daftar `ATURAN_FRAME` (fungsi murni dari konteks frame ke temuan), terpisah dari pengumpulan kotak (`kumpulkanKotakTeks`, dijalankan di halaman) dan dari pengukuran piksel. Mode sapuan memakai pengumpul yang sama (yang kini juga mengembalikan teks penuh, penanda caption, status terpotong, dan `data-cek-izin` dokumen) dan fungsi murni `analisisSapuan` (pelacakan blok, durasi baca, jeda mati) tanpa mengubah `ATURAN_FRAME`. Mode lain menambah fungsi sejenis.
 
 ## Changelog
+
+### 2026-12-06 - v1.1.0
+
+- Mode sapuan `--sapu [langkah]` (#118): kode `teks-singkat`, `teks-tak-utuh`, `jeda-mati`; pelacakan blok teks, atribut `data-caption` dan `data-cek-caption`, ambang dan cara hitung, format JSON sapuan, dan batasannya.
 
 ### 2026-12-06 - v1.0.0
 
