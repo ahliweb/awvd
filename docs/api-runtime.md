@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.7.0`
+- Version: `v1.8.0`
 - Last updated: `2026-12-06`
-- Changeset: `Menambahkan tahan, benihDidih, kurvaMonoton, dan sampul (F8/01): helper murni untuk gerak bergaya tangan dan lintasan halus, beserta kontrak nilai di luar rentang, clamp, dan validasi. Sebelumnya: catatan Audio di Pemetaan waktu klip (speed konstan dan ramp diregangkan atempo).`
+- Changeset: `Bagian Props dan skema props: kontrak props yang diterima komposisi, skema props opsional (bawaan diterapkan renderer, kunci tak dikenal ditolak), dan batas ?props= (F8/08, #127, KP-124). Sebelumnya: Menambahkan tahan, benihDidih, kurvaMonoton, dan sampul (F8/01) ke tabel API.`
 
 Referensi API `scripts/runtime.js`, yang dimuat komposisi lewat `<script src=".../scripts/runtime.js">`. Konsep komposisi dan protokol dengan renderer ada di [arsitektur.md](arsitektur.md); dasar riset dan checklist pemakaian helper ada di [pedoman-produksi.md](pedoman-produksi.md).
 
@@ -105,6 +105,12 @@ const peta = petaWaktuKlip(ramp, 61); // peta[60] === 119, frame sumber terbesar
 
 **Audio.** `petaWaktuKlip` hanya memetakan gambar. `scripts/audio.mjs` memakai fungsi yang sama untuk meregangkan audio klip ber-speed (konstan dan ramp) dengan `atempo` sinkron dalam 1 frame, jangkauan 0,5 sampai 4x ([video-tertanam-audio.md](video-tertanam-audio.md#audio-klip-ber-speed-atempo)). Reverse dan freeze tidak punya pemetaan audio, jadi klip itu harus dibisukan di rencana audio agar suara tidak lepas dari gambar.
 
+## Props dan skema props
+
+`ctx.props` (argumen kedua `render`) adalah objek yang sama dengan `window.videoProps`: dari `--props`/`--props-file` (atau `?props=` saat pratinjau), dan bila komposisi punya **skema props** (`props.skema.json` di foldernya atau `--skema-props`), yaitu props yang sudah divalidasi dan diberi nilai bawaan oleh `render.mjs` sebelum Chromium diluncurkan. Komposisi dengan skema boleh langsung membaca `ctx.props.kunci` tanpa menulis bawaan di kode; kuncinya terjamin ada, berjenis benar, dan dalam batas. Tanpa skema `ctx.props` tetap JSON bebas seperti sebelumnya dan komposisi menjaga bawaannya sendiri (mis. `Object.assign({ judul: "..." }, ctx.props)`).
+
+Yang **tidak** dijalankan: validasi `?props=` di pratinjau browser (hanya `render.mjs` dan `bun run props periksa` yang memvalidasi), jadi pratinjau dengan props salah tidak diperingatkan. Format skema, jenis, dan perilakunya: [props-skema.md](props-skema.md).
+
 ## Mode URL
 
 Mode URL (tanpa query: diam menunggu renderer): `?preview`, `?frame=N`, `?props={...}`.
@@ -138,6 +144,10 @@ Sumber tiap helper (rincian dan tingkat buktinya ada di baris tabel di atas dan 
 | `presetJenis` | Preset bertingkat bukti ([konsep-jenis-alur.md](konsep-jenis-alur.md#tingkat-bukti)) |
 
 ## Changelog
+
+### 2026-12-06 - v1.8.0
+
+- Bagian Props dan skema props (F8/08, #127, KP-124): `ctx.props` setelah validasi dan nilai bawaan skema, dan batas `?props=` (tidak divalidasi). API runtime tidak berubah.
 
 ### 2026-12-06 - v1.7.0
 

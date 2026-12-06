@@ -61,6 +61,21 @@
       "atribusiTampil": "tidak",
       "ai": { "status": "tidak" },
       "audio": { "peran": "musik" }
+    },
+    {
+      "id": "efek-pop",
+      "jenis": "audio",
+      "berkas": "aset/efek-pop.wav",
+      "sha256": "7ca8753e413eda5eedc704b7e6d16eb8997552ea663cb5e0444c07a7a73aa7d7",
+      "judul": "Efek pop contoh (prosedural)",
+      "pencipta": "Proyek awvd",
+      "sumberUrl": "https://github.com/ahliweb/awvd",
+      "lisensi": "MILIK-SENDIRI",
+      "tanggalAkses": "2026-12-06",
+      "perubahan": "tidak ada (dibuat prosedural oleh bun run sfx, tanpa sampel pihak ketiga)",
+      "atribusiTampil": "tidak",
+      "ai": { "status": "tidak" },
+      "audio": { "peran": "efek" }
     }
   ]
 }

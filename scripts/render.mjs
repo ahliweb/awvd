@@ -3,7 +3,7 @@
  * video-terprogram / render.mjs — render komposisi web menjadi MP4 (atau satu PNG).
  *
  *   bun render.mjs <komposisi.html|URL> --out hasil.mp4
- *        [--props '{"judul":"..."}' | --props-file p.json]
+ *        [--props '{"judul":"..."}' | --props-file p.json] [--skema-props props.skema.json]
  *        [--dari N] [--sampai M] [--skala 1] [--crf 18]
  *        [--audio musik.mp3] [--kenyaringan web|siaran|mati]
  *        [--subtitle teks.vtt|.srt] [--bahasa ind]
@@ -23,6 +23,10 @@
  * dan dipakai ulang hanya bila seluruh kunci sama (lingkungan, props, konfigurasi, parameter encode,
  * isi halaman dan semua berkas lokal yang dimuatnya); render ulang yang identik atau lanjutan setelah
  * gagal melewati segmen yang sudah jadi, dengan MP4 byte-identik terhadap render tanpa cache.
+ * Skema props (opt-in, KP-124): bila ada `props.skema.json` di folder komposisi (atau --skema-props F), props
+ * divalidasi terhadapnya SEBELUM Chromium diluncurkan (kode keluar 2 beserta jalur kunci), nilai bawaan skema
+ * diterapkan, dan props hasilnya yang disuntikkan, dipakai pekerja, dan masuk kunci cache. Tanpa skema,
+ * props, keluaran, kunci cache, dan byte MP4 sama persis seperti sebelumnya. Lihat docs/props-skema.md.
  * Tidak ada file sementara per frame; berkas sementara per render ada di folder unik dan dibersihkan.
  *
  * Jaringan: semua permintaan selain file:, data:, about:, dan blob: (HTTP, HTTPS,
@@ -41,6 +45,8 @@ import { fileURLToPath } from "node:url";
 import { cariBrowser } from "./browser.js";
 import { bukaSesi, buatJaring, filterPerkecil, hostAsal, klasifikasiGalat, urlKomposisi } from "./render-sesi.mjs";
 import { buatCache, kunciGlobal, lingkunganCache } from "./render-cache.mjs";
+import { terapkanSkema } from "./props-skema.js";
+import { bacaBerkasSkema, barisGalat, GalatProps, jalurTampil, judulGalat, ringkasBawaan, skemaBeradaDi } from "./props.mjs";
 
 const PEKERJA_MJS = join(dirname(fileURLToPath(import.meta.url)), "render-segmen.mjs");
 
@@ -51,11 +57,14 @@ function gagal(pesan, kode = 1) {
 
 const PETUNJUK = `Pemakaian:
   bun render.mjs <komposisi.html|URL> --out hasil.mp4 [opsi]
-Opsi: --props JSON | --props-file F, --dari N, --sampai M, --skala X, --crf N,
+Opsi: --props JSON | --props-file F, --skema-props F, --dari N, --sampai M, --skala X, --crf N,
       --audio F, --kenyaringan web|siaran|mati, --subtitle F(.vtt|.srt),
       --bahasa KODE, --paralel N, --tangkap png|jpeg, --md5-tangkapan F,
       --still N, --browser PATH, --izinkan-jaringan,
       --cache-segmen [--cache-dir DIR] [--cache-maks MB]
+--skema-props F: skema props bertipe (bawaan: props.skema.json di folder komposisi lokal bila ada). Props divalidasi
+  sebelum Chromium diluncurkan (kode keluar 2 dengan jalur kunci) dan nilai bawaan skema diterapkan; tanpa skema
+  tidak ada yang berubah. Periksa tanpa render: bun run props periksa <props.json> [--skema F].
 --paralel N mengatur jumlah pekerja (bawaan min(4, inti/2)); keluaran MP4 sama untuk N berapa pun.
 --tangkap jpeg: draf pratinjau (lossy, lebih cepat), bukan untuk rilis.
 --cache-segmen: simpan segmen video-saja di cache (bawaan mati; folder --cache-dir, bawaan .cache/awvd/segmen;
@@ -72,6 +81,7 @@ try {
       out: { type: "string" },
       props: { type: "string" },
       "props-file": { type: "string" },
+      "skema-props": { type: "string" },
       dari: { type: "string" },
       sampai: { type: "string" },
       skala: { type: "string", default: "1" },
@@ -166,6 +176,26 @@ try {
   url = urlKomposisi(positionals[0]);
 } catch (e) {
   gagal(e.message, e.kode ?? 2);
+}
+
+// Skema props (KP-124): validasi dan nilai bawaan SEBELUM browser dicari atau diluncurkan. Tanpa skema,
+// `props` tidak disentuh (perilaku, keluaran, kunci cache, dan byte MP4 sama dengan sebelum fitur ini).
+{
+  const jalurSkemaAsal = o["skema-props"] ?? skemaBeradaDi(positionals[0]);
+  if (jalurSkemaAsal) {
+    const jalurSkema = jalurTampil(jalurSkemaAsal);
+    let skema;
+    try {
+      skema = bacaBerkasSkema(jalurSkema);
+    } catch (e) {
+      if (e instanceof GalatProps) gagal(e.message, 2);
+      throw e;
+    }
+    const hasil = terapkanSkema(skema, props);
+    if (!hasil.sah) gagal([judulGalat(hasil, jalurSkema), ...barisGalat(hasil.galat)].join("\n"), 2);
+    props = hasil.props;
+    console.error(`props: skema ${jalurSkema} dipakai (${ringkasBawaan(hasil.diterapkan)})`);
+  }
 }
 
 // ---------------------------------------------------------------------- ffmpeg
