@@ -7,7 +7,9 @@
  *
  * Yang diuji: FFT terhadap DFT naif; ketukan metronom dalam +-1 frame (30 dan 60 fps) dan
  * tempo dalam +-2 BPM; senyap dan derau tanpa ketukan palsu; determinisme (dua jalan dan dua
- * pembangkitan sinyal); CLI (keluaran JSON, kode keluar); helper komposisi.
+ * pembangkitan sinyal); CLI (keluaran JSON, kode keluar); helper komposisi; audit potongan
+ * timeline terhadap ketukan (KP-122, subperintah `audit`: selisih ms bertanda, ambang, kode keluar,
+ * --rapatkan yang divalidasi dan tidak menimpa sumber).
  * Musik nyata dengan tempo berubah atau ketukan lemah TIDAK diuji (docs/ketukan.md#batasan).
  * Exit 0 bila semua lolos, 1 bila ada yang gagal.
  *
@@ -17,7 +19,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { analisisKetukan, dekodeAudio, fft, ketukanDariBerkas, PARAMETER } from "./ketukan.mjs";
+import { analisisKetukan, auditBatas, dekodeAudio, detikKetukan, fft, ketukanDariBerkas, PARAMETER, rapatkanTimeline } from "./ketukan.mjs";
+import { periksaTimeline } from "./timeline.mjs";
 
 const akar = join(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = join(akar, "scripts", "ketukan.mjs");
@@ -269,6 +272,163 @@ daftar("(l) ketukan.json hasil CLI dapat dipakai helper dan frame ketukan sama d
     tegas(n.frame === k.frame && n.selisih === 0, `ketukan ${k.frame}: ${JSON.stringify(n)}`);
     tegas(K.denyut(d, k.frame) === 1, "denyut di ketukan = 1");
   }
+});
+
+
+// -------------------------------------------------- audit timeline (KP-122)
+const FPS_TL = 30;
+/** Timeline sintetis (hanya warna dan teks; tanpa manifest) dengan potongan di frame `potong`. */
+function timelineSintetis(potong, geser = 0) {
+  const batas = [0, ...potong.map((f) => f + geser), 90];
+  const butir = [];
+  for (let i = 0; i + 1 < batas.length; i++) {
+    butir.push({ id: `w${i}`, jenis: "warna", warna: `#${(i + 1).toString(16).repeat(6).slice(0, 6)}`, mulai: batas[i], durasi: batas[i + 1] - batas[i] });
+  }
+  return {
+    skema: 1,
+    proyek: { lebar: 320, tinggi: 180, fps: FPS_TL, durasi: 90 },
+    track: [
+      { id: "t-latar", jenis: "video", butir },
+      { id: "t-teks", jenis: "teks", butir: [{ id: "judul", jenis: "teks", peran: "judul", isi: "Judul", mulai: potong[2] + geser, durasi: 20 }] },
+    ],
+  };
+}
+const FRAME_KETUKAN_TL = (data) => data.ketukan.map((k) => Math.round(k.detik * FPS_TL));
+async function ketukanMetronom120() {
+  const f = j("audit120.wav");
+  await metronomKlik(f, 120, { derau: 0.01, seed: 7 });
+  return ketukanDariBerkas(f, { fps: FPS_TL });
+}
+const batasKuantisasi = 1000 / FPS_TL; // 33,3 ms: satu frame
+const auditCli = (...a) => jalankan(["bun", cli, "audit", ...a]);
+
+daftar("(m) audit: metronom 120 BPM, potongan di ketukan: selisih maksimum dalam satu frame, kode keluar 0, tabel dan --json", async () => {
+  const kt = await ketukanMetronom120();
+  const fr = FRAME_KETUKAN_TL(kt).slice(0, 4);
+  const tl = timelineSintetis(fr);
+  writeFileSync(j("tl-rapat.json"), JSON.stringify(tl));
+  writeFileSync(j("kt120.json"), JSON.stringify(kt));
+  const a = auditBatas(tl, detikKetukan(kt));
+  tegas(a.batas.length === 5, `5 batas (4 potongan + judul), dapat ${a.batas.length}`);
+  tegas(a.awalTimeline === 1, "butir di frame 0 dihitung terpisah");
+  tegas(a.maksMs <= batasKuantisasi, `selisih maksimum ${a.maksMs} ms > 1 frame (${batasKuantisasi.toFixed(1)} ms)`);
+  tegas(a.melebihi === 0, "tidak ada batas yang melebihi ambang");
+  const r = await auditCli(j("tl-rapat.json"), j("kt120.json"), "--json");
+  tegas(r.kode === 0, `kode keluar ${r.kode}: ${r.err}`);
+  const o = JSON.parse(r.out);
+  tegas(o.lolos === true && o.batas.length === 5 && o.fps === 30 && o.ambangMs === 50, `JSON audit: ${r.out.slice(0, 200)}`);
+  tegas(o.batas.every((b) => typeof b.selisihMs === "number" && b.ketukan.detik >= 0 && b.jenis === "butir"), "bidang batas");
+  const teks = await auditCli(j("tl-rapat.json"), j("kt120.json"));
+  tegas(teks.kode === 0 && /LOLOS/.test(teks.out) && /selisih ms/.test(teks.out), `tabel: ${teks.out}`);
+});
+
+daftar("(n) audit: potongan digeser 3 frame (100 ms) dilaporkan bertanda, kode keluar 1; --ambang-ms melonggarkan", async () => {
+  const kt = JSON.parse(readFileSync(j("kt120.json"), "utf8"));
+  const fr = FRAME_KETUKAN_TL(kt).slice(0, 4);
+  const tl = timelineSintetis(fr, 3);
+  writeFileSync(j("tl-geser.json"), JSON.stringify(tl));
+  const r = await auditCli(j("tl-geser.json"), j("kt120.json"), "--json");
+  tegas(r.kode === 1, `kode keluar ${r.kode} (harapan 1): ${r.err}`);
+  const o = JSON.parse(r.out);
+  tegas(o.lolos === false && o.melebihi === 5, `melebihi ${o.melebihi}, harapan 5`);
+  for (const b of o.batas) tegas(b.selisihMs > 80 && b.selisihMs < 120 && !b.dalamAmbang, `selisih ${b.selisihMs} ms (harapan sekitar +100, setelah ketukan)`);
+  const longgar = await auditCli(j("tl-geser.json"), j("kt120.json"), "--ambang-ms", "150");
+  tegas(longgar.kode === 0, `ambang 150 ms harus lolos, kode ${longgar.kode}`);
+  // ambang di bawah setengah frame diangkat ke setengah frame (kuantisasi)
+  const rapat = await auditCli(j("tl-rapat.json"), j("kt120.json"), "--ambang-ms", "1", "--json");
+  tegas(rapat.kode === 0 && JSON.parse(rapat.out).ambangEfektifMs === 16.7, `ambang efektif: ${rapat.out.slice(0, 120)}`);
+});
+
+daftar("(o) audit --rapatkan: hasil lolos validator, selisih dalam satu frame, durasi tidak berubah, sumber tidak ditimpa", async () => {
+  const sumber = readFileSync(j("tl-geser.json"), "utf8");
+  const r = await auditCli(j("tl-geser.json"), j("kt120.json"), "--ambang-ms", "150", "--rapatkan", "--out", j("hasil", "tl-baru.json"), "--json");
+  tegas(r.kode === 0, `kode keluar ${r.kode}: ${r.err} ${r.out.slice(0, 300)}`);
+  tegas(readFileSync(j("tl-geser.json"), "utf8") === sumber, "sumber tidak boleh berubah");
+  const baru = JSON.parse(readFileSync(j("hasil", "tl-baru.json"), "utf8"));
+  const lama = JSON.parse(sumber);
+  tegas(baru.proyek.durasi === lama.proyek.durasi, "proyek.durasi sama");
+  const hit = (t) => t.track[0].butir.reduce((s, b) => s + b.durasi, 0);
+  tegas(hit(baru) === hit(lama) && hit(baru) === 90, `jumlah durasi track latar ${hit(baru)} vs ${hit(lama)}`);
+  const v = await periksaTimeline(baru, { dir: tmp });
+  tegas(v.lolos, `hasil harus lolos validator: ${JSON.stringify(v.galat)}`);
+  const kt = JSON.parse(readFileSync(j("kt120.json"), "utf8"));
+  const a = auditBatas(baru, detikKetukan(kt), { ambangMs: 150 });
+  tegas(a.maksMs <= batasKuantisasi && a.melebihi === 0, `sesudah rapatkan: maks ${a.maksMs} ms`);
+  const o = JSON.parse(r.out);
+  tegas(o.rapatkan.digeser.length === 5 && o.rapatkan.digeser.every((d) => d.geserFrame === -3), `digeser: ${JSON.stringify(o.rapatkan.digeser)}`);
+  // tiap butir latar tetap bersambung (tanpa celah dan tumpang tindih)
+  const b = baru.track[0].butir;
+  for (let i = 1; i < b.length; i++) tegas(b[i].mulai === b[i - 1].mulai + b[i - 1].durasi, `celah/tumpang tindih di ${b[i].id}`);
+});
+
+daftar("(p) audit: masukan tidak sah keluar 2 (ketukan kosong, tanpa --out, --out = sumber, ambang buruk, skema salah, berkas hilang)", async () => {
+  writeFileSync(j("kt-kosong.json"), JSON.stringify({ versi: 1, fps: 30, ketukan: [] }));
+  writeFileSync(j("kt-rusak.json"), JSON.stringify({ ketukan: [{ detik: "a" }] }));
+  writeFileSync(j("tl-skema.json"), JSON.stringify({ skema: 1, proyek: {}, track: [] }));
+  const kasus = [
+    ["ketukan.json kosong", [j("tl-rapat.json"), j("kt-kosong.json")], /tidak memuat ketukan/],
+    ["ketukan[].detik bukan angka", [j("tl-rapat.json"), j("kt-rusak.json")], /detik/],
+    ["--rapatkan tanpa --out", [j("tl-rapat.json"), j("kt120.json"), "--rapatkan"], /--out/],
+    ["--out tanpa --rapatkan", [j("tl-rapat.json"), j("kt120.json"), "--out", j("x.json")], /--rapatkan/],
+    ["--out sama dengan sumber", [j("tl-geser.json"), j("kt120.json"), "--rapatkan", "--out", j("tl-geser.json")], /tidak boleh sama/],
+    ["--ambang-ms negatif", [j("tl-rapat.json"), j("kt120.json"), "--ambang-ms", "-5"], /ambang-ms/],
+    ["--ambang-ms bukan angka", [j("tl-rapat.json"), j("kt120.json"), "--ambang-ms", "abc"], /ambang-ms/],
+    ["skema timeline salah", [j("tl-skema.json"), j("kt120.json")], /skema/],
+    ["timeline hilang", [j("tidak-ada.json"), j("kt120.json")], /tidak ditemukan/],
+    ["satu argumen", [j("tl-rapat.json")], /dua berkas/],
+  ];
+  for (const [nama, argv, pola] of kasus) {
+    const r = await auditCli(...argv);
+    tegas(r.kode === 2, `${nama}: kode ${r.kode}, harapan 2 (${r.err})`);
+    tegas(pola.test(r.err), `${nama}: pesan ${JSON.stringify(r.err.slice(0, 160))}`);
+  }
+  tegas(!(await Bun.file(j("x.json")).exists()), "tidak boleh menulis berkas pada masukan tidak sah");
+});
+
+daftar("(q) rapatkan fail-closed: geseran yang ditolak validator dilewati; bila hasil tak sah tidak ada timeline; transisi disesuaikan; butir ber-waktu tidak digeser", async () => {
+  const kt = JSON.parse(readFileSync(j("kt120.json"), "utf8"));
+  const d = detikKetukan(kt);
+  // a) transisi: butir kedua mulai 1 frame setelah ketukan, tumpang tindih 12 frame -> membesar jadi 13
+  const e = FRAME_KETUKAN_TL(kt);
+  const tr = {
+    skema: 1,
+    proyek: { lebar: 320, tinggi: 180, fps: FPS_TL, durasi: 90 },
+    track: [{ id: "t", jenis: "video", butir: [
+      { id: "a", jenis: "warna", warna: "#111111", mulai: 0, durasi: e[1] + 1 + 12 },
+      { id: "b", jenis: "warna", warna: "#222222", mulai: e[1] + 1, durasi: 90 - (e[1] + 1), transisi: { jenis: "pudar", durasi: 12 } },
+    ] }],
+  };
+  const a = auditBatas(tr, d);
+  tegas(a.batas[0].jenis === "transisi", "butir bertransisi dicatat sebagai batas `transisi`");
+  const periksa = (t) => periksaTimeline(t, { dir: tmp });
+  const h = await rapatkanTimeline(tr, a, periksa);
+  tegas(h.timeline && h.digeser.length === 1, `transisi: ${JSON.stringify(h)}`);
+  const b = h.timeline.track[0].butir[1];
+  tegas(b.mulai === e[1] && b.transisi.durasi === 13 && b.mulai + b.durasi === 90, `butir b: ${JSON.stringify(b)}`);
+  tegas(h.timeline.track[0].butir[0].durasi === tr.track[0].butir[0].durasi, "butir sebelum transisi tidak diubah");
+  tegas((await periksa(h.timeline)).lolos, "hasil transisi lolos validator");
+  // b) validator menolak semua: tidak ada geseran, hasil = salinan sumber
+  const tolak = async (t) => (JSON.stringify(t) === JSON.stringify(tr) ? { lolos: true, galat: [] } : { lolos: false, galat: [{ pesan: "ditolak uji" }] });
+  const g = await rapatkanTimeline(tr, a, tolak);
+  tegas(g.digeser.length === 0 && g.dilewati.length === 1 && /ditolak validator/.test(g.dilewati[0].alasan), `ditolak: ${JSON.stringify(g)}`);
+  // c) validator menolak sampai ke sumber: timeline null
+  const semua = async () => ({ lolos: false, galat: [{ pesan: "tak sah" }] });
+  const n = await rapatkanTimeline(tr, a, semua);
+  tegas(n.timeline === null && n.galat.length > 0, "tanpa hasil sah, tidak ada timeline");
+  // d) butir video ber-waktu dilewati
+  const vw = structuredClone(tr);
+  vw.track[0].butir[1] = { id: "b", jenis: "video", klip: "k", mulai: e[1] + 1, durasi: 90 - (e[1] + 1), waktu: { kecepatan: 2 } };
+  vw.track[0].butir[0].durasi = e[1] + 1;
+  const aw = auditBatas(vw, d);
+  const hw = await rapatkanTimeline(vw, aw, async () => ({ lolos: true, galat: [] }));
+  tegas(hw.digeser.length === 0 && /waktu/.test(hw.dilewati[0].alasan), `waktu: ${JSON.stringify(hw.dilewati)}`);
+});
+
+daftar("(r) audit: pemanggilan lama `ketukan <audio>` tidak berubah (deteksi tetap jalan, audit hanya lewat subperintah)", async () => {
+  const r = await jalankan(["bun", cli, j("klik120.wav"), "--fps", "30", "--out", j("hasil", "lama.json")]);
+  tegas(r.kode === 0 && /Tempo/.test(r.out), `deteksi lama: kode ${r.kode} ${r.err}`);
+  const h = await jalankan(["bun", cli, "--help"]);
+  tegas(h.kode === 0 && /audit/.test(h.out), "petunjuk memuat audit");
 });
 
 // ----------------------------------------------------------------- jalankan
