@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.27.0`
+- Version: `v1.28.0`
 - Last updated: `2026-12-06`
-- Changeset: `Fase baru F7 Tinjau mutu otomatis (epik #111) dan F8 Gaya, gerak, dan suara prosedural (epik #112) dari riset rujukan eksternal (riset-rujukan-eksternal.md); bagian Kandidat ditunda; milestone F1 sampai F8. Sebelumnya: Status F1 dikoreksi menjadi selesai; kini F1 sampai F6 selesai.`
+- Changeset: `F7 dan F8 selesai (F7/01–F7/08, F8/01–F8/08); paritas fitur memuat tinjau komposisi, efek suara, visual reaktif audio, gaya, kamera, dan skema props; alasan kandidat ditunda diperbarui dan kandidat alur B-roll ringkas ditambahkan (KP-126). Sebelumnya: Fase baru F7 Tinjau mutu otomatis (epik #111) dan F8 Gaya, gerak, dan suara prosedural (epik #112) dari riset rujukan eksternal (riset-rujukan-eksternal.md); bagian Kandidat ditunda; milestone F1 sampai F8.`
 
 ## Visi
 
@@ -48,8 +48,8 @@ Status memakai `rencana | berjalan | selesai | ditunda | dibatalkan`.
 | F4 | F4 Kinerja render | Render footage panjang dalam waktu layak | Render lewat segmen dengan MP4 byte-identik untuk jumlah pekerja berapa pun dan tangkapan PNG per frame identik dengan tangkapan serial (KP-068); percepatan terukur dan didokumentasikan | selesai | [#43](https://github.com/ahliweb/awvd/issues/43) |
 | F5 | F5 Fitur cerdas lokal | Fitur cerdas lokal yang opsional | ASR whisper.cpp opsional, deteksi ketukan, reframe, dan hapus latar opsional dengan model berlisensi permisif yang tidak dibundel; masing-masing beruji dan terdokumentasi | selesai (F5/01 sampai F5/06 selesai, epik ditutup; hapus latar: modul segmentasi ([#88](https://github.com/ahliweb/awvd/issues/88)) dan efek klip `hapusLatar` ([#89](https://github.com/ahliweb/awvd/issues/89)) ada, [segmentasi-latar.md](segmentasi-latar.md)) | [#47](https://github.com/ahliweb/awvd/issues/47) |
 | F6 | F6 Penyunting pratinjau | Alat bantu visual penyusun timeline | Halaman pratinjau lokal dengan scrubber dan daftar track yang mengekspor `timeline.json`; uji E2E Playwright lolos | selesai (F6/01 rancangan, F6/02 tampilan, F6/03 penyuntingan dan ekspor, dan F6/04 perbaikan tampilan butir sangat pendek, dan F6/05 tombol unduh cadangan selesai, [penyunting.md](penyunting.md); kriteria keluar terpenuhi) | [#52](https://github.com/ahliweb/awvd/issues/52) |
-| F7 | F7 Tinjau mutu otomatis | Alat tinjau dan pemeriksaan otomatis sebelum dan sesudah render, dari riset rujukan eksternal ([riset-rujukan-eksternal.md](riset-rujukan-eksternal.md)) | Lint statis komposisi, lembar kontak, pemeriksaan kontinuitas di `periksa` (hitam, beku, senyap, potongan keras), audit komposisi di browser (tata letak, kontras, keterbacaan), dan uji independensi frame ter-merge dengan uji dan dokumen | berjalan | [#111](https://github.com/ahliweb/awvd/issues/111) |
-| F8 | F8 Gaya, gerak, dan suara prosedural | Helper dan modul generik yang murni dari nomor frame atau ber-seed, dari riset rujukan eksternal | Helper gerak runtime, modul gaya prosedural dan kamera kanvas kontinu dengan templat generik, efek suara prosedural dan trek efek di rencana audio, audit ketukan, analisis audio per frame, dan skema props bertipe ter-merge dengan uji dan dokumen | berjalan | [#112](https://github.com/ahliweb/awvd/issues/112) |
+| F7 | F7 Tinjau mutu otomatis | Alat tinjau dan pemeriksaan otomatis sebelum dan sesudah render, dari riset rujukan eksternal ([riset-rujukan-eksternal.md](riset-rujukan-eksternal.md)) | Lint statis komposisi, lembar kontak, pemeriksaan kontinuitas di `periksa` (hitam, beku, senyap, potongan keras), audit komposisi di browser (tata letak, kontras, keterbacaan), dan uji independensi frame ter-merge dengan uji dan dokumen | selesai (F7/01–F7/08, 2026-12-06) | [#111](https://github.com/ahliweb/awvd/issues/111) |
+| F8 | F8 Gaya, gerak, dan suara prosedural | Helper dan modul generik yang murni dari nomor frame atau ber-seed, dari riset rujukan eksternal | Helper gerak runtime, modul gaya prosedural dan kamera kanvas kontinu dengan templat generik, efek suara prosedural dan trek efek di rencana audio, audit ketukan, analisis audio per frame, dan skema props bertipe ter-merge dengan uji dan dokumen | selesai (F8/01–F8/08, 2026-12-06) | [#112](https://github.com/ahliweb/awvd/issues/112) |
 
 ```mermaid
 flowchart LR
@@ -89,7 +89,7 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 | Caption sinkron voice over | sebagian: naskah, estimasi timing, cue VTT/SRT, rencana audio, serta mode dan posisi tampil caption ada ([narasi-caption.md](narasi-caption.md)); adaptor TTS belum | F1/06A (selesai), F1/06B (selesai), F1/06C |
 | Text-to-speech | ada sebagai adaptor opsional yang tidak dibundel ([narasi-caption.md](narasi-caption.md#tts-lokal-sherpa-onnx)); layanan daring dan suara kustom belum | F1/06C (selesai) |
 | Ducking, fade, kenyaringan | ada | — |
-| QC kenyaringan, kilatan, subtitle | ada ([pemeriksaan-mutu.md](pemeriksaan-mutu.md)) | — |
+| QC kenyaringan, kilatan, subtitle | ada ([pemeriksaan-mutu.md](pemeriksaan-mutu.md)), termasuk bingkai hitam, frame beku, senyap, potongan keras, dan kadens shot | F7/03, F7/04 (selesai) |
 | Timeline multitrack | ada: format `timeline.json`, validator `bun run timeline periksa`, templat render generik `templates/timeline/` (track video, overlay, teks, transisi), dan rencana audio turunan `bun run audio -- --timeline` ([timeline.md](timeline.md)) | F2/02, F2/03, F2/05, F2/07 (selesai) |
 | Trim, speed, reverse, freeze | ada sebagai helper pemetaan frame ([api-runtime.md](api-runtime.md#pemetaan-waktu-klip); `petaWaktuKlip`, `frameSumber`, ramp kecepatan); audio speed konstan dan ramp diregangkan dengan `atempo` sinkron dengan frame (0,5 sampai 4x; [video-tertanam-audio.md](video-tertanam-audio.md#audio-klip-ber-speed-atempo)); reverse dan freeze tanpa audio (bisu); tanpa interpolasi gerak | F2/04, F3/05 (selesai) |
 | Keyframe generik | ada (`keyframe`) | F2/06 |
@@ -99,27 +99,34 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 | Peredam bising, pengubah suara | ada ([video-tertanam-audio.md](video-tertanam-audio.md#olah-suara-per-trek)); `arnndn` butuh model milik pengguna | F3/04 (selesai) |
 | Render cepat untuk footage panjang | ada: render paralel per segmen `--paralel N` (sekitar 2,6x dengan 4 pekerja pada klip 480 frame; [cli.md](cli.md#render-paralel-dan-segmen)); cache ekstraksi klip ada ([video-tertanam-audio.md](video-tertanam-audio.md#scriptsklipmjs): hit/miss, `--verifikasi`, `--bersihkan`); cache segmen hasil render ada, opt-in `--cache-segmen` ([cli.md](cli.md#cache-segmen): hit 0,4 s berbanding 4,9 s render pada 180 frame 720p, MP4 identik) | F4/01 (selesai), F4/02 (selesai), F4/03 (selesai) |
 | Caption otomatis dari audio (ASR) | ada sebagai adaptor opsional yang tidak dibundel ([narasi-caption.md](narasi-caption.md#asr-lokal-whispercpp)): whisper.cpp lokal untuk caption dari audio tanpa naskah (wajib ditinjau manusia) dan stempel kata narasi; belum diuji pada suara manusia | F5/01 (selesai) |
-| Sinkron ketukan musik | sebagian: deteksi ketukan dan tempo tetap dari audio lokal ke `ketukan.json` dengan helper komposisi ada ([ketukan.md](ketukan.md)); diuji pada sinyal sintetis, musik nyata dan tempo berubah belum diuji | F5/02 (selesai) |
+| Sinkron ketukan musik | sebagian: deteksi ketukan dan tempo tetap dari audio lokal ke `ketukan.json` dengan helper komposisi ada ([ketukan.md](ketukan.md)); diuji pada sinyal sintetis, musik nyata dan tempo berubah belum diuji; audit potongan `timeline.json` terhadap ketukan ada (`bun run ketukan audit`) | F5/02, F8/06 (selesai) |
 | Reframe 16:9 ke 9:16 | sebagian: crop berkeyframe manual deterministik dengan validasi teks terpotong dan area aman 9:16 (`window.Reframe`, `bun run reframe`) dan saran fokus heuristik tanpa model ([reframe.md](reframe.md)); diuji pada video sintetis, pelacakan wajah atau objek belum | F5/03 (selesai) |
 | Hapus latar tanpa layar hijau | sebagian: modul segmentasi lokal ada (`scripts/segmentasi-lib.js`, registri `selfie` dan `modnet` bersha256, ORT opsional lewat `AWVD_ORT`, EMA deterministik, `bun run segmentasi periksa`; hanya Linux x64, uji sintetis) di [segmentasi-latar.md](segmentasi-latar.md); efek klip `hapusLatar` ada di `scripts/klip.mjs` ([#89](https://github.com/ahliweb/awvd/issues/89); mask beku ke PNG RGBA, render tidak memanggil model, [olah-klip.md](olah-klip.md#skema-efek)); kualitas mask pada orang nyata belum diukur | F5/04 (riset, selesai), F5/05 (selesai), F5/06 (selesai) |
 | Penyunting visual | ada (dasar): `bun run penyunting` menampilkan scrubber, daftar track, panel masalah dari validator, dan frame identik piksel dengan render (#54), serta menyunting dasar (pindah, potong butir sederhana, ubah durasi, urungkan dan ulangi; semua tanpa seret, seret hanya tambahan) dan mengekspor `timeline.json` hanya bila validator lolos (#55), serta tombol unduh cadangan dari peramban bila server gagal menulis (#98); bukan NLE penuh (tanpa menambah butir atau track, efek, keyframe visual, multi-seleksi, audio); [penyunting.md](penyunting.md) | F6/02, F6/03, F6/05 (selesai) |
+| Tinjau komposisi otomatis | ada: lint statis tanpa browser ([lint-komposisi.md](lint-komposisi.md)), cek di browser untuk tata letak, area aman, ukuran teks, kontras, keterbacaan teks layar, dan jeda mati ([cek-komposisi.md](cek-komposisi.md)), lembar kontak ([lembar-kontak.md](lembar-kontak.md)), dan uji independensi frame | F7/01, F7/02, F7/05, F7/06, F7/07, F7/08 (selesai) |
+| Efek suara | ada: sintesis prosedural `bun run sfx` tanpa sampel pihak ketiga ([sfx.md](sfx.md)) dan trek `efek` di rencana audio dan timeline ([video-tertanam-audio.md](video-tertanam-audio.md)); mutu bunyi subjektif dan tidak diuji otomatis | F8/04, F8/05 (selesai) |
+| Visual reaktif audio | ada: `bun run analisis-audio` dan `window.AnalisisAudio` ([analisis-audio.md](analisis-audio.md)); hanya sinyal sintetis yang diuji | F8/07 (selesai) |
+| Gaya kolase kertas dan gerak pada dua | ada: `window.Gaya` dan helper runtime `tahan`, `benihDidih`, `kurvaMonoton`, `sampul` ([gaya-prosedural.md](gaya-prosedural.md), [api-runtime.md](api-runtime.md)) | F8/01, F8/02 (selesai) |
+| Kamera kanvas kontinu ("satu pengambilan") | ada: `window.Kamera` dan templat `kanvas-kontinu` ([kamera-kontinu.md](kamera-kontinu.md)) | F8/03 (selesai) |
+| Variabel komposisi bertipe | ada: `props.skema.json` divalidasi sebelum render ([props-skema.md](props-skema.md)); render massal belum | F8/08 (selesai) |
 
 ## Kandidat ditunda
 
-Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tetapi belum dijadikan issue karena risiko, biaya, atau perlu keputusan pemilik. Dinilai ulang saat F7 dan F8 selesai.
+Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tetapi belum dijadikan issue karena risiko, biaya, atau perlu keputusan pemilik. F7 dan F8 selesai pada 2026-12-06; kandidat di bawah tetap ditunda sampai ada kebutuhan konkret atau keputusan pemilik.
 
 | Kandidat | Alasan ditunda |
 | --- | --- |
 | Motion blur sub-frame (akumulasi beberapa waktu pecahan per frame) | Mengubah protokol `renderFrame` (kini membulatkan nomor frame), pipa ffmpeg, dan kunci cache; biaya render naik berkali lipat; perlu keputusan pemilik |
-| Adaptor sumber frame generik dan Lottie opsional | Determinisme pustaka pihak ketiga; menunggu lint (F7/01) dan uji independensi frame (F7/07) |
+| Adaptor sumber frame generik dan Lottie opsional | Determinisme pustaka pihak ketiga; prasyarat lint (F7/01) dan uji independensi frame (F7/07) kini ada, tetapi belum ada kebutuhan konkret |
 | Format keluaran png-seq, webm beralfa, gif | Menyentuh pipa encode (risiko tinggi); belum ada kebutuhan konkret |
-| Render massal dari daftar props | Menunggu skema props (F8/08) |
+| Render massal dari daftar props | Prasyarat skema props (F8/08) kini ada; menunggu kebutuhan konkret |
 | Dockerfile render referensi | Pembangunan citra dan render kontainer termasuk CI berat (EKS-22); pin versi dan lisensi font perlu ditetapkan |
-| Potong berbasis transkrip (hapus kata, filler, jeda) | Menunggu analisis audio (F8/07); mutu stempel kata ASR pada suara manusia belum diukur |
+| Potong berbasis transkrip (hapus kata, filler, jeda) | Analisis audio dan deteksi senyap (F8/07) kini ada; mutu stempel kata ASR pada suara manusia belum diukur |
 | Pustaka pose dan emosi tokoh generik | Ruang lingkup besar dan butuh desain tokoh asli; berisiko melampaui peran upstream |
 | Kunci berkas keluaran render (`<out>.lock`) | Menyentuh `render.mjs`; manfaat terbatas pada render serentak ke jalur yang sama |
-| Gaya visual sebagai data tervalidasi, artefak perlakuan dan lembar fakta | Menambah beban proses; dinilai setelah modul gaya (F8/02) ada |
-| Metadata elemen yang terbawa per batas di `timeline.json` | Nilai rendah tanpa pemeriksaan piksel; dinilai setelah F7/04 |
+| Gaya visual sebagai data tervalidasi, artefak perlakuan dan lembar fakta | Menambah beban proses; modul gaya (F8/02) kini ada, dinilai bila ada kebutuhan konkret |
+| Metadata elemen yang terbawa per batas di `timeline.json` | Nilai rendah; deteksi potongan (F7/04) kini ada tetapi tidak mencocokkan elemen |
+| Alur persetujuan bertahap untuk B-roll ringkas (tahap metafora, still, dan render dengan hash terkunci; skema `visual-spec.json`) | Gerbang persetujuan G1–G6 di `konsep.mjs` sudah ada; alur ringkas menunggu kebutuhan konkret. Ditunda atas keputusan pemilik 2026-12-06 (KP-126) |
 
 ## Label dan milestone
 
@@ -137,6 +144,10 @@ Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tet
 - **Formulir issue** ada di [`.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/): tugas, bug, riset, dan epik.
 
 ## Changelog
+
+### 2026-12-06 - v1.28.0
+
+- Status F7 dan F8 menjadi selesai; paritas fitur: QC (hitam, beku, senyap, potongan, kadens), audit ketukan, dan enam baris baru (tinjau komposisi, efek suara, visual reaktif audio, gaya kolase kertas, kamera kanvas kontinu, variabel komposisi bertipe); kandidat ditunda: alasan yang prasyaratnya kini ada diperbarui, dan alur persetujuan bertahap B-roll ringkas ditambahkan (KP-126).
 
 ### 2026-12-06 - v1.27.0
 
