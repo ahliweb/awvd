@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.21.0`
+- Version: `v1.22.0`
 - Last updated: `2026-12-06`
-- Changeset: `Kolom Versi pemeriksaan-mutu.md v1.2.0 (potongan dan kadens, #116), log-keputusan.md v1.33.0, dan baris README.md sendiri v1.21.0. Sebelumnya: pemeriksaan-mutu.md v1.1.0 (hitam, beku, senyap, #115), log-keputusan.md v1.32.0 (versi lebih lama dipangkas).`
+- Changeset: `Kolom Versi pemeriksaan-mutu.md v1.2.0 (potongan dan kadens, #116), log-keputusan.md v1.34.0 (KP-113), dan baris README.md sendiri v1.22.0. Sebelumnya: Kolom Versi api-runtime.md v1.7.0 (F8/01, #120), log-keputusan.md v1.33.0 (KP-117), dan baris README.md sendiri v1.21.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -15,7 +15,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
 | [arsitektur.md](arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`/`renderFrame`, pemblokiran jaringan, aturan determinisme, peran upstream, memakai awvd di repo proyek | `v1.3.0` |
-| [api-runtime.md](api-runtime.md) | Referensi seluruh API `scripts/runtime.js`, pemetaan waktu klip, mode URL, sumber riset helper | `v1.6.1` |
+| [api-runtime.md](api-runtime.md) | Referensi seluruh API `scripts/runtime.js`, pemetaan waktu klip, mode URL, sumber riset helper | `v1.7.0` |
 | [cli.md](cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode BT.709, kenyaringan, daftar perintah lain | `v1.9.0` |
 | [aset.md](aset.md) | `bun run aset`: manifest `aset.json`, matriks lisensi, SVG berdaftar-izin, resolusi, sRGB, atribusi, helper runtime (logo, ikon, kredit, font) | `v1.1.0` |
 | [pemeriksaan-mutu.md](pemeriksaan-mutu.md) | `bun run periksa` (termasuk `--konsep`): pemeriksaan, ambang, kilatan fotosensitif, hitam, beku, senyap, potongan, kadens | `v1.2.0` |
@@ -31,7 +31,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.7.1` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.2.0` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F8 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.27.0` |
-| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.33.0` |
+| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.34.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.3.1` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, batas bukti | `v1.0.0` |
 | [reframe.md](reframe.md) | Reframe 16:9 ke 9:16: crop berkeyframe deterministik, skema `reframe.json`, `window.Reframe`, saran fokus opsional tanpa model, templat `reframe-contoh` | `v1.0.0` |
@@ -39,7 +39,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [penyunting.md](penyunting.md) | Penyunting pratinjau lokal F6: `bun run penyunting` (server `Bun.serve` berpengerasan, scrubber, grid track, frame identik piksel dengan render; penyuntingan dasar pindah, potong, ubah durasi, urungkan; ekspor `<nama>.sunting.json` hanya bila validator lolos; jalur tanpa seret; aksesibilitas yang diterapkan; penyimpangan dari rancangan) | `v2.2.0` |
 | [segmentasi-latar.md](segmentasi-latar.md) | Hapus latar lokal F5: modul segmentasi dan registri model bersha256 (#88), efek klip `hapusLatar` (#89; kondisi nyata, penyimpangan dari rancangan, uji dengan ORT palsu), inventaris model dan lisensi, uji CPU sintetis dan batas bukti, ORT opsional, EMA, keamanan sha256, data pribadi | `v1.2.0` |
 | [riset-rujukan-eksternal.md](riset-rujukan-eksternal.md) | Riset lima repo rujukan (HyperFrames, OneTake, Collage B-roll, Claude Animation Base, Lemo-Opuscar): lisensi dan batas pemakaian, ide yang diadopsi sebagai F7 dan F8, yang sengaja tidak diambil | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.21.0` |
+| [README.md](README.md) | Indeks ini | `v1.22.0` |
 
 ## Peta dokumen
 
@@ -104,9 +104,13 @@ flowchart TD
 
 ## Changelog
 
+### 2026-12-06 - v1.22.0
+
+- Kolom Versi `pemeriksaan-mutu.md` v1.2.0 (potongan dan kadens, #116), `log-keputusan.md` v1.34.0, dan baris `README.md` (indeks ini) v1.22.0.
+
 ### 2026-12-06 - v1.21.0
 
-- Kolom Versi `pemeriksaan-mutu.md` v1.2.0 (potongan dan kadens, #116), `log-keputusan.md` v1.33.0, dan baris `README.md` (indeks ini) v1.21.0.
+- Kolom Versi `api-runtime.md` v1.7.0 (helper `tahan`, `benihDidih`, `kurvaMonoton`, `sampul`), `log-keputusan.md` v1.33.0 (KP-117), dan baris `README.md` (indeks ini) v1.21.0.
 
 ### 2026-12-06 - v1.20.0
 

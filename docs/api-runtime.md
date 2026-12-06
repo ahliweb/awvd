@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.6.1`
-- Last updated: `2026-11-08`
-- Changeset: `Catatan Audio di Pemetaan waktu klip: audio speed konstan dan ramp kini diregangkan atempo (F3/05); reverse dan freeze tetap harus bisu. API runtime tidak berubah. Sebelumnya: Menambahkan keyframe(frame, titik, opsi): lintasan nilai (angka atau larik) dengan easing per segmen, memakai ulang easing runtime. Sebelumnya: pemetaan waktu klip.`
+- Version: `v1.7.0`
+- Last updated: `2026-12-06`
+- Changeset: `Menambahkan tahan, benihDidih, kurvaMonoton, dan sampul (F8/01): helper murni untuk gerak bergaya tangan dan lintasan halus, beserta kontrak nilai di luar rentang, clamp, dan validasi. Sebelumnya: catatan Audio di Pemetaan waktu klip (speed konstan dan ramp diregangkan atempo).`
 
 Referensi API `scripts/runtime.js`, yang dimuat komposisi lewat `<script src=".../scripts/runtime.js">`. Konsep komposisi dan protokol dengan renderer ada di [arsitektur.md](arsitektur.md); dasar riset dan checklist pemakaian helper ada di [pedoman-produksi.md](pedoman-produksi.md).
 
@@ -26,6 +26,10 @@ Semua fungsi tersedia sebagai global dan di `window.VideoTerprogram`.
 | `urutan(frame, { dari = 0, durasi = Infinity })` | Segmen waktu: mengembalikan `{ aktif, lokal, progres }`. Aktif di `[dari, dari + durasi)`. |
 | `fade(frame, durasiTotal, { masuk = 15, keluar = 15 })` | Opasitas 0..1: naik selama `masuk` frame pertama, turun selama `keluar` frame terakhir. |
 | `acak(seed)` | PRNG ber-seed (mulberry32), seed angka atau string; mengembalikan fungsi `() => [0,1)`. Seed sama menghasilkan urutan sama. |
+| `tahan(frame, n = 2, { mulai = 0 })` | Frame efektif yang ditahan per `n` frame sejak `mulai` ("on twos" untuk `n = 2`): `tahan(f, 2)` untuk f = 0..5 menghasilkan 0, 0, 2, 2, 4, 4. Frame sebelum `mulai` dikembalikan apa adanya; `n = 1` tidak mengubah apa pun; frame pecahan ditahan ke bawah. `n` wajib bilangan bulat `>= 1`, `frame` dan `mulai` angka terhingga; selain itu melempar galat. Pakai hasilnya sebagai pengganti `frame` pada gerak yang ingin terasa stop-motion. |
+| `benihDidih(kunci, frame, { fps, fpsDidih = 12 })` | Seed bilangan bulat 32 bit tak bertanda untuk `acak(seed)` yang "mendidih": sama untuk semua frame dalam satu kelompok didih (`floor(frame * fpsDidih / fps)`), berbeda antar-kelompok, dan berbeda untuk `kunci` berbeda. Seed hanya bergantung pada `(kunci, indeks didih)`, tidak pada urutan pemanggilan elemen lain, sehingga tiap elemen memberi `kunci` sendiri (mis. `"garis-3"`). `kunci` string atau angka terhingga; `fps` wajib dan `fpsDidih` positif; selain itu melempar galat. Ini pengganti `Math.random` untuk tekstur hidup (goyangan garis, butiran, jitter): `const r = acak(benihDidih("garis-3", frame, { fps: 30 }))`. Dasar hash: FNV-1a milik `acak` ditambah penghalus bit. |
+| `kurvaMonoton(frame, [{ pada, nilai }], { clamp = true })` | Interpolasi kubik Hermite monoton (Fritsch-Carlson, algoritma publik) dengan bentuk argumen seperti `keyframe`, tetapi turunannya kontinu di titik kunci sehingga kecepatan tidak patah (lintasan kamera, garis data). Melewati semua titik; pada data monoton tidak overshoot; segmen datar tetap datar; titik ekstrem lokal tidak dilampaui. `nilai` angka atau larik angka (dihitung per elemen; hasil larik baru tiap panggilan, panjang sama di semua titik). `pada` angka terhingga dan naik tegas, minimal 2 titik. Tidak ada `easing`: kurvanya sendiri yang halus (pakai `keyframe` bila butuh easing per segmen). Kontrak di luar rentang: `clamp: true` menahan nilai ujung; `clamp: false` mengekstrapolasi linear dengan kemiringan tangen ujung. Argumen tak sah (kurang dari 2 titik, `pada` tak naik tegas, tipe nilai campur atau bukan angka, larik kosong) melempar galat. |
+| `sampul(frame, { mulai, akhir, masuk = 0, keluar = 0, easing })` | Envelope 0 ke 1 ke 0 pada jendela setengah terbuka `[mulai, akhir)`: bernilai 0 di luar jendela (termasuk tepat di `akhir`), naik selama `masuk` frame pertama, 1 di tengah, turun selama `keluar` frame terakhir; `masuk` atau `keluar` 0 berarti potong tegas. `easing` (nama, `[x1, y1, x2, y2]`, atau fungsi, seperti `keyframe`) membentuk tiap lereng. Wajib `akhir > mulai`, `masuk >= 0`, `keluar >= 0`, dan `masuk + keluar <= akhir - mulai`; semua angka terhingga, selain itu melempar galat. Cocok sebagai pengali opasitas atau intensitas efek. |
 | `easing.standar`, `percepat`, `perlambat`, `ditekankanMasuk`, `ditekankanKeluar` | Preset easing bezier: `(0.2,0,0,1)`, `(0.3,0,1,1)`, `(0,0,0,1)`, `(0.05,0.7,0.1,1)`, `(0.3,0,0.8,0.15)`. Sumber: token easing Material Design 3. Easing lama tidak berubah. |
 | `durasi.*` | Preset milidetik: `pendek` 150, `sedang` 300, `panjang` 500, `sangatPanjang` 800 (token durasi Material Design 3), `masuk` 300, `keluar` 200 (elemen masuk sedikit lebih lama dari keluar; NN/g, Laubheimer 2020). |
 | `ms(milidetik, fps)` | Milidetik ke jumlah frame, dibulatkan ke terdekat (setengah naik); input > 0 minimal 1 frame, input 0 menghasilkan 0. Contoh `ms(durasi.sedang, ctx.fps)`; `ms(300, 30)` = 9. |
@@ -130,9 +134,14 @@ Sumber tiap helper (rincian dan tingkat buktinya ada di baris tabel di atas dan 
 | `asetGambar`, `pasangGambar`, `ikon` | WCAG 2.2 SC 1.1.1 (teks alternatif); `<img>` menonaktifkan skrip dan sumber luar pada SVG (MDN, SVG sebagai gambar; uji lokal Chromium di [aset.md](aset.md#svg-daftar-izin)); ikon dekoratif bila tanpa peran: keputusan desain |
 | `kreditAset` | Praktik terbaik atribusi Creative Commons (TASL); format sama dengan `bun run aset` |
 | `pasangFont` | Uji lokal: `document.fonts.ready` tidak memuat `@font-face` yang belum dipakai DOM ([aset.md](aset.md#helper-runtime)); `FontFace` + `load()` eksplisit stabil |
+| `tahan`, `benihDidih`, `kurvaMonoton`, `sampul` | Karya asli awvd (F8/01, KP-117). `kurvaMonoton`: Fritsch & Carlson 1980 (SIAM J. Numer. Anal. 17(2)), algoritma publik; `tahan` dan `benihDidih`: praktik animasi tangan ("on twos", garis mendidih) tanpa bukti eksperimen. Uji batas dan properti di `scripts/uji-runtime.mjs` |
 | `presetJenis` | Preset bertingkat bukti ([konsep-jenis-alur.md](konsep-jenis-alur.md#tingkat-bukti)) |
 
 ## Changelog
+
+### 2026-12-06 - v1.7.0
+
+- Menambahkan `tahan`, `benihDidih`, `kurvaMonoton`, dan `sampul` (F8/01, KP-117) ke tabel API dan Sumber riset beserta kontrak nilai di luar rentang, clamp, dan validasi. API lain tidak berubah.
 
 ### 2026-11-08 - v1.6.1
 
