@@ -13,6 +13,8 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 export const BATAS_WAKTU_VIDEO_MS = 15000;
+/** Batas tunggu `<img>` yang baru dibuat atau berganti src di dalam render(), per tangkapan (KP-145). */
+export const BATAS_GAMBAR_MS = 15000;
 /** Jumlah frame pemanasan (dirender, ditangkap, dibuang) sebelum setiap segmen atau still. */
 export const JUMLAH_PEMANASAN = 2;
 /** Kualitas JPEG untuk --tangkap jpeg (deterministik di Chromium yang sama, lossy). */
@@ -152,6 +154,9 @@ export const filterPerkecil = (w, h) => `scale=${w}:${h}:flags=lanczos+accurate_
  *   Emulation.setDefaultBackgroundColorOverride, alfa 0), jadi PNG tangkapan memuat alfa asli untuk bagian halaman
  *   yang tidak dilukis komposisi. Hanya dipakai `--format webm|png` (KP-134); bawaan false = jalur lama persis
  *   (latar putih bawaan Chromium), tanpa satu pun panggilan CDP tambahan.
+ * @param {number} [p.batasGambarMs] batas tunggu `<img>` yang baru muncul atau berganti src setelah renderFrame
+ *   (bawaan BATAS_GAMBAR_MS = 15 detik); lewat batas, `ambil` gagal (kode keluar 1) alih-alih menangkap frame
+ *   dengan gambar yang belum tergambar (KP-145)
  * @param {(s: string) => void} [p.log] penerima pesan halaman (bawaan console.error)
  * @param {{catat(url: string): void, tidakBisa(alasan: string): void}} [p.lacak] pelacak berkas untuk cache
  *   segmen (render-cache.mjs); hanya mendengarkan peristiwa jaringan, tidak mengubah halaman atau keluaran
@@ -167,7 +172,7 @@ export const filterPerkecil = (w, h) => `scale=${w}:${h}:flags=lanczos+accurate_
  *     maupun byte tangkapan; render.mjs, render-segmen.mjs, dan lembar.mjs tidak memakainya.
  *   - Dipanggil di antara dua `ambil`, halaman tepat berada pada frame yang baru dirender.
  */
-export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap = "png", transparan = false, log = (s) => console.error(s), lacak = null }) {
+export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap = "png", transparan = false, batasGambarMs = BATAS_GAMBAR_MS, log = (s) => console.error(s), lacak = null }) {
   const browser = await chromium.launch({
     executablePath: exe,
     headless: true,
@@ -271,7 +276,7 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
     // `pecahan` true: frame pecahan untuk sampel motion blur (hanya komposisi ber-subFrame, lihat runtime.js);
     // bawaan false memanggil renderFrame(n) persis seperti sebelumnya.
     const ambil = async (n, pecahan = false) => {
-      await page.evaluate(async ([f, pecahanHalaman]) => {
+      const macet = await page.evaluate(async ([f, pecahanHalaman, batasMs]) => {
         await window.video.renderFrame(f, pecahanHalaman ? { pecahan: true } : undefined);
         // jaring pengaman: face yang baru ditambahkan di dalam render() dimuat sebelum tangkapan
         const fs = document.fonts;
@@ -280,7 +285,48 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
           if (belum.length) await Promise.allSettled(belum.map((x) => x.load()));
           if (fs.status === "loading") await fs.ready;
         }
-      }, [n, pecahan]);
+        // jaring pengaman gambar (KP-145): `<img>` yang baru muncul di DOM atau berganti src di dalam render()
+        // dimuat dan didekode asinkron oleh Chromium, jadi tangkapan pertama yang memakainya, pada mesin
+        // berbeban, bisa terjadi sebelum gambar tergambar. Tiap pasangan (elemen, sumber) ditunggu sekali:
+        // load atau error (gambar rusak tidak menahan), lalu decode(). loading="lazy" dilewati karena
+        // Chromium sengaja tidak memuatnya sampai mendekati viewport. Membaca saja: DOM tidak diubah.
+        const kunci = Symbol.for("awvd.gambarDitunggu");
+        const dilihat = window[kunci] || (window[kunci] = new WeakMap());
+        const baru = [];
+        for (const im of document.images) {
+          if (im.loading === "lazy") continue;
+          const sumber = im.currentSrc || im.src;
+          if (!sumber) continue;
+          let set = dilihat.get(im);
+          if (!set) dilihat.set(im, (set = new Set()));
+          if (set.has(sumber)) continue;
+          set.add(sumber);
+          baru.push(im);
+        }
+        if (!baru.length) return [];
+        let pewaktu;
+        const lewatBatas = new Promise((ok) => { pewaktu = setTimeout(() => ok(false), batasMs); });
+        const selesai = new Set();
+        const siap = Promise.all(baru.map(async (im) => {
+          if (!im.complete) {
+            await new Promise((ok) => {
+              im.addEventListener("load", ok, { once: true });
+              im.addEventListener("error", ok, { once: true });
+            });
+          }
+          if (im.naturalWidth && im.decode) await im.decode().catch(() => {});
+          selesai.add(im);
+        })).then(() => true);
+        const tepat = await Promise.race([siap, lewatBatas]);
+        clearTimeout(pewaktu);
+        return tepat ? [] : baru.filter((im) => !selesai.has(im)).map((im) => im.currentSrc || im.src);
+      }, [n, pecahan, batasGambarMs]);
+      if (macet.length) {
+        throw new Error(
+          `gambar belum selesai dimuat dalam ${String(batasGambarMs / 1000).replace(".", ",")} detik setelah renderFrame(${n}): ${macet.join(", ")}. ` +
+          "Pra-muat gambar di luar render() atau periksa sumbernya; tangkapan tanpa gambar tidak deterministik.",
+        );
+      }
       const { data } = await cdp.send("Page.captureScreenshot", {
         ...param,
         // skala >= 1 lewat clip.scale: layout tetap w x h, raster dibuat ulang tajam pada ukuran akhir
