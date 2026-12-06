@@ -615,7 +615,9 @@ export function periksaAturan(t, konteks, { draf = false } = {}) {
     const { b, lok } = x;
     const a = ring.aset[b.aset];
     if (!a || a.jenis !== "audio") continue;
-    if (a.peran === "efek") G("R10", `${lok}/aset`, "peran efek belum didukung audio.mjs (skema 1)");
+    if (a.peran === "efek" && a.durasiFrame !== null && ((b.dari ?? 0) !== 0 || b.durasi !== a.durasiFrame)) {
+      G("R10", lok, `efek tidak dapat dipotong (audio.mjs): dari harus 0 dan durasi harus ${a.durasiFrame} (ceil(durasi berkas x fps)); dapat dari=${b.dari ?? 0}, durasi=${b.durasi}`);
+    }
     if (a.peran === "narasi") {
       if (a.durasiFrame !== null && ((b.dari ?? 0) !== 0 || b.durasi !== a.durasiFrame)) {
         G("R10", lok, `narasi tidak dapat dipotong (audio.mjs): dari harus 0 dan durasi harus ${a.durasiFrame} (ceil(durasi berkas x fps)); dapat dari=${b.dari ?? 0}, durasi=${b.durasi}`);
