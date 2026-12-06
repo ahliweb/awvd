@@ -18,7 +18,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { campur, JENIS, mulberry32, renderSfx, SfxError, SR, sintesis, validasiSfx } from "./sfx.js";
+import { UKURAN_BLOK, campur, JENIS, mulberry32, renderSfx, SfxError, SR, sintesis, validasiSfx } from "./sfx.js";
 
 const akar = join(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = join(akar, "scripts", "sfx.mjs");
@@ -139,6 +139,55 @@ try {
     tegas(ha === sha(a), "CLI dan modul harus byte-identik");
   });
 
+  await uji("byte-identik mundur: sha256 WAV rencana sah sama dengan keluaran akumulator padat lama", () => {
+    tegas(sha(renderSfx(rencanaCampur).wav) === "028ed06fd793b766bea7cdcccf298e92659107bfa2c3ae6f72f0fc0a1c34eb12", "rencana campuran berubah");
+    // Efek melintasi batas blok akumulasi jarang (65536 sampel) dan saling menumpuk.
+    const lintas = { efek: [{ detik: 1.2, jenis: "whoosh", seed: 4, gainDb: 6 }, { detik: 1.3, jenis: "thump", pan: -0.8 }, { detik: 2.5, jenis: "ding", durasi: 3, nada: 0.9 }, { detik: 2.9, jenis: "kertas", pan: 0.4, seed: 7 }] };
+    tegas(Math.round(1.2 * SR) < UKURAN_BLOK * 1 && Math.round(1.2 * SR) + Math.round(0.6 * SR) > UKURAN_BLOK, "fixture harus melintasi batas blok");
+    tegas(sha(renderSfx(lintas).wav) === "2ba26484cfcbf4c4c857313eace773f0801496e565d5393167160e37ad218eb1", "rencana lintas blok berubah");
+  });
+
+  await uji("keluaran lebih dari 120 detik: WAV benar, onset tepat, hening di antara, sha256 sama pada modul dan CLI", () => {
+    const rencana = { durasi: 130, efek: [{ detik: 0, jenis: "klik" }, { detik: 125.25, jenis: "ding", durasi: 0.5 }] };
+    const a = renderSfx(rencana).wav, b = renderSfx(structuredClone(rencana)).wav;
+    tegas(sha(a) === sha(b), "dua render modul berbeda");
+    const g = bacaWav(a);
+    tegas(g.kiri.length === 130 * SR, `panjang ${g.kiri.length}`);
+    tegas(g.v.getUint32(40, true) === 130 * SR * 4 && g.v.getUint32(4, true) === 36 + 130 * SR * 4, "header WAV");
+    const onset = Math.round(125.25 * SR);
+    let sebelum = 0, sesudah = 0, tengah = 0;
+    for (let i = 0; i < g.kiri.length; i++) {
+      const m = Math.abs(g.kiri[i]) + Math.abs(g.kanan[i]);
+      if (i < onset && i >= Math.round(0.03 * SR)) tengah += m;
+      if (i < onset) sebelum += m; else sesudah += m;
+    }
+    tegas(tengah === 0, "harus hening antara dua efek");
+    tegas(sebelum > 0 && sesudah > 0, "kedua efek harus terdengar");
+    let pertama = -1;
+    for (let i = onset; i < g.kiri.length; i++) if (g.kiri[i] !== 0) { pertama = i; break; }
+    tegas(pertama >= onset && pertama < onset + 200, `onset efek kedua di ${pertama}`);
+    writeFileSync(j("panjang.json"), JSON.stringify(rencana));
+    const r = jalankan(j("panjang.json"), "--out", j("panjang.wav"));
+    tegas(r.kode === 0, `CLI gagal: ${r.err}`);
+    tegas(sha(readFileSync(j("panjang.wav"))) === sha(a), "CLI dan modul harus byte-identik");
+  });
+
+  await uji("batas 3600 detik: durasi atau akhir efek lebih panjang ditolak sebelum alokasi dan sebelum berkas dibuat", () => {
+    const buruk = [{ durasi: 3601, efek: [{ detik: 0, jenis: "klik" }] }, { efek: [{ detik: 3600, jenis: "klik" }] }, { efek: [{ detik: 1e9, jenis: "klik" }] }];
+    for (const d of buruk) {
+      let galat = null;
+      try { renderSfx(d); } catch (e) { galat = e; }
+      tegas(galat instanceof SfxError, `harus ditolak: ${JSON.stringify(d)}`);
+    }
+    for (const [i, d] of buruk.entries()) {
+      writeFileSync(j(`lewat-${i}.json`), JSON.stringify(d));
+      const r = jalankan(j(`lewat-${i}.json`), "--out", j(`lewat-${i}.wav`));
+      tegas(r.kode === 2, `lewat-${i}: kode ${r.kode}`);
+      tegas(!Bun.file(j(`lewat-${i}.wav`)).size, `lewat-${i}: berkas tidak boleh dibuat`);
+    }
+    tegas(validasiSfx({ durasi: 3600, efek: [{ detik: 3599, jenis: "klik" }] }).total === 3600 * SR, "3600 detik tepat sah");
+  });
+
   await uji("seed berbeda -> berkas berbeda untuk jenis derau; jenis tonal tidak bergantung seed", () => {
     for (const k of SEMUA) {
       const a = sha(renderSfx({ efek: [{ detik: 0, jenis: k, seed: 1 }] }).wav);
@@ -225,7 +274,8 @@ try {
       [{ efek: [], x: 1 }, "kunci tidak dikenal"],
       [{ efek: [] }, "efek"],
       [{ durasi: 1, efek: [{ detik: 2, jenis: "klik" }] }, "di luar durasi"],
-      [{ efek: [{ detik: 1000, jenis: "klik" }] }, "melebihi"],
+      [{ efek: [{ detik: 3601, jenis: "klik" }] }, "melebihi"],
+      [{ durasi: 3601, efek: [{ detik: 0, jenis: "klik" }] }, "durasi harus"],
       [[], "objek"],
     ];
     for (const [d, kata] of buruk) {

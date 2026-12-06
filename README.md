@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.68.0`
+- Version: `v2.69.0`
 - Last updated: `2026-12-07`
-- Changeset: `Indeks dokumentasi memperbarui versi cek-komposisi.md v1.2.1 (identitas blok mode sapuan, #185), log-keputusan.md v1.65.0 (KP-143), dan docs/README.md v1.55.0. Sebelumnya: Penutupan F10: indeks roadmap.md v1.32.0, AGENTS.md v1.13.0, cli.md v1.19.0, timeline.md v1.7.1, riset-rujukan-eksternal.md v1.3.1, dan docs/README.md v1.54.0.`
+- Changeset: `Indeks dokumentasi memperbarui versi cek-komposisi.md v1.2.1 (identitas blok mode sapuan cek --sapu, #185), log-keputusan.md v1.66.0 (KP-143), dan docs/README.md v1.56.0. Sebelumnya: Indeks dokumentasi: sfx.md v1.1.0 (keluaran sfx 3600 detik, #186), log-keputusan.md v1.65.0, dan docs/README.md v1.55.0.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -66,7 +66,7 @@ Server statis apa pun juga bisa dipakai. Satu frame saja: `?frame=60`. Props pra
 - `bun run analisis-audio <audio> [--fps N] [--out analisis-audio.json] [--pita 8] [--ambang-db -50] [--senyap-min-ms 300]`: level RMS, energi pita logaritmik, dan interval senyap per frame, semua bilangan bulat (permil, dB x 10) agar JSON byte-identik, untuk visual yang bereaksi pada suara; helper komposisi `window.AnalisisAudio` (`scripts/analisis-audio.js`: `level`, `desibel`, `senyap`, `halus`); hanya sinyal sintetis yang diuji ([docs/analisis-audio.md](docs/analisis-audio.md)). Uji: `bun run uji:analisis-audio` (ikut `bun run uji`).
 - `bun run potong-senyap <analisis-audio.json | audio> [--potong-min-ms 500] [--sisa-ms 120] [--maks-potong-ms 5000] [--rencana rencana-potong.json] [--timeline timeline.json --butir ID --out timeline-baru.json]`: rencana potong jeda senyap deterministik (frame bilangan bulat; rentang dipertahankan dan dibuang, total durasi sebelum dan sesudah) dari interval senyap `analisis-audio`; dengan `--timeline` memecah satu butir klip video, menggeser butir berikutnya di track yang sama, memvalidasi hasil `--ketat` sebelum ditulis, tanpa menimpa sumber, dan menolak klip ber-`waktu` ([docs/potong-senyap.md](docs/potong-senyap.md)). Uji: `bun run uji:potong-senyap` (ikut `bun run uji`).
 - `bun run potong-kata <kata.json> [--adegan ID | --offset-frame N] [--buang 12-15,40] [--analisis analisis-audio.json] [--bantalan-ms 80] [--rencana rencana-potong.json]` dan `bun run potong-kata --terapkan rencana-potong.json --timeline timeline.json --butir ID --out timeline-baru.json`: rencana potong per kata deterministik (frame bilangan bulat, format sama dengan `potong-senyap`) dari stempel kata `kata.json`: kata pengisi (daftar bawaan `data/pengisi-kata.json`) dan kata pilihan, dengan bantalan dari kata yang dipertahankan, opsional digabung dengan potongan senyap; rencana berstatus `belum-ditinjau` dan hanya diterapkan ke satu butir klip video setelah manusia mengubah statusnya menjadi `ditinjau`; `kata.json` bersumber `estimasi` ditolak; mutu stempel ASR pada suara manusia belum diukur ([docs/potong-kata.md](docs/potong-kata.md)). Uji: `bun run uji:potong-kata` (ikut `bun run uji`).
-- `bun run sfx <sfx.json> --out efek.wav` dan `bun run sfx contoh --jenis J --out x.wav`: efek suara prosedural (klik, pop, whoosh, thump, ding, kertas, ketik) disintesis dari rumus ke WAV stereo 48 kHz 16 bit, puncak paling tinggi -1 dBFS, deterministik per byte, tanpa sampel pihak ketiga; `sfx.json` divalidasi fail-closed (kode keluar 2); mutu bunyi subjektif dan tidak diuji otomatis ([docs/sfx.md](docs/sfx.md)). Uji: `bun run uji:sfx` (ikut `bun run uji`).
+- `bun run sfx <sfx.json> --out efek.wav` dan `bun run sfx contoh --jenis J --out x.wav`: efek suara prosedural (klik, pop, whoosh, thump, ding, kertas, ketik) disintesis dari rumus ke WAV stereo 48 kHz 16 bit (sampai 3600 detik per berkas), puncak paling tinggi -1 dBFS, deterministik per byte, tanpa sampel pihak ketiga; `sfx.json` divalidasi fail-closed (kode keluar 2); mutu bunyi subjektif dan tidak diuji otomatis ([docs/sfx.md](docs/sfx.md)). Uji: `bun run uji:sfx` (ikut `bun run uji`).
 - `bun run reframe periksa <reframe.json> [--durasi N]` dan `bun run reframe saran <video> [--keluar 1080x1920] [--fps N] [--out reframe.json]`: reframe 16:9 ke 9:16 dengan crop berkeyframe deterministik (helper `window.Reframe`, `scripts/reframe.js`); `periksa` memvalidasi skema, teks sumber yang terpotong, dan teks keluaran di area aman 9:16; `saran` heuristik opsional tanpa model yang wajib ditinjau manusia; diuji pada video sintetis, video nyata belum diuji ([docs/reframe.md](docs/reframe.md)). Uji: `bun run uji:reframe` (ikut `bun run uji`).
 - Mode dan posisi caption di komposisi: helper runtime `rencanaCaption`, `keadaanCaption`, dan `captionHtml` menampilkan cue VTT/SRT dan `kata.json` dengan mode `pop-on`, `roll-up`, `paint-on`, `sorot-kata`, `satu-kata` dan posisi `bawah`, `atas`, `auto` (menghindari zona penting), `dekat-penutur`, di dalam area aman 16:9 dan 9:16 dengan kontras terjaga; demo di `templates/narasi-contoh/` ([docs/narasi-caption.md](docs/narasi-caption.md#mode-dan-posisi-caption), [docs/api-runtime.md](docs/api-runtime.md)).
 - Trim, speed (konstan dan ramp), reverse, dan freeze klip di komposisi: helper runtime `petaWaktuKlip`, `frameSumber`, dan opsi `waktu`, `durasi`, `dari` pada `indeksFrameKlip` memetakan frame lokal ke frame sumber dengan aritmetika bilangan bulat (permil), tanpa interpolasi gerak ([docs/api-runtime.md](docs/api-runtime.md#pemetaan-waktu-klip)).
@@ -89,7 +89,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.55.0` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.56.0` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.8.0` |
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.9.0` |
 | [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.19.0` |
@@ -111,13 +111,13 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/lisensi-kepatuhan.md](docs/lisensi-kepatuhan.md) | Lisensi, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga | `v1.10.0` |
 | [docs/pedoman-produksi.md](docs/pedoman-produksi.md) | Pedoman produksi berbasis riset dan checklist | `v1.3.1` |
 | [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F10, paritas fitur, kandidat ditunda, label dan milestone | `v1.32.0` |
-| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.65.0` |
+| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.66.0` |
 | [docs/narasi-caption.md](docs/narasi-caption.md) | `bun run narasi`: `naskah.json`, estimasi berjangkar jeda, cue VTT/SRT dengan lint cps, rencana audio, mode dan posisi caption | `v1.3.1` |
 | [docs/ketukan.md](docs/ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [docs/analisis-audio.md](docs/analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.1` |
 | [docs/potong-senyap.md](docs/potong-senyap.md) | `bun run potong-senyap`: rencana potong jeda senyap dari analisis audio dan penerapannya ke satu butir klip video di `timeline.json` | `v1.1.0` |
 | [docs/potong-kata.md](docs/potong-kata.md) | `bun run potong-kata`: rencana potong per kata dari stempel kata (pengisi ucapan dan kata pilihan), gabungan dengan senyap, tinjauan manusia sebelum penerapan ke `timeline.json` | `v1.0.0` |
-| [docs/sfx.md](docs/sfx.md) | `bun run sfx`: efek suara prosedural ke WAV, skema `sfx.json`, jenis efek, determinisme, batas bukti | `v1.0.0` |
+| [docs/sfx.md](docs/sfx.md) | `bun run sfx`: efek suara prosedural ke WAV, skema `sfx.json`, jenis efek, determinisme, batas bukti | `v1.1.0` |
 | [docs/reframe.md](docs/reframe.md) | Reframe 16:9 ke 9:16: crop berkeyframe, `reframe.json`, `window.Reframe`, saran fokus opsional | `v1.0.0` |
 | [docs/timeline.md](docs/timeline.md) | `timeline.json` (skema 1), validator `bun run timeline periksa`, templat render generik, rencana audio | `v1.7.1` |
 | [docs/penyunting.md](docs/penyunting.md) | Penyunting pratinjau lokal F6: `bun run penyunting` (server `Bun.serve` berpengerasan, scrubber, grid track, frame identik piksel dengan render; penyuntingan dasar pindah, potong, ubah durasi, urungkan; ekspor `<nama>.sunting.json` hanya bila validator lolos; jalur tanpa seret; aksesibilitas yang diterapkan; penyimpangan dari rancangan) | `v2.2.0` |
@@ -215,9 +215,13 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 
 ## Changelog
 
+### 2026-12-07 - v2.69.0
+
+- Indeks dokumentasi memperbarui versi `cek-komposisi.md` v1.2.1 (identitas blok mode sapuan `cek --sapu`, #185), `log-keputusan.md` v1.66.0 (KP-143), dan `docs/README.md` v1.56.0.
+
 ### 2026-12-07 - v2.68.0
 
-- Indeks dokumentasi memperbarui versi `cek-komposisi.md` v1.2.1 (identitas blok mode sapuan `cek --sapu`, #185), `log-keputusan.md` v1.65.0 (KP-143), dan `docs/README.md` v1.55.0.
+- Indeks dokumentasi memperbarui versi `sfx.md` v1.1.0 (keluaran sfx sampai 3600 detik, #186), `log-keputusan.md` v1.65.0, dan `docs/README.md` v1.55.0.
 
 ### 2026-12-07 - v2.67.0
 
