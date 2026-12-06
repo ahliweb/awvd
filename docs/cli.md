@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.15.0`
+- Version: `v1.16.0`
 - Last updated: `2026-12-06`
-- Changeset: `Baris perintah bun run render-massal di tabel Perintah lain (#151). Sebelumnya: Kunci berkas keluaran <out>.lock (kode keluar 4 untuk render kedua ke --out yang sama, kunci basi diambil alih, kunci dilepas saat selesai, galat, dan sinyal; F9/01, #150, KP-128).`
+- Changeset: `Flag --format mp4|webm|png|gif: WebM VP9 beralfa (yuva420p) dengan Opus, urutan PNG beralfa di folder, GIF berpalet dua-pass; bagian Format keluaran, kombinasi tidak sah (kode keluar 2 sebelum Chromium), perilaku paralel dan cache per format, syarat latar transparan (F9/07, #156, KP-134). Sebelumnya: Baris perintah bun run render-massal di tabel Perintah lain (#151).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -16,20 +16,21 @@ bun scripts/render.mjs <komposisi.html|URL> --out hasil.mp4 [opsi]
 
 | Flag | Bawaan | Keterangan |
 | --- | --- | --- |
-| `--out F` | wajib | Berkas keluaran (`.mp4`, atau `.png` bersama `--still`). Folder tujuan dibuat otomatis bila belum ada. |
+| `--out F` | wajib | Berkas keluaran (`.mp4`, `.webm` untuk `--format webm`, `.gif` untuk `--format gif`, atau `.png` bersama `--still`); untuk `--format png` berupa **folder** urutan PNG. Folder tujuan dibuat otomatis bila belum ada. |
+| `--format F` | `mp4` | Format keluaran: `mp4` (H.264 + AAC, perilaku dan byte tidak berubah), `webm` (VP9 beralfa `yuva420p`, Opus bila `--audio`), `png` (folder `frame-<nomor>.png` beralfa), `gif` (palet dua-pass). Kombinasi tidak sah (mis. `--subtitle` dengan `webm`, `png`, atau `gif`) ditolak dengan kode keluar `2` sebelum Chromium diluncurkan. Rincian, syarat latar transparan, dan perilaku paralel/cache per format: [Format keluaran](#format-keluaran). |
 | `--props JSON` / `--props-file F` | `{}` | Props komposisi; pakai salah satu, harus objek JSON. Bila komposisi punya skema props (lihat `--skema-props`), props divalidasi dan diberi nilai bawaan sebelum Chromium diluncurkan. |
 | `--skema-props F` | `props.skema.json` di folder komposisi lokal, bila ada | Skema props bertipe ([props-skema.md](props-skema.md)): props divalidasi **sebelum Chromium diluncurkan** (juga `--still`); jenis salah, kunci wajib hilang, dan kunci tak dikenal menghentikan render dengan kode keluar `2` dan jalur kuncinya di pesan; nilai bawaan skema diterapkan ke props yang disuntikkan ke halaman, dipakai pekerja, dan masuk kunci cache segmen. `--skema-props` menggantikan berkas pendamping dan satu-satunya cara untuk komposisi `http(s)`. Tanpa skema, perilaku dan byte MP4 tidak berubah. Periksa tanpa render: `bun run props periksa`. |
 | `--dari N` / `--sampai M` | `0` / frame terakhir | Rentang frame (inklusif). Audio dan subtitle diselaraskan ke frame awal. |
 | `--skala X` | `1` | Faktor skala keluaran (min 0,1); layout tetap. `X >= 1`: raster dibuat ulang tajam pada ukuran akhir. `X < 1`: tangkapan skala 1 diperkecil `ffmpeg` (lanczos), sehingga deterministik. Dimensi ganjil dipotong 1 px ke genap. |
 | `--crf N` | `18` | Kualitas x264, `0..51`. |
-| `--audio F` | - | Trek audio, di-encode AAC-LC 48 kHz stereo 384 kbps; yang pendek diberi senyap (setelah normalisasi), yang panjang dipotong sesuai durasi video (rentang frame yang dirender). |
+| `--audio F` | - | Trek audio, di-encode AAC-LC 48 kHz stereo 384 kbps (Opus 192 kbps untuk `--format webm`; ditolak untuk `png` dan `gif`); yang pendek diberi senyap (setelah normalisasi), yang panjang dipotong sesuai durasi video (rentang frame yang dirender). |
 | `--kenyaringan M` | `web` | Normalisasi kenyaringan audio dengan `loudnorm` dua-pass (mode `linear`); hanya berlaku bersama `--audio`, diabaikan (dengan peringatan) tanpa `--audio`. `web`: -16 LUFS, true peak -1,5 dBTP, LRA 11. `siaran`: -23 LUFS, -1 dBTP, LRA 11 (EBU R 128; toleransi R 128 ±1 LU). `mati`: tanpa normalisasi. Nilai lain: kode keluar `2`. Pass 1 mengukur segmen audio yang sama dengan yang dipakai video (offset `--dari`, dipotong sepanjang video); audio senyap total dilewati dengan peringatan. |
 | `--subtitle F` | - | `.vtt` atau `.srt`, disematkan sebagai trek lunak `mov_text`. Cue yang berakhir sebelum video habis tidak memendekkan keluaran; durasi MP4 tetap sama dengan rentang frame. |
 | `--bahasa KODE` | `ind` | Kode bahasa trek subtitle. |
 | `--paralel N` | `min(4, inti/2)`, minimal 1 | Jumlah pekerja (proses Chromium) yang merender segmen secara bersamaan, bilangan bulat `>= 1`. **Tidak memengaruhi keluaran**: MP4 sama persis untuk N berapa pun; serial adalah `--paralel 1`. Lihat [Render paralel dan segmen](#render-paralel-dan-segmen). Diabaikan (dengan peringatan) bersama `--still`. |
 | `--tangkap png\|jpeg` | `png` | Format tangkapan layar yang dialirkan ke encoder. `png`: lossless (bawaan, untuk rilis). `jpeg`: **draf pratinjau**, lossy (kualitas 95, sekitar 42 dB PSNR terhadap PNG pada contoh terukur), 6-38% lebih cepat; mencetak peringatan, jangan dipakai untuk rilis. Nilai lain atau bersama `--still`: kode keluar `2`. |
 | `--md5-tangkapan F` | - | Diagnostik: tulis ke `F` satu baris `nomor-frame md5` untuk setiap tangkapan frame (tidak termasuk pemanasan). Dipakai uji determinisme (bukti tangkapan sama untuk jumlah pekerja berbeda); tidak diperlukan untuk render biasa. |
-| `--cache-segmen` | mati | Simpan segmen video-saja (MPEG-TS) di cache berkunci dan pakai ulang hanya bila seluruh kunci sama; render ulang yang identik, atau lanjutan setelah gagal atau terhenti, melewati segmen yang sudah jadi. MP4 hasilnya byte-identik dengan render tanpa cache. Opt-in; dimatikan dengan peringatan bersama `--md5-tangkapan`, `--izinkan-jaringan`, komposisi `http(s)`, atau bila lingkungan tak bisa dibaca lengkap, dan diabaikan bersama `--still`. Lihat [Cache segmen](#cache-segmen). |
+| `--cache-segmen` | mati | Hanya `--format mp4` (format lain: diabaikan dengan peringatan). Simpan segmen video-saja (MPEG-TS) di cache berkunci dan pakai ulang hanya bila seluruh kunci sama; render ulang yang identik, atau lanjutan setelah gagal atau terhenti, melewati segmen yang sudah jadi. MP4 hasilnya byte-identik dengan render tanpa cache. Opt-in; dimatikan dengan peringatan bersama `--md5-tangkapan`, `--izinkan-jaringan`, komposisi `http(s)`, atau bila lingkungan tak bisa dibaca lengkap, dan diabaikan bersama `--still`. Lihat [Cache segmen](#cache-segmen). |
 | `--cache-dir DIR` | `.cache/awvd/segmen` | Folder cache segmen (relatif terhadap folder kerja). Diabaikan (dengan peringatan) tanpa `--cache-segmen`. |
 | `--cache-maks MB` | `2048` | Batas ukuran cache; setelah render yang berhasil, entri terlama (LRU) di luar yang dipakai render itu dihapus sampai di bawah batas. Bilangan `> 0`, selain itu kode keluar `2`. Diabaikan tanpa `--cache-segmen`. |
 | `--still N` | - | Render satu frame N sebagai PNG, bukan video. Memakai pemanasan 2 frame yang sama dengan segmen video (lihat di bawah), jadi PNG-nya identik dengan tangkapan frame itu di dalam video. |
@@ -136,9 +137,45 @@ Piksel PNG sRGB rentang penuh dari browser dikonversi eksplisit ke YUV 4:2:0 mat
 
 **Catatan migrasi.** Jalur segmen menjadi satu-satunya jalur sejak versi dokumen ini: byte MP4 berubah satu kali dibanding renderer serial lama (isi gambar setara: PSNR sekitar 53 dB dan SSIM 0,999 pada contoh terukur, ukuran berkas sekitar 5% lebih kecil). Sesudahnya byte stabil untuk jumlah pekerja berapa pun. Video yang sudah dirilis tidak perlu dirender ulang; render ulang menghasilkan byte berbeda walau tampilannya sama.
 
+## Format keluaran
+
+`--format` memilih bentuk keluaran. **Bawaan `mp4` adalah jalur yang dijelaskan di atas dan tidak berubah sedikit pun**: tanpa `--format` (atau dengan `--format mp4`) pesan, kunci cache segmen, dan byte MP4 sama persis dengan sebelum flag ini ada (dibuktikan dengan membandingkan md5 render yang sama dari versi sebelumnya; lihat issue #156). Format lain memakai pekerja segmen yang sama (`render-segmen.mjs`) dengan akhir berbeda:
+
+```mermaid
+flowchart LR
+    C[Tangkapan PNG per frame<br/>Chromium, latar transparan<br/>untuk webm dan png] --> M[mp4: x264 yuv420p, segmen paralel,<br/>gabung -c copy, AAC, subtitle]
+    C --> W[webm: libvpx-vp9 yuva420p,<br/>satu segmen serial, Opus]
+    C --> P[png: berkas tangkapan apa adanya,<br/>segmen paralel, folder frame-N.png]
+    C --> G[gif: berkas antara tanpa rugi,<br/>palettegen lalu paletteuse]
+```
+
+| | `mp4` (bawaan) | `webm` | `png` | `gif` |
+| --- | --- | --- | --- | --- |
+| `--out` | berkas (ekstensi bebas) | berkas `.webm` | **folder** | berkas `.gif` |
+| Isi | H.264 High, yuv420p BT.709 | VP9 `yuva420p` BT.709 rentang TV, tag AlphaMode | `frame-<nomor>.png` RGBA | GIF 256 warna, ulang tanpa henti |
+| Alfa | tidak | ya | ya | tidak (latar opak putih) |
+| `--audio` | AAC-LC 48 kHz stereo 384 kbps | **Opus** 48 kHz stereo 192 kbps (kenyaringan `--kenyaringan` sama dengan mp4) | ditolak | ditolak |
+| `--subtitle` | `mov_text` | ditolak | ditolak | ditolak |
+| `--tangkap jpeg` | ya (draf) | ditolak (membuang alfa) | ditolak | ya (draf) |
+| Segmen dan `--paralel` | segmen tetap, paralel | **satu segmen serial** (`--paralel` diabaikan dengan peringatan) | segmen tetap, paralel | **satu segmen serial** (diabaikan dengan peringatan) |
+| `--cache-segmen` | ya | diabaikan dengan peringatan | diabaikan dengan peringatan | diabaikan dengan peringatan |
+| Dimensi ganjil | dipotong ke genap | dipotong ke genap | tidak dipotong | tidak dipotong |
+
+**Latar transparan (webm dan png).** Untuk `webm` dan `png`, renderer menjadikan latar bawaan halaman transparan saat tangkapan (CDP `Emulation.setDefaultBackgroundColorOverride`, alfa 0), sehingga PNG hasil tangkapan memuat alfa asli (RGBA, tidak premultiplied) dan dibawa utuh ke VP9 (`yuva420p`). Syaratnya ada di komposisi: **jangan memberi `background` pada `html` dan `body`** (atau pakai `background: transparent`); bagian yang tidak dilukis komposisi menjadi transparan, dan elemen berlatar tetap opak. `runtime.js` tidak mengisi latar. Templat bawaan yang berlatar opak menghasilkan alfa 255 di seluruh frame (tetap sah, hanya tidak transparan). Tepi teks pada latar transparan memakai antialias abu-abu (Chromium mematikan antialias subpiksel tanpa latar opak). `--format gif` dan `mp4` tidak mengubah latar, jadi komposisi tanpa latar tampil putih seperti biasa.
+
+**webm.** `libvpx-vp9 -pix_fmt yuva420p -crf <--crf> -b:v 0 -deadline good -cpu-used 2 -row-mt 0 -tile-columns 0 -threads 2 -auto-alt-ref 0 -lag-in-frames 0`, GOP sama dengan segmen mp4, konversi warna sama dengan mp4 (RGB penuh ke YUV BT.709 rentang TV). `--crf` memakai angka yang sama (`0..51` adalah bagian dari rentang VP9 `0..63`). `-auto-alt-ref 0` wajib untuk alfa; `-fflags +bitexact`, `-flags +bitexact`, dan `-map_metadata -1` menghilangkan versi penulis dan UID acak di wadah, jadi **dua render identik byte demi byte** (diuji). Dengan `--audio`, tahap akhir memasang trek Opus (normalisasi, apad, dan durasi `-t` sama dengan mp4) dengan `-c:v copy` dan memasang ulang tag AlphaMode. Memeriksa alfa: `ffprobe` melapor `yuv420p` dan tag `ALPHA_MODE=1` (ffprobe memakai dekoder VP9 bawaan yang tidak menampilkan kanal alfa); dekoder libvpx menunjukkannya: `ffmpeg -c:v libvpx-vp9 -i hasil.webm ...` melapor `yuva420p`. Dukungan alfa VP9 bergantung penampil dan penyunting dan tidak diuji di repo ini (yang diuji: tag dan piksel terdekode lewat ffmpeg); bila penampil tak mendukung, pakai urutan PNG.
+
+**png.** `--out DIR`: tiap tangkapan ditulis apa adanya sebagai `DIR/frame-<nomor>.png`; nomor adalah nomor frame komposisi (bukan indeks dalam rentang, jadi `--dari 4` menghasilkan `frame-000004.png`), berlebar 6 digit atau lebih. Jumlah berkas sama dengan rentang (diverifikasi). Tangkapan PNG Chromium byte-identik untuk jumlah pekerja berapa pun, jadi **urutan PNG deterministik per byte**. Hanya dengan `--skala < 1` frame dilewatkan ke `ffmpeg` untuk diperkecil (lanczos, alfa dipertahankan). Penulisan ke folder `DIR.sementara` lalu dipasang sebagai `DIR` setelah semua frame lengkap; render ulang ke folder yang sama mengganti frame lama. Bila `DIR` sudah ada dan berisi berkas selain `frame-<nomor>.png`, render ditolak (kode `2`) dan tidak ada yang dihapus. Kunci keluaran: `DIR.lock` di sebelah folder.
+
+**gif.** Tangkapan diperkecil bila perlu lalu disimpan tanpa rugi di berkas antara, kemudian dua pass: `palettegen=max_colors=256:stats_mode=full` (palet dari seluruh frame) dan `paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`, ulang tanpa henti (`-loop 0`), tanpa metadata penulis (byte keluaran deterministik, diuji). Jeda frame GIF berresolusi 1/100 detik, jadi fps yang tidak membagi 100 dibulatkan per frame (rata-rata tetap benar); fps di atas 50 diperingatkan karena banyak penampil memutar jeda di bawah 2/100 detik lebih lambat. GIF 256 warna tidak cocok untuk gradasi halus; pakai untuk pratinjau ringan.
+
+**Kombinasi tidak sah** keluar dengan kode `2` dan pesan `--format F: ...` sebelum kunci keluaran dan Chromium (tanpa berkas keluaran, tanpa kunci): `--format` selain `mp4|webm|png|gif`; `--still` dengan format selain `mp4` (`--still` selalu satu PNG); `--subtitle` dengan `webm|png|gif`; `--audio` atau `--kenyaringan` dengan `png|gif`; `--tangkap jpeg` dengan `webm|png`; `--out` webm atau gif dengan ekstensi salah atau berupa folder; `--out` png berupa berkas atau folder berisi berkas selain `frame-<nomor>.png`.
+
+Diuji di `scripts/uji-format-keluaran.mjs` (`bun run uji:format-keluaran`): properti tiap format lewat `ffprobe`, piksel alfa terdekode, determinisme per byte per format (termasuk png untuk 1 dan 3 pekerja), kombinasi tidak sah, kunci png, dan `--format mp4` sama dengan bawaan.
+
 ## Kode keluar
 
-Kode keluar `0` bila berhasil, `2` untuk argumen tidak valid (termasuk props yang tidak sah menurut skema props atau skema props yang tidak sah atau hilang, selalu sebelum Chromium diluncurkan; `--paralel` bukan bilangan bulat `>= 1`, `--cache-maks` bukan bilangan `> 0`, dan `--tangkap` selain `png`/`jpeg`), `3` bila ada permintaan jaringan yang diblokir (lihat di bawah), `4` bila `--out` sedang dikunci render lain (lihat [Kunci berkas keluaran](#kunci-berkas-keluaran)), `1` untuk galat saat render lainnya (termasuk halaman tanpa `window.video` setelah 15 detik, `@font-face` yang gagal dimuat, satu pekerja segmen yang gagal, dan gabungan segmen yang gagal verifikasi), `130` bila dihentikan Ctrl+C (SIGINT) dan `143` bila dihentikan SIGTERM.
+Kode keluar `0` bila berhasil, `2` untuk argumen tidak valid (termasuk props yang tidak sah menurut skema props atau skema props yang tidak sah atau hilang, selalu sebelum Chromium diluncurkan; `--paralel` bukan bilangan bulat `>= 1`, `--cache-maks` bukan bilangan `> 0`, `--tangkap` selain `png`/`jpeg`, dan `--format` tidak valid atau kombinasi flag yang tidak sah untuk format itu; lihat [Format keluaran](#format-keluaran)), `3` bila ada permintaan jaringan yang diblokir (lihat di bawah), `4` bila `--out` sedang dikunci render lain (lihat [Kunci berkas keluaran](#kunci-berkas-keluaran)), `1` untuk galat saat render lainnya (termasuk halaman tanpa `window.video` setelah 15 detik, `@font-face` yang gagal dimuat, satu pekerja segmen yang gagal, dan gabungan segmen yang gagal verifikasi), `130` bila dihentikan Ctrl+C (SIGINT) dan `143` bila dihentikan SIGTERM.
 
 ## Kunci berkas keluaran
 
@@ -187,6 +224,10 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run uji` | Seluruh uji otomatis | [README](../README.md#perintah-utama) |
 
 ## Changelog
+
+### 2026-12-06 - v1.16.0
+
+- Flag `--format mp4|webm|png|gif` dan bagian baru Format keluaran: WebM VP9 beralfa `yuva420p` dengan Opus, urutan PNG beralfa di folder (`--out` folder, `frame-<nomor>.png`), GIF berpalet dua-pass; syarat latar transparan di komposisi; webm dan gif serial, png paralel, hanya mp4 yang memakai cache segmen; kombinasi tidak sah keluar dengan kode 2 sebelum Chromium (F9/07, #156, KP-134). **Memengaruhi repo proyek:** flag baru dan `render-sesi.mjs` memperoleh opsi `transparan`. Tanpa `--format`, pesan, kunci cache, dan byte MP4 tidak berubah.
 
 ### 2026-12-06 - v1.15.0
 
