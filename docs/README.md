@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.54.0`
+- Version: `v1.55.0`
 - Last updated: `2026-12-07`
-- Changeset: `Kolom Versi roadmap.md v1.32.0 (F10 selesai), cli.md v1.19.0, timeline.md v1.7.1, riset-rujukan-eksternal.md v1.3.1, dan baris README.md (indeks ini) v1.54.0. Sebelumnya: Kolom Versi tokoh.md v1.1.0 (templat contoh tokoh-contoh, #171), log-keputusan.md v1.64.0 (KP-139), dan baris README.md (indeks ini) v1.53.0.`
+- Changeset: `Kolom Versi cli.md v1.20.0, arsitektur.md v1.9.0, batasan.md v1.16.0, log-keputusan.md v1.65.0 (KP-145), dan baris README.md (indeks ini) v2.68.0. Sebelumnya: Kolom Versi roadmap.md v1.32.0 (F10 selesai), cli.md v1.19.0, timeline.md v1.7.1, riset-rujukan-eksternal.md v1.3.1, dan baris README.md (indeks ini) v1.54.0. Sebelumnya: Kolom Versi tokoh.md v1.1.0 (templat contoh tokoh-contoh, #171), log-keputusan.md v1.64.0 (KP-139), dan baris README.md (indeks ini) v1.53.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -14,9 +14,9 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [arsitektur.md](arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`/`renderFrame`, pemblokiran jaringan, aturan determinisme, peran upstream, memakai awvd di repo proyek | `v1.8.0` |
+| [arsitektur.md](arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`/`renderFrame`, pemblokiran jaringan, aturan determinisme, peran upstream, memakai awvd di repo proyek | `v1.9.0` |
 | [api-runtime.md](api-runtime.md) | Referensi seluruh API `scripts/runtime.js`, pemetaan waktu klip, frame pecahan (`subFrame`), mode URL, sumber riset helper | `v1.9.0` |
-| [cli.md](cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode BT.709, kenyaringan, daftar perintah lain | `v1.19.0` |
+| [cli.md](cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode BT.709, kenyaringan, daftar perintah lain | `v1.20.0` |
 | [aset.md](aset.md) | `bun run aset`: manifest `aset.json`, matriks lisensi, SVG berdaftar-izin, resolusi, sRGB, atribusi, helper runtime (logo, ikon, kredit, font) | `v1.1.0` |
 | [lint-komposisi.md](lint-komposisi.md) | `bun run lint-komposisi`: lint statis komposisi tanpa browser (determinisme dan jaringan), kode temuan, pengecualian `awvd-lint-izin` | `v1.0.0` |
 | [pemeriksaan-mutu.md](pemeriksaan-mutu.md) | `bun run periksa` (termasuk `--konsep`): pemeriksaan, ambang, kilatan fotosensitif, hitam, beku, senyap, potongan, kadens | `v1.2.0` |
@@ -31,11 +31,11 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [kamera-kontinu.md](kamera-kontinu.md) | Modul `scripts/kamera.js` (`window.Kamera`): kamera dunia 2D kontinu (jalur, keLayar, keDunia, bingkaiKe, getar ber-seed, periksaLaju), `kurangiGerak`, hubungan dengan `kenBurns`, `Transisi.kamera`, dan `kameraSasaran`, templat `kanvas-kontinu` | `v1.0.0` |
 | [tokoh.md](tokoh.md) | Modul `scripts/tokoh.js` (`window.Tokoh`): rig tokoh generik (kerangka, 8 pose, 12 emosi, urutan kunci dengan antisipasi dan take, kedip dan napas ber-seed, helper wajah), `kurangiGerak`, membawa tokoh sendiri | `v1.1.0` |
 | [aksesibilitas.md](aksesibilitas.md) | Subtitle, kontras, kilatan, kontrol pratinjau, gerak, teks alternatif aset, peta fitur aksesibilitas | `v1.13.0` |
-| [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.15.0` |
+| [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.16.0` |
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.10.0` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.3.1` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F10 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.32.0` |
-| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.64.0` |
+| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.65.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.3.1` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [analisis-audio.md](analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.1` |
@@ -136,6 +136,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-07 - v1.55.0
+
+- Kolom Versi `cli.md` v1.20.0, `arsitektur.md` v1.9.0, `batasan.md` v1.16.0, `log-keputusan.md` v1.65.0 (KP-145), dan baris `README.md` (indeks ini) v1.55.0.
 
 ### 2026-12-07 - v1.54.0
 

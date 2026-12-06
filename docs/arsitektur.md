@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.8.0`
-- Last updated: `2026-12-06`
-- Changeset: `Motion blur sub-frame opt-in `--blur-gerak N`: Alur render (diagram dan paragraf), Protokol window.video dan renderFrame (`subFrame`, frame pecahan), dan Aturan determinisme (offset sampel dan perata-rataan tetap; F9/08, #157, KP-135). Sebelumnya: Alur render: format keluaran --format mp4|webm|png|gif (F9/07, #156, KP-134).`
+- Version: `v1.9.0`
+- Last updated: `2026-12-07`
+- Changeset: `Alur render dan Aturan determinisme: gambar yang baru dibuat di dalam render() ditunggu sampai dimuat dan didekode sebelum tangkapan (#189, KP-145). Sebelumnya: Motion blur sub-frame opt-in `--blur-gerak N`: Alur render (diagram dan paragraf), Protokol window.video dan renderFrame (`subFrame`, frame pecahan), dan Aturan determinisme (offset sampel dan perata-rataan tetap; F9/08, #157, KP-135). Sebelumnya: Alur render: format keluaran --format mp4|webm|png|gif (F9/07, #156, KP-134).`
 
 Dokumen ini menjelaskan cara awvd bekerja: dari komposisi web sampai MP4, kontrak antara komposisi dan renderer, aturan yang menjaga hasil tetap deterministik, serta peran awvd sebagai upstream bagi repo proyek video. Referensi rinci ada di [api-runtime.md](api-runtime.md) dan [cli.md](cli.md).
 
@@ -108,7 +108,7 @@ sequenceDiagram
 | `renderFrame(n)` | renderer memanggil | Membulatkan `n`, menolak di luar `0..durationInFrames-1`, dan berjalan berurutan (satu pada satu waktu). Boleh `async`; renderer menunggu hasilnya. |
 | `renderFrame(f, { pecahan: true })` | renderer memanggil, hanya untuk `--blur-gerak` | Memakai `f` pecahan apa adanya (`ctx.frame` dan `ctx.detik = f / fps`), hanya bila komposisi menyatakan `subFrame: true`; selain itu ditolak dengan galat jelas. Rentang sama dengan `renderFrame(n)` (`Math.round(f)` di `0..durationInFrames-1`). Tanpa opsi itu perilaku lama tidak berubah. Perilaku helper pada frame pecahan: [api-runtime.md](api-runtime.md#frame-pecahan-subframe). |
 
-Langkah renderer sesudah `window.video` siap: viewport diatur ke `width` x `height` komposisi; renderer memuat eksplisit setiap `@font-face` (`FontFace.load()` untuk semua `document.fonts`; render gagal bila ada yang gagal dimuat), menunggu `document.fonts.ready` dan semua `<img>` (render gagal bila ada gambar rusak); tiap frame ditangkap sebagai PNG lewat CDP dengan `clip.scale` = `max(--skala, 1)` (layout tetap, raster dibuat ulang tajam untuk skala di atas 1); untuk `--skala` di bawah 1 `ffmpeg` memperkecil tangkapan skala 1 ke ukuran akhir (lanczos), karena `clip.scale` di bawah 1 menghasilkan raster yang berbeda acak pada batas tile; PNG dialirkan ke stdin ffmpeg tanpa berkas sementara. Chromium diluncurkan dengan `--disable-partial-raster` (raster parsial membuat piksel frame bergantung pada riwayat tangkapan; KP-116). Sebelum frame pertama setiap segmen, dua frame pemanasan dirender dan ditangkap lalu dibuang; sebelum raster penuh, dua tangkapan pertama sebuah proses Chromium bisa berbeda beberapa piksel dari frame yang sama di tengah proses, kini terukur nol dan pemanasan tetap sebagai jaring pengaman. `--tangkap jpeg` mengganti PNG dengan JPEG hanya untuk pratinjau draf. Mode `--still N` menjalankan pemanasan yang sama lalu `renderFrame(N)` satu kali dan menyimpan PNG.
+Langkah renderer sesudah `window.video` siap: viewport diatur ke `width` x `height` komposisi; renderer memuat eksplisit setiap `@font-face` (`FontFace.load()` untuk semua `document.fonts`; render gagal bila ada yang gagal dimuat), menunggu `document.fonts.ready` dan semua `<img>` (render gagal bila ada gambar rusak); tiap frame ditangkap sebagai PNG lewat CDP dengan `clip.scale` = `max(--skala, 1)` (layout tetap, raster dibuat ulang tajam untuk skala di atas 1); untuk `--skala` di bawah 1 `ffmpeg` memperkecil tangkapan skala 1 ke ukuran akhir (lanczos), karena `clip.scale` di bawah 1 menghasilkan raster yang berbeda acak pada batas tile; PNG dialirkan ke stdin ffmpeg tanpa berkas sementara. Chromium diluncurkan dengan `--disable-partial-raster` (raster parsial membuat piksel frame bergantung pada riwayat tangkapan; KP-116). Setelah `renderFrame(n)`, `<img>` yang baru dibuat atau diganti `src`-nya di dalam `render()` ditunggu sampai dimuat dan didekode sebelum tangkapan (KP-145). Sebelum frame pertama setiap segmen, dua frame pemanasan dirender dan ditangkap lalu dibuang; sebelum raster penuh, dua tangkapan pertama sebuah proses Chromium bisa berbeda beberapa piksel dari frame yang sama di tengah proses, kini terukur nol dan pemanasan tetap sebagai jaring pengaman. `--tangkap jpeg` mengganti PNG dengan JPEG hanya untuk pratinjau draf. Mode `--still N` menjalankan pemanasan yang sama lalu `renderFrame(N)` satu kali dan menyimpan PNG.
 
 Validasi props terjadi di `render.mjs` sebelum sesi browser mana pun dibuka (probe, `--still`, dan pekerja segmen semuanya menerima props hasil yang sama, dan kunci cache segmen memakainya): props yang tidak sah menurut skema menghentikan render dengan kode keluar `2` tanpa meluncurkan Chromium. Tanpa skema, props disuntikkan apa adanya.
 
@@ -123,7 +123,7 @@ Dua render dari komposisi dan props yang sama harus menghasilkan frame identik (
 - Jangan pakai `Date.now()`, `performance.now()`, `setTimeout`/`setInterval`, atau `requestAnimationFrame` untuk menggerakkan animasi.
 - Jangan pakai `Math.random()`; pakai `acak(seed)`.
 - Jangan pakai CSS animation atau transition; runtime menyuntikkan aturan yang mematikannya.
-- Font dan gambar harus termuat sebelum frame pertama; renderer memuat eksplisit setiap `@font-face`, menunggu `document.fonts.ready` dan semua `<img>`, dan gagal bila ada gambar atau font rusak.
+- Font dan gambar harus termuat sebelum frame pertama; renderer memuat eksplisit setiap `@font-face`, menunggu `document.fonts.ready` dan semua `<img>`, dan gagal bila ada gambar atau font rusak. `<img>` yang baru dibuat di dalam `render()` ditunggu sebelum tangkapan; sumber daya lain yang dimuat tertunda (`background-image` CSS, `<video>`, `fetch`) tidak, jadi muat sejak awal ([batasan.md](batasan.md)).
 - Tidak ada sumber luar: semua permintaan selain `file:`, `data:`, `about:`, dan `blob:` (HTTP, HTTPS, WebSocket, `fetch`, `sendBeacon`) diblokir dan menggagalkan render dengan kode keluar `3` beserta daftar URL-nya. Aset berupa berkas lokal yang tercatat ([aset.md](aset.md)); rinciannya di [cli.md](cli.md#jaringan-dan-font).
 - Cache segmen (`--cache-segmen`) bersandar pada aturan di atas: komposisi yang membaca isi berkas yang sama harus menghasilkan piksel yang sama. Masukan yang tak lewat berkas lokal atau kunci cache (mis. sumber acak, waktu, atau keadaan luar yang lolos dari aturan determinisme) membuat segmen basi dipakai; cache hanya menjamin hasil yang sama untuk masukan yang sama, bukan menutup komposisi yang tidak deterministik ([cli.md](cli.md#cache-segmen)).
 - Frame klip digambar ke `<canvas>` lewat `klipGambar` (bukan `<img>`, yang kadang tertangkap dengan frame sebelumnya). Teramati di Chromium mesin pengembangan: kotak berlatar dengan `border-radius` pada posisi pecahan (mis. caption `inline-block` di tengah) menghasilkan 1-2 piksel tepi yang berubah antar-run pada render berurutan; latar bersudut siku atau posisi bulat tidak. Templat `klip-tertanam` memakai latar caption bersudut siku dan lolos uji frame identik.
@@ -193,6 +193,10 @@ Prasyarat (Bun, `ffmpeg`, Chromium untuk Playwright) sama dengan [Mulai cepat di
 - Panduan video formal untuk pemerintah dan swasta mengikuti standar dokumen formal internal AhliWeb; awvd menjadi alat render videonya.
 
 ## Changelog
+
+### 2026-12-07 - v1.9.0
+
+- Alur render dan Aturan determinisme: setelah `renderFrame(n)`, `<img>` yang baru dibuat atau diganti `src`-nya ditunggu sampai dimuat dan didekode sebelum tangkapan (#189, KP-145).
 
 ### 2026-12-06 - v1.8.0
 

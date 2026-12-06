@@ -16,10 +16,11 @@
  *
  *   bun scripts/uji-independensi-frame.mjs
  */
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { deflateSync } from "node:zlib";
 import { cariBrowser } from "./browser.js";
 import { bukaSesi, buatJaring, urlKomposisi } from "./render-sesi.mjs";
 
@@ -62,6 +63,15 @@ async function dalamSesi(nama, fn) {
   const dir = join(akar, "templates", nama);
   const props = JSON.parse(readFileSync(join(dir, "props.json"), "utf8"));
   const sesi = await bukaSesi({ url: urlKomposisi(join(dir, "index.html")), props, exe: cariBrowser(), jaring: buatJaring({}), skalaRaster: 1 });
+  try {
+    return await fn(sesi);
+  } finally {
+    await sesi.tutup();
+  }
+}
+
+async function dalamSesiUrl(berkas, fn) {
+  const sesi = await bukaSesi({ url: urlKomposisi(berkas), props: {}, exe: cariBrowser(), jaring: buatJaring({}), skalaRaster: 1 });
   try {
     return await fn(sesi);
   } finally {
@@ -125,6 +135,76 @@ daftar("(d) render.mjs --still = referensi (contoh-dasar 90, transisi-galeri 245
     tegas(kode === 0, `--still ${nama} ${n}: exit ${kode}: ${err}`);
     tegas(md5(await Bun.file(out).bytes()) === ref.get(n), `--still ${nama} ${n}: md5 berbeda dari referensi sesi`);
   }
+});
+
+/** PNG RGB 8 bit polos bergradasi (kompres kecil, dekode tetap mahal) untuk gambar besar yang lambat dimuat. */
+function pngBesar(w, h) {
+  const baris = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    const o = y * (w * 3 + 1);
+    for (let x = 0; x < w; x++) {
+      baris[o + 1 + x * 3] = (x * 255 / w) | 0;
+      baris[o + 2 + x * 3] = (y * 255 / h) | 0;
+      baris[o + 3 + x * 3] = ((x + y) & 255);
+    }
+  }
+  const potong = (jenis, data) => {
+    const b = Buffer.alloc(12 + data.length);
+    b.writeUInt32BE(data.length, 0);
+    b.write(jenis, 4, "latin1");
+    data.copy(b, 8);
+    b.writeUInt32BE(Bun.hash.crc32(b.subarray(4, 8 + data.length)) >>> 0, 8 + data.length);
+    return b;
+  };
+  const kepala = Buffer.alloc(13);
+  kepala.writeUInt32BE(w, 0); kepala.writeUInt32BE(h, 4); kepala[8] = 8; kepala[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), potong("IHDR", kepala), potong("IDAT", deflateSync(baris, { level: 1 })), potong("IEND", Buffer.alloc(0))]);
+}
+
+daftar("(f) gambar yang baru dibuat di dalam render() ditunggu sampai dimuat dan didekode sebelum tangkapan (frame --still di tengah peralihan tidak berbeda antar start dingin)", async () => {
+  const dir = join(tmp, "gambar-lambat");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "besar.png"), pngBesar(5000, 4000));
+  writeFileSync(join(dir, "index.html"), `<!doctype html><html><head><meta charset="utf-8"><title>gambar lambat</title></head>
+<body style="margin:0;background:#fff;width:640px;height:360px;overflow:hidden"><script src="${pathToFileURL(join(akar, "scripts", "runtime.js")).href}"></script>
+<script>
+var im = null, lazy = null;
+defineVideo({ width: 640, height: 360, fps: 30, durationInFrames: 10, render: function (frame) {
+  // gambar baru dibuat saat pertama dipakai (seperti adegan yang baru masuk lewat peralihan)
+  if (frame >= 1 && !im) {
+    im = document.createElement("img");
+    im.src = "besar.png";
+    im.style.cssText = "position:absolute;left:0;top:0;width:640px;height:360px";
+    document.body.appendChild(im);
+    lazy = document.createElement("img");
+    lazy.loading = "lazy";
+    lazy.src = "besar.png?lazy";
+    lazy.style.cssText = "position:absolute;left:0;top:9000px;width:10px;height:10px";
+    document.body.appendChild(lazy);
+  }
+} });
+</script></body></html>`);
+  await dalamSesiUrl(join(dir, "index.html"), async (sesi) => {
+    const kosong = md5(await sesi.ambil(0));
+    // render frame 1 tanpa tangkapan: gambar baru dibuat dan belum selesai dimuat (jendela balapan)
+    const langsung = await sesi.evaluasi(async () => {
+      await window.video.renderFrame(1);
+      return document.images[0].complete;
+    });
+    tegas(langsung === false, "prasyarat uji: gambar besar seharusnya belum selesai dimuat tepat setelah render");
+    const mulai = Date.now();
+    await sesi.evaluasi(() => window.__awvdTungguGambar());
+    const siap = await sesi.evaluasi(() => document.images[0].complete && document.images[0].naturalWidth === 5000);
+    tegas(siap === true, "gambar belum dimuat dan didekode setelah tunggu gambar");
+    tegas(Date.now() - mulai < 10000, "gambar loading=lazy di luar viewport tidak boleh ditunggu sampai batas waktu");
+    const pertama = md5(await sesi.ambil(1));
+    tegas(pertama !== kosong, "frame 1 tidak memuat gambar sama sekali");
+    tegas(pertama === md5(await sesi.ambil(1)), "dua tangkapan frame 1 berbeda");
+    // sesi baru tanpa render lebih dulu: ambil(1) langsung (jalur render.mjs --still) sama dengan referensi
+    await dalamSesiUrl(join(dir, "index.html"), async (baru) => {
+      tegas(md5(await baru.ambil(1)) === pertama, "ambil(1) di sesi baru berbeda dari referensi");
+    });
+  });
 });
 
 daftar("(e) --disable-partial-raster ada di peluncuran sesi dan berkas sesi masuk kunci cache segmen", async () => {

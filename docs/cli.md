@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.19.0`
+- Version: `v1.20.0`
 - Last updated: `2026-12-07`
-- Changeset: `Tabel Perintah lain memuat bun run potong-kata dan bun run gaya-visual, serta subperintah perlakuan dan fakta di baris bun run konsep (F10). Sebelumnya: Kunci berkas keluaran dibuat atomik beserta isinya lewat berkas sementara dan `link` (#181, pelengkap KP-128).`
+- Changeset: `Gambar yang baru dibuat atau diganti src-nya di dalam render() ditunggu sampai dimuat dan didekode sebelum tangkapan (#189, KP-145); batas yang diketahui untuk start dingin di bawah beban dicatat. Sebelumnya: Tabel Perintah lain memuat bun run potong-kata dan bun run gaya-visual, serta subperintah perlakuan dan fakta di baris bun run konsep (F10). Sebelumnya: Kunci berkas keluaran dibuat atomik beserta isinya lewat berkas sementara dan `link` (#181, pelengkap KP-128).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -221,7 +221,7 @@ Render tidak boleh bergantung pada sumber luar. Secara bawaan Chromium dijalanka
 - Aset harus berupa berkas lokal yang tercatat: lihat [aset.md](aset.md) dan `bun run aset`.
 - Batasan: yang dicegat adalah permintaan yang dikirim halaman lewat jaringan browser. Pra-koneksi (`<link rel="preconnect">`, DNS prefetch) tidak lewat mekanisme pencegat dan tidak dicatat (tidak ada data halaman yang terkirim lewatnya); perilaku pencegat pada `<iframe>`/`<object>` bersumber `file:` belum diuji.
 
-Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.load()` untuk semua `document.fonts`), baru menunggu `document.fonts.ready` dan semua gambar. `document.fonts.ready` saja tidak memuat face yang belum dipakai DOM awal, sehingga elemen berfont yang dibuat di dalam `render()` bisa diukur dengan font cadangan (terukur: lebar 168,6 px lalu 189,8 px). `@font-face` yang gagal dimuat (berkas hilang atau format tak didukung) menggagalkan render (kode keluar `1`, pesan `font gagal dimuat: ...`) alih-alih diam-diam memakai font cadangan. Sebagai jaring pengaman, setelah `renderFrame(n)` face yang baru ditambahkan di dalam `render()` (mis. `new FontFace(...)` + `document.fonts.add`) juga dimuat sebelum tangkapan; ukuran teks yang diukur di dalam render yang sama tetap tanggung jawab komposisi (tunggu `face.load()` di `render` async).
+Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.load()` untuk semua `document.fonts`), baru menunggu `document.fonts.ready` dan semua gambar. `document.fonts.ready` saja tidak memuat face yang belum dipakai DOM awal, sehingga elemen berfont yang dibuat di dalam `render()` bisa diukur dengan font cadangan (terukur: lebar 168,6 px lalu 189,8 px). `@font-face` yang gagal dimuat (berkas hilang atau format tak didukung) menggagalkan render (kode keluar `1`, pesan `font gagal dimuat: ...`) alih-alih diam-diam memakai font cadangan. Sebagai jaring pengaman, setelah `renderFrame(n)` face yang baru ditambahkan di dalam `render()` (mis. `new FontFace(...)` + `document.fonts.add`) juga dimuat sebelum tangkapan; ukuran teks yang diukur di dalam render yang sama tetap tanggung jawab komposisi (tunggu `face.load()` di `render` async). Setelah `renderFrame(n)`, `<img>` yang baru dibuat atau diganti `src`-nya di dalam `render()` juga ditunggu sampai dimuat dan didekode (`load` atau `error`, lalu `decode()`) sebelum tangkapan; tanpa itu, pada mesin berbeban frame pertama yang memakai gambar itu (mis. adegan yang baru masuk lewat peralihan, dan `--still` di frame itu) dapat tertangkap tanpa gambar dan hasilnya berbeda antar start dingin (terukur 20 dari 160 start dingin berbeda dari hash terbanyak pada fixture gambar besar yang baru dibuat di frame tengah peralihan `tumpuk`, di bawah beban 20 sesi paralel dan 10 proses penyibuk; 0 dari 160 sesudah perbaikan). Tiap pasangan (elemen, `currentSrc`) ditunggu sekali, `<img loading="lazy">` tidak ditunggu, dan tunggu dibatasi 15 detik. **Batas:** sumber daya selain `<img>` yang dimuat tertunda di dalam `render()` (`background-image` CSS yang baru dipakai, `<video>`, `fetch`, gambar di dalam `<canvas>` atau Lottie) tidak ditunggu, jadi `--still` pada frame yang pertama kali memakainya tidak dijamin sama antar start dingin pada mesin berbeban; muat sumber daya itu sejak awal (pra-muat di luar `render()`), dan untuk frame penting bandingkan hash dua kali `--still`.
 
 ## Perintah lain
 
@@ -250,6 +250,10 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run uji` | Seluruh uji otomatis | [README](../README.md#perintah-utama) |
 
 ## Changelog
+
+### 2026-12-07 - v1.20.0
+
+- Bagian Jaringan dan font: gambar yang baru dibuat atau diganti `src`-nya di dalam `render()` ditunggu sampai dimuat dan didekode sebelum tangkapan, dengan batas dan mitigasi untuk sumber daya lain di start dingin (#189, KP-145).
 
 ### 2026-12-07 - v1.19.0
 

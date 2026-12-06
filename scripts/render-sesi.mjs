@@ -207,6 +207,33 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
       if (m.type() === "error" && !(!jaring.izinkan && /ERR_BLOCKED_BY_CLIENT/.test(m.text()))) log(`[halaman] ${m.text()}`);
     });
     await page.addInitScript((p) => { window.videoProps = p; }, props);
+    // Jaring pengaman gambar (dipanggil `ambil` setelah renderFrame): <img> yang baru dibuat atau diganti src-nya
+    // di dalam render() dimuat dan didekode sebelum tangkapan; tanpa ini, pada mesin berbeban frame pertama
+    // yang memakainya bisa tertangkap tanpa gambar (frame --still di tengah peralihan berbeda antar start
+    // dingin). Setiap (elemen, currentSrc) ditunggu sekali, yang sudah siap dilewati, gambar loading="lazy"
+    // tidak ditunggu (bisa tak pernah dimuat di luar viewport), dan tunggu dibatasi 15 detik.
+    await page.addInitScript(() => {
+      const siap = new WeakMap();
+      window.__awvdTungguGambar = async function () {
+        const antre = [];
+        for (const im of document.images) {
+          const sumber = im.currentSrc || im.src;
+          if (!sumber || im.loading === "lazy" || siap.get(im) === sumber) continue;
+          antre.push({ im, sumber, janji: (async () => {
+            if (!im.complete) await new Promise((ok) => {
+              im.addEventListener("load", ok, { once: true });
+              im.addEventListener("error", ok, { once: true });
+            });
+            if (im.decode) await im.decode().catch(() => {});
+          })() });
+        }
+        if (!antre.length) return;
+        let batas;
+        await Promise.race([Promise.all(antre.map((x) => x.janji)), new Promise((ok) => { batas = setTimeout(ok, 15000); })]);
+        clearTimeout(batas);
+        for (const { im, sumber } of antre) siap.set(im, sumber); // juga setelah batas waktu: tidak menunda tiap frame
+      };
+    });
     try {
       await page.goto(url, { waitUntil: "load", timeout: 30000 });
     } catch (e) {
@@ -280,6 +307,7 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
           if (belum.length) await Promise.allSettled(belum.map((x) => x.load()));
           if (fs.status === "loading") await fs.ready;
         }
+        await window.__awvdTungguGambar();
       }, [n, pecahan]);
       const { data } = await cdp.send("Page.captureScreenshot", {
         ...param,
