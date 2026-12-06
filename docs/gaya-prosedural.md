@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.0.0`
+- Version: `v1.1.0`
 - Last updated: `2026-12-06`
-- Changeset: `Dokumen baru (F8/02, KP-118): modul scripts/gaya.js (window.Gaya: halftone, kertas, potongKertas, pita, guratan, didih), templat kolase-kertas, aturan determinisme dan kurangiGerak, serta hasil ukur biaya render filter.`
+- Changeset: `Penunjuk ke gaya-visual.md: parameter gaya (tekstur halftone, kertas, guratan) kini juga bisa datang dari token gaya visual tervalidasi lewat Gaya.dariData dan Gaya.variabelCss (F10/04, #172, KP-140). Sebelumnya: dokumen baru (F8/02, KP-118).`
 
 Referensi modul `scripts/gaya.js`, yang menyediakan `window.Gaya`: gaya editorial kolase kertas (titik halftone, tekstur kertas, tepi kertas sobek, pita lancip, guratan kuas) yang dibuat secara prosedural, ber-seed, dan murni, tanpa model gambar, tanpa pustaka gambar, dan tanpa dependensi. Contoh pemakaian utuh ada di `templates/kolase-kertas/`. Gerak stop-motion dan guratan "mendidih" memakai `tahan` dan `benihDidih` dari runtime ([api-runtime.md](api-runtime.md)).
 
@@ -58,6 +58,10 @@ const titik   = Gaya.halftone({ lebar: 560, tinggi: 380, jarak: 14, nilai: (x, y
 - Tekstur kertas, halftone, dan guratan bergoyang tergolong efek dekoratif: ikuti tabel di [visual-audiens.md](visual-audiens.md#efek-dekoratif) (mati untuk edukasi, panduan, data, dan formal).
 - Tekstur kertas menaikkan bitrate walaupun statis (lihat Batasan); halftone halus berkontras tinggi dengan tebal garis di bawah 2 px terkena batas ketajaman chroma 4:2:0 ([visual-audiens.md](visual-audiens.md#ketajaman-dan-encode)).
 
+## Gaya visual sebagai data
+
+Parameter efek di atas (`jarak`, `sudut`, `maksR`, mode dan `kekuatan` kertas, `tebal` dan `serabut` guratan, laju didih) juga dapat berasal dari **token gaya visual** yang divalidasi: `Gaya.dariData(gaya)` mengembalikan token beku, dan `Gaya.variabelCss(token)` menghasilkan CSS custom property. Keduanya aditif (fungsi di atas tidak berubah) dan memerlukan `scripts/gaya-visual.js`. Skema, gaya bawaan, dan CLI ada di [gaya-visual.md](gaya-visual.md).
+
 ## Batasan
 
 **Biaya render filter (terukur lokal, 2026-12-06; bukan janji untuk mesin lain).** `feTurbulence` dan `feDiffuseLighting` dihitung Chromium di CPU per bidang filter. Pada templat `kolase-kertas` (1280x720, `--paralel 1`, 60 frame pertama, dua lapisan tekstur seluas layar ditambah `feDropShadow` tiga potongan; dua kali ukur per kondisi, lewat `ci-lokal`):
@@ -81,6 +85,10 @@ Jadi filter di templat ini menambah sekitar 0,05 detik per frame (hampir menggan
 Karya asli awvd (F8/02, KP-118). Konsep gaya kolase kertas dan guratan dibaca dari ide umum dua proyek rujukan berlisensi MIT yang hanya dibaca pada tingkat ide ([riset-rujukan-eksternal.md](riset-rujukan-eksternal.md)); tidak ada kode yang disalin, dan p5.js (LGPL-2.1) tidak dipakai. Catmull-Rom kardinal dan halftone kisi berputar adalah teknik publik; mulberry32 oleh Tommy Ettinger (2017, domain publik). Uji di `scripts/uji-gaya.mjs` (`bun run uji:gaya`): kemurnian dan seed, radius halftone monoton, lebar ujung pita, didih konstan per kelompok, `kurangiGerak` tanpa didih, seed `feTurbulence` bilangan bulat, keluaran lolos daftar izin SVG, validasi argumen, dan dua still templat md5 identik.
 
 ## Changelog
+
+### 2026-12-06 - v1.1.0
+
+- Penunjuk ke [gaya-visual.md](gaya-visual.md): `Gaya.dariData` dan `Gaya.variabelCss` (aditif; F10/04, #172, KP-140).
 
 ### 2026-12-06 - v1.0.0
 

@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.51.0`
+- Version: `v1.52.0`
 - Last updated: `2026-12-06`
-- Changeset: `Kolom Versi timeline.md v1.7.0 (elemen terbawa per batas, #174), log-keputusan.md v1.62.0 (KP-142), dan baris README.md (indeks ini) v1.51.0. Sebelumnya: Mendaftarkan potong-kata.md (v1.0.0, potong per kata, #169); kolom Versi potong-senyap.md v1.1.0, log-keputusan.md v1.61.0 (KP-137), dan baris README.md (indeks ini) v1.50.0.`
+- Changeset: `Dokumen baru gaya-visual.md v1.0.0 (F10/04, #172); kolom Versi gaya-prosedural.md v1.1.0, log-keputusan.md v1.63.0 (KP-140), dan baris README.md sendiri v1.52.0. Sebelumnya: Kolom Versi timeline.md v1.7.0 (elemen terbawa per batas, #174), log-keputusan.md v1.62.0 (KP-142), dan baris README.md (indeks ini) v1.51.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -35,7 +35,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.10.0` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.3.1` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F10 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.31.0` |
-| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.62.0` |
+| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.63.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.3.1` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [analisis-audio.md](analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.1` |
@@ -50,10 +50,11 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [render-massal.md](render-massal.md) | `bun run render-massal`: satu MP4 per butir daftar props, validasi semua butir sebelum render, manifest deterministik berkunci, `--lanjut`, `--serentak`, kode keluar, batasan | `v1.0.0` |
 | [lembar-kontak.md](lembar-kontak.md) | `bun run lembar`: lembar kontak banyak frame dalam satu PNG dari satu sesi browser, pemilih frame, manifest, sel identik piksel dengan `--still`, kode keluar | `v1.0.0` |
 | [riset-rujukan-eksternal.md](riset-rujukan-eksternal.md) | Riset lima repo rujukan (HyperFrames, OneTake, Collage B-roll, Claude Animation Base, Lemo-Opuscar): lisensi dan batas pemakaian, ide yang diadopsi sebagai F7 dan F8, yang sengaja tidak diambil | `v1.3.0` |
-| [gaya-prosedural.md](gaya-prosedural.md) | Modul `scripts/gaya.js` (`window.Gaya`): halftone, tekstur kertas, tepi kertas sobek, pita, guratan mendidih, templat `kolase-kertas`, biaya render filter | `v1.0.0` |
+| [gaya-prosedural.md](gaya-prosedural.md) | Modul `scripts/gaya.js` (`window.Gaya`): halftone, tekstur kertas, tepi kertas sobek, pita, guratan mendidih, templat `kolase-kertas`, biaya render filter | `v1.1.0` |
+| [gaya-visual.md](gaya-visual.md) | Gaya visual sebagai data tervalidasi (`scripts/gaya-visual.js`, `data/gaya-visual.json`): skema palet, tipografi, gerak, kamera, tekstur, suara; validasi kontras dan buta warna; CLI `bun run gaya-visual`; `Gaya.dariData` dan `Gaya.variabelCss`; templat `gaya-galeri` | `v1.0.0` |
 | [lottie.md](lottie.md) | Adaptor opsional `scripts/lottie.js` (`window.Lottie`): animasi Lottie lokal digambar per nomor frame lewat lottie-web, pemetaan fps sumber ke komposisi, templat `lottie-contoh` | `v1.0.0` |
 | [docker.md](docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian `docker build`/`docker run`, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.51.0` |
+| [README.md](README.md) | Indeks ini | `v1.52.0` |
 
 ## Peta dokumen
 
@@ -107,6 +108,7 @@ flowchart TD
     RM --> RIS[riset-rujukan-eksternal<br/>asal F7 sampai F10]
     RIS --> LIS
     API --> GAY[gaya-prosedural<br/>F8]
+    GAY --> GV[gaya-visual<br/>F10]
     API --> LOT[lottie<br/>F9]
     LOT --> LIS
     GAY --> VIS
@@ -134,6 +136,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-06 - v1.52.0
+
+- Dokumen baru `gaya-visual.md` v1.0.0 (F10/04, #172) di indeks dan peta dokumen; kolom Versi `gaya-prosedural.md` v1.1.0, `log-keputusan.md` v1.63.0 (KP-140), dan baris `README.md` (indeks ini) v1.52.0.
 
 ### 2026-12-06 - v1.51.0
 
