@@ -1018,6 +1018,112 @@
         }
       ],
       "kriteriaSelesai": ["atribusi.txt memuat setiap aset pihak ketiga", "Rilis tertulis ada", "periksa lolos"]
+    },
+    "broll-ringkas": {
+      "label": "B-roll ringkas",
+      "deskripsi": "B-roll atau klip pendek dengan tiga gerbang murah ke mahal yang dikunci hash: metafora (spec), still (PNG), render (MP4); gerbang berurutan.",
+      "kapanDipakai": "Klip pendek yang tampilannya perlu disepakati lebih dulu secara murah (teks, lalu gambar diam) sebelum render penuh; satu pemilik isi dan satu pemeriksa.",
+      "rondeReview": 1,
+      "overhead": "rendah",
+      "urutanKetat": true,
+      "rantaiHash": true,
+      "bukti": {
+        "struktur": {
+          "tingkat": "praktik",
+          "rujukan": "Urutan metafora, still, lalu render meniru praktik pra-visualisasi (kesepakatan murah sebelum produksi mahal); pola tiga gerbang diadaptasi sebagai gagasan dari riset rujukan eksternal, tanpa menyalin kode."
+        },
+        "gateDanRonde": {
+          "tingkat": "keputusan-desain",
+          "rujukan": "Tiga gerbang berhash dan satu ronde review adalah usulan awvd, tanpa bukti perbandingan alur (KP-131)."
+        }
+      },
+      "tahap": [
+        {
+          "id": "T1",
+          "fase": "pra",
+          "nama": "Metafora",
+          "kegiatan": "Tulis visual-spec.json (makna, metafora, elemen, rencana gerak) dan validasi dengan bun run konsep -- periksa-spec; minta persetujuan atas isinya.",
+          "artefak": ["konsep.json", "visual-spec.json"],
+          "perintah": ["bun run konsep -- periksa-spec visual-spec.json"],
+          "gate": {
+            "id": "G1",
+            "jenis": "gate",
+            "nama": "Metafora",
+            "penyetuju": "PS",
+            "butuhHash": true,
+            "jenisBerkas": "visual-spec",
+            "kriteria": ["visual-spec.json lolos periksa-spec", "Makna dan metafora disetujui PS (setuju --berkas visual-spec.json mengunci hash)"]
+          },
+          "raci": {
+            "R": ["PM", "DS"],
+            "A": ["PS"],
+            "C": [],
+            "I": []
+          }
+        },
+        {
+          "id": "T2",
+          "fase": "produksi",
+          "nama": "Still",
+          "kegiatan": "Render still kunci dari spec yang disetujui (lembar kontak bila banyak); minta persetujuan atas PNG.",
+          "artefak": ["still.png"],
+          "perintah": ["bun run render komposisi.html --still N --out still.png"],
+          "gate": {
+            "id": "G2",
+            "jenis": "gate",
+            "nama": "Still",
+            "penyetuju": "PS",
+            "butuhHash": true,
+            "jenisBerkas": "png",
+            "kriteria": ["still.png sesuai visual-spec.json yang disetujui", "Hash PNG dikunci (setuju --berkas still.png)"]
+          },
+          "raci": {
+            "R": ["DS"],
+            "A": ["PM"],
+            "C": [],
+            "I": []
+          }
+        },
+        {
+          "id": "T3",
+          "fase": "pasca",
+          "nama": "Render dan QC",
+          "kegiatan": "Render klip penuh dari spec dan still yang disetujui; jalankan periksa; hash spec dan still harus belum berubah.",
+          "artefak": ["klip.mp4"],
+          "perintah": ["bun run render komposisi.html --out klip.mp4", "bun run periksa klip.mp4 --konsep konsep.json"],
+          "gate": {
+            "id": "G3",
+            "jenis": "gate",
+            "nama": "Render",
+            "penyetuju": "QC",
+            "butuhHash": true,
+            "jenisBerkas": "mp4",
+            "kriteria": ["bun run periksa lolos", "Hash visual-spec.json dan still.png sama dengan yang disetujui", "Hash MP4 dikunci (setuju --berkas klip.mp4; periksa --video memverifikasi)"]
+          },
+          "raci": {
+            "R": ["QC", "DS"],
+            "A": ["PM"],
+            "C": [],
+            "I": []
+          }
+        },
+        {
+          "id": "T4",
+          "fase": "distribusi",
+          "nama": "Pakai atau unggah",
+          "kegiatan": "Pakai klip sebagai B-roll di video induk atau unggah; sumber disimpan di repo proyek tanpa mp4.",
+          "artefak": ["tautan atau berkas induk"],
+          "perintah": [],
+          "gate": null,
+          "raci": {
+            "R": ["PM"],
+            "A": ["PS"],
+            "C": [],
+            "I": []
+          }
+        }
+      ],
+      "kriteriaSelesai": ["visual-spec.json disetujui", "still.png disetujui", "periksa lolos dan hash MP4 terkunci", "Tidak ada mp4 dalam commit"]
     }
   }
 }

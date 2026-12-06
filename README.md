@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.50.0`
+- Version: `v2.52.0`
 - Last updated: `2026-12-06`
-- Changeset: `§Perintah utama: render mengambil kunci berkas keluaran <out>.lock (kode keluar 4 bila --out dipakai render lain, #150) dan bun run uji:kunci-keluaran ikut bun run uji; §Struktur repo: scripts/kunci-keluaran.mjs. Indeks dokumentasi: arsitektur.md v1.6.0, cli.md v1.14.0, log-keputusan.md v1.49.0, docs/README.md v1.37.0. Sebelumnya: Indeks dokumentasi roadmap.md v1.28.0 (F7 dan F8 selesai), riset-rujukan-eksternal.md v1.1.0, log-keputusan.md v1.48.0.`
+- Changeset: `§Perintah utama: bun run render mengambil kunci berkas keluaran <out>.lock, render kedua ke --out yang sama keluar dengan kode 4 (#150); uji kunci-keluaran; indeks arsitektur.md v1.6.0, cli.md v1.14.0, log-keputusan.md v1.51.0, docs/README.md v1.39.0. Sebelumnya: §Perintah utama: bun run konsep memuat alur broll-ringkas dan subperintah periksa-spec (#153); indeks konsep-jenis-alur.md v1.3.0, log-keputusan.md v1.50.0, docs/README.md v1.38.0.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -55,7 +55,7 @@ Server statis apa pun juga bisa dipakai. Satu frame saja: `?frame=60`. Props pra
 - `bun run cek <komposisi.html | file:///...?query> [--sampel N] [--frame a,b] [--props JSON | --props-file F] [--audiens P] [--json] [--ketat]`: cek komposisi di browser sebelum render penuh, per elemen dan per frame: teks keluar kanvas dan galat halaman (galat, exit 2), serta peringatan teks di luar area aman, ukuran teks di bawah `ukuranTeks` untuk audiens, kontras teks terukur dari piksel tangkapan, dan frame 0 kosong; pengecualian `data-cek-izin="KODE alasan"` ([docs/cek-komposisi.md](docs/cek-komposisi.md)). Mode sapuan `bun run cek <komposisi.html> --sapu [langkah]` menelusuri frame berurutan dan memperingatkan teks layar yang utuh terlihat lebih singkat dari waktu baca profil audiens, teks yang tak pernah utuh, dan jeda mati 3 detik ([bagian sapuan](docs/cek-komposisi.md#mode-sapuan---sapu)).
 - `bun run sop <sop.json> --out DIR`: SOP menjadi dokumen dan bahan video ([docs/sop.md](docs/sop.md)).
 - `bun run klip <sumber.json> --fps N` dan `bun run audio <rencana.json> --fps N --out ...`: video di dalam video dan timeline audio ([docs/video-tertanam-audio.md](docs/video-tertanam-audio.md)). Ekstraksi klip memakai cache berhash dengan ringkasan hit/miss; `--verifikasi` mengesahkan isi cache dan `--bersihkan` memangkas cache lama. Klip dapat distabilkan, di-chroma-key atau dihapus latarnya tanpa layar hijau (PNG beralfa; `hapusLatar` memakai segmentasi lokal opsional lewat `AWVD_ORT` dan `AWVD_MODEL_DIR`, bobot dan ORT tidak dibundel, mask dibekukan sehingga render tidak memanggil model, hanya Linux x64), diberi LUT `.cube` dan koreksi warna saat ekstraksi lewat `klip[].efek` ([docs/olah-klip.md](docs/olah-klip.md), [docs/segmentasi-latar.md](docs/segmentasi-latar.md)). Narasi dan klip bersuara dapat diberi peredam bising (`bersih`: `afftdn`, atau `arnndn` dengan model milik pengguna) dan pengubah nada/tempo (`suara`) di rencana audio ([docs/video-tertanam-audio.md](docs/video-tertanam-audio.md#olah-suara-per-trek)).
-- `bun run konsep -- <subperintah>`: konsep video, pilihan jenis video dan alur produksi, termasuk preset transisi di brief dan profil gerak `kurangiGerak` dari `konsep.json` lewat props ([docs/konsep-jenis-alur.md](docs/konsep-jenis-alur.md)).
+- `bun run konsep -- <subperintah>`: konsep video, pilihan jenis video dan alur produksi, termasuk preset transisi di brief dan profil gerak `kurangiGerak` dari `konsep.json` lewat props, serta alur `broll-ringkas` (tiga gerbang metafora, still, render berhash) dengan `periksa-spec` untuk `visual-spec.json` ([docs/konsep-jenis-alur.md](docs/konsep-jenis-alur.md)).
 - `bun run aset tambah|impor|periksa`: aset (gambar, logo, ikon, SVG, font, audio) dengan manifest `aset.json`, validasi lisensi, pembersih SVG, dan atribusi ([docs/aset.md](docs/aset.md)); komposisi memakai aset lewat helper runtime `logo`, `ikon`, `asetGambar`, `kreditAset`, dan `pasangFont` ([docs/api-runtime.md](docs/api-runtime.md)). Render memblokir semua permintaan jaringan non-lokal (kode keluar 3; [docs/cli.md](docs/cli.md#jaringan-dan-font)).
 - Gaya kolase kertas: muat `scripts/gaya.js` setelah `runtime.js` (`window.Gaya`: halftone, tekstur kertas `feTurbulence` ber-seed, tepi kertas sobek, pita, guratan yang mendidih bersama `tahan` dan `benihDidih`; murni dan ber-seed, `kurangiGerak` mematikan didih); contoh di `templates/kolase-kertas/`, biaya render filter terukur ([docs/gaya-prosedural.md](docs/gaya-prosedural.md)). Uji: `bun run uji:gaya`.
 - Transisi dan animasi elemen: muat `scripts/transisi.js` setelah `runtime.js` (`window.Transisi`); galeri semua jenis di `templates/transisi-galeri/` ([docs/transisi-animasi.md](docs/transisi-animasi.md)).
@@ -83,7 +83,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.37.0` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.39.0` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.6.0` |
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.8.0` |
 | [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.14.0` |
@@ -91,7 +91,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/lint-komposisi.md](docs/lint-komposisi.md) | `bun run lint-komposisi`: lint statis komposisi, kode temuan, pengecualian | `v1.0.0` |
 | [docs/pemeriksaan-mutu.md](docs/pemeriksaan-mutu.md) | `bun run periksa`: pemeriksaan, ambang, kilatan, hitam, beku, senyap, potongan, kadens | `v1.2.0` |
 | [docs/cek-komposisi.md](docs/cek-komposisi.md) | `bun run cek`: cek komposisi di browser (teks luber, area aman, ukuran teks, kontras dari piksel), `data-cek-izin`, mode sapuan `--sapu` | `v1.2.0` |
-| [docs/konsep-jenis-alur.md](docs/konsep-jenis-alur.md) | `bun run konsep`: 13 jenis video, 5 alur, tingkat bukti, profil audiens | `v1.2.0` |
+| [docs/konsep-jenis-alur.md](docs/konsep-jenis-alur.md) | `bun run konsep`: 13 jenis video, 6 alur (termasuk B-roll ringkas berhash), tingkat bukti, profil audiens | `v1.3.0` |
 | [docs/sop.md](docs/sop.md) | SOP sebagai dokumen cetak dan bahan video | `v1.1.0` |
 | [docs/video-tertanam-audio.md](docs/video-tertanam-audio.md) | Klip tertanam dan timeline audio | `v1.12.0` |
 | [docs/olah-klip.md](docs/olah-klip.md) | Efek klip saat ekstraksi: stabilisasi, chroma key, hapus latar lokal, LUT `.cube`, warna, keseimbangan, kunci cache | `v1.3.0` |
@@ -103,8 +103,8 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/batasan.md](docs/batasan.md) | Batasan yang diketahui | `v1.12.0` |
 | [docs/lisensi-kepatuhan.md](docs/lisensi-kepatuhan.md) | Lisensi, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga | `v1.8.0` |
 | [docs/pedoman-produksi.md](docs/pedoman-produksi.md) | Pedoman produksi berbasis riset dan checklist | `v1.3.0` |
-| [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F8, paritas fitur, kandidat ditunda, label dan milestone | `v1.28.0` |
-| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.49.0` |
+| [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F9, paritas fitur, kandidat ditunda, label dan milestone | `v1.29.0` |
+| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.51.0` |
 | [docs/narasi-caption.md](docs/narasi-caption.md) | `bun run narasi`: `naskah.json`, estimasi berjangkar jeda, cue VTT/SRT dengan lint cps, rencana audio, mode dan posisi caption | `v1.3.1` |
 | [docs/ketukan.md](docs/ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [docs/analisis-audio.md](docs/analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.0` |
@@ -116,8 +116,8 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/props-skema.md](docs/props-skema.md) | Skema props bertipe `props.skema.json`: jenis entri, bawaan, kunci wajib dan tak dikenal, validasi fail-closed sebelum Chromium, `--skema-props`, `bun run props periksa`, hubungan dengan kunci cache | `v1.0.0` |
 | [docs/gaya-prosedural.md](docs/gaya-prosedural.md) | Modul `scripts/gaya.js` (`window.Gaya`): halftone, tekstur kertas, tepi kertas sobek, pita, guratan mendidih, templat `kolase-kertas`, biaya render filter | `v1.0.0` |
 | [docs/lembar-kontak.md](docs/lembar-kontak.md) | `bun run lembar`: lembar kontak banyak frame dalam satu PNG dari satu sesi browser, pemilih frame, manifest, sel identik piksel dengan `--still` | `v1.0.0` |
-| [docs/riset-rujukan-eksternal.md](docs/riset-rujukan-eksternal.md) | Riset lima repo rujukan: lisensi dan batas pemakaian, ide yang diadopsi (F7, F8), yang tidak diambil | `v1.1.0` |
-| [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.11.0` |
+| [docs/riset-rujukan-eksternal.md](docs/riset-rujukan-eksternal.md) | Riset lima repo rujukan: lisensi dan batas pemakaian, ide yang diadopsi (F7, F8), yang tidak diambil | `v1.2.0` |
+| [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.11.1` |
 | [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan software | - |
 
 ## Struktur repo
@@ -153,7 +153,7 @@ scripts/segmentasi-lib.js segmentasi orang lokal (bingkai RGB -> mask alfa 8 bit
                         segmentasi.mjs: bun run segmentasi periksa|daftar
 scripts/penyunting.mjs  penyunting pratinjau lokal (bun run penyunting): server Bun.serve 127.0.0.1 dengan rute POST periksa dan ekspor; halamannya di scripts/penyunting/ (index.html, penyunting.js, penyunting.css, model.js = model suntingan murni dan serialisasi timeline yang dipakai bersama server)
 scripts/preset-jenis.js salinan preset untuk browser (DIHASILKAN dari data/jenis-video.json)
-data/                   jenis-video.json (13 jenis), alur-produksi.json (5 alur), audiens.json (5 profil audiens),
+data/                   jenis-video.json (13 jenis), alur-produksi.json (6 alur), audiens.json (5 profil audiens),
                         suara.json (katalog mesin dan 15 karakter suara TTS), model-segmentasi.json (registri model segmentasi dengan sha256), skema-timeline.json (JSON Schema timeline.json)
 scripts/transisi.js     modul transisi dan animasi elemen (window.Transisi), dimuat setelah runtime.js
 scripts/gaya.js         modul gaya prosedural (window.Gaya: halftone, kertas, potongKertas, pita, guratan, didih), dimuat setelah runtime.js
@@ -193,9 +193,17 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 
 ## Changelog
 
+### 2026-12-06 - v2.52.0
+
+- §Perintah utama: `bun run render` mengambil kunci berkas keluaran `<out>.lock`, dan render kedua ke `--out` yang sama keluar dengan kode 4 (#150); uji kunci-keluaran di `bun run uji`. Indeks dokumentasi memperbarui versi `arsitektur.md` v1.6.0, `cli.md` v1.14.0, `log-keputusan.md` v1.51.0, dan `docs/README.md` v1.39.0.
+
+### 2026-12-06 - v2.51.0
+
+- §Perintah utama: `bun run konsep` memuat alur `broll-ringkas` dan subperintah `periksa-spec` (#153); §Struktur repo: 6 alur. Indeks dokumentasi memperbarui versi `konsep-jenis-alur.md` v1.3.0, `log-keputusan.md` v1.50.0, dan `docs/README.md` v1.38.0.
+
 ### 2026-12-06 - v2.50.0
 
-- §Perintah utama: `bun run render` mengambil kunci berkas keluaran `<out>.lock` dan render kedua ke `--out` yang sama keluar dengan kode 4 (#150, KP-128); `bun run uji` memuat uji kunci keluaran (`bun run uji:kunci-keluaran`). §Struktur repo: `scripts/kunci-keluaran.mjs`. Indeks dokumentasi memperbarui versi `arsitektur.md` v1.6.0, `cli.md` v1.14.0, `log-keputusan.md` v1.49.0, dan `docs/README.md` v1.37.0.
+- Indeks dokumentasi memperbarui versi `roadmap.md` v1.29.0 (fase F9 Keluaran dan produksi lanjutan), `riset-rujukan-eksternal.md` v1.2.0, `log-keputusan.md` v1.49.0 (KP-127), `AGENTS.md` v1.11.1, dan `docs/README.md` v1.37.0.
 
 ### 2026-12-06 - v2.49.0
 
