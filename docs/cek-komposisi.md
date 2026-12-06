@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.2.0`
-- Last updated: `2026-12-06`
-- Changeset: `Instrumentasi lewat hook sesi.evaluasi (#142, KP-125): komposisi dimuat dari URL aslinya, <base> dan query komposisi berlaku, URL file:// dengan query diterima, tanpa salinan sementara dan tanpa kanal console.error. Sebelumnya: Mode sapuan --sapu [langkah] (F7/06, #118).`
+- Version: `v1.2.1`
+- Last updated: `2026-12-07`
+- Changeset: `Mode sapuan: identitas blok teks dari jejak struktural elemen dan penyambungan blok yatim, sehingga peralihan antar adegan berselektor kembar tidak memecah teks (#185, KP-143). Sebelumnya: Instrumentasi lewat hook sesi.evaluasi (#142, KP-125).`
 
 `bun run cek <komposisi.html>` membuka komposisi di sesi render, merender beberapa frame sampel, lalu melaporkan masalah tata letak dan keterbacaan **per elemen dan per frame** sebelum render penuh. Ini melengkapi `bun run periksa` ([pemeriksaan-mutu.md](pemeriksaan-mutu.md)) yang bekerja pada MP4 dan tidak tahu elemen mana yang bermasalah. Helper `kontras`, `areaAman`, `areaAmanVertikal`, dan `ukuranTeks` ([api-runtime.md](api-runtime.md), [visual-audiens.md](visual-audiens.md)) dipanggil otomatis di sini.
 
@@ -70,7 +70,11 @@ Kode bersifat stabil (dipakai oleh `data-cek-izin`, skrip, dan JSON).
 
 **Kontras dari piksel.** Tangkapan PNG frame sampel (skala 1) didekode, lalu tiap kotak teks (maksimal sekitar 20.000 piksel sampel) dikelompokkan per bin warna (8 tingkat per kanal). Latar utama = bin terpadat yang bukan warna teks. Bin lain dihitung sebagai latar bila bukan campuran teks dan latar utama (jarak > 24 ke ruas latar-teks di ruang RGB) dan memuat sedikitnya 5% piksel latar; kontras terburuk di antara bin latar dilaporkan. Warna teks = warna terhitung CSS, dicampur dengan latar bila alfa total (alfa warna kali opasitas efektif) < 1. Rumus rasio dari `kontras` runtime (WCAG 2.2 SC 1.4.3). Teks yang tak tampak (alfa total < 5%: `opacity` 0, warna transparan, `fill` tanpa warna polos) tidak dinilai oleh aturan mana pun.
 
+**Identitas blok pada mode sapuan.** Pengumpul memberi tiap kotak `jejak`: tag dan urutan di antara saudara elemen dari `<body>` (mis. `div0/div1/h20`). `analisisSapuan` memakai jejak sebagai kunci blok, bukan selektor ringkas (yang dibatasi empat leluhur dan sering kembar antar adegan), sehingga satu teks tetap satu blok selama peralihan pudar silang atau tumpuk. Bila adegan lain dipasang atau dilepas dari DOM dan urutan saudara bergeser, blok yatim (jejak lama tak lagi dipakai) disambung ke elemen baru yang selektor dan teksnya persis sama. Sampel tanpa `jejak` tetap memakai selektor ditambah urutan di antara selektor yang sama. Ambang opasitas 0,9, mode sampel, dan aturan jeda mati tidak berubah; kilasan singkat sungguhan tetap `teks-singkat`.
+
 Keterbatasan yang diketahui:
+
+- Mode sapuan: DOM yang dibangun ulang dengan struktur berbeda di tiap frame (jejak berubah) dan teksnya tidak persis sama memecah blok; teks yang dipasang ulang dengan isi berbeda dihitung blok baru.
 
 - Latar foto atau gradien tajam hanya didekati oleh bin dominan; gradien yang searah ruas latar-teks (mis. abu gelap ke abu terang di bawah teks putih) tidak terukur, demi menghindari positif palsu dari tepi huruf yang di-anti-alias dan huruf yang diredupkan lapisan lain.
 - Bayangan atau garis tepi teks yang besar dapat dihitung sebagai latar.
@@ -86,6 +90,10 @@ Keterbatasan yang diketahui:
 Aturan mode sampel ada di `scripts/cek-lib.js` sebagai daftar `ATURAN_FRAME` (fungsi murni dari konteks frame ke temuan), terpisah dari pengumpulan kotak (`kumpulkanKotakTeks`, dijalankan di halaman lewat `sesi.evaluasi`) dan dari pengukuran piksel. Mode sapuan memakai pengumpul yang sama (yang kini juga mengembalikan teks penuh, penanda caption, status terpotong, dan `data-cek-izin` dokumen) dan fungsi murni `analisisSapuan` (pelacakan blok, durasi baca, jeda mati) tanpa mengubah `ATURAN_FRAME`. Mode lain menambah fungsi sejenis.
 
 ## Changelog
+
+### 2026-12-07 - v1.2.1
+
+- Mode sapuan: kunci blok memakai jejak struktural elemen dan blok yatim disambung (#185, KP-143); menghilangkan `teks-singkat` dan `teks-tak-utuh` palsu pada peralihan antar adegan. Kode temuan, JSON, dan flag tidak berubah.
 
 ### 2026-12-06 - v1.2.0
 
