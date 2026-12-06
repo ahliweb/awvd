@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.0.0`
-- Last updated: `2026-11-07`
-- Changeset: `Dokumen baru: profil audiens (data/audiens.json), ukuran teks menurut sudut pandang, uji buta warna dan jarak warna, ketajaman (garis 2 px, chroma 4:2:0, supersampling), efek dekoratif, dengan tingkat bukti dan batasnya.`
+- Version: `v1.1.0`
+- Last updated: `2026-12-06`
+- Changeset: `Efek dekoratif memuat gaya prosedural (tekstur kertas, halftone, guratan mendidih, gerak pada dua; F8/02, KP-118). Sebelumnya: Dokumen baru: profil audiens (data/audiens.json), ukuran teks menurut sudut pandang, uji buta warna dan jarak warna, ketajaman (garis 2 px, chroma 4:2:0, supersampling), efek dekoratif, dengan tingkat bukti dan batasnya.`
 
 Panduan kualitas visual yang dapat diukur: seberapa besar teks harus tampil, apakah palet masih terbedakan oleh penonton buta warna, bagaimana garis tipis bertahan di encode 4:2:0, kapan efek dekoratif perlu dimatikan, dan bagaimana semua itu disesuaikan dengan audiens. API-nya ada di [api-runtime.md](api-runtime.md) (`ukuranTeks`, `periksaPalet`, `simulasiButaWarna`, `bedaWarna`, `paletOkabeIto`); datanya di [`data/audiens.json`](../data/audiens.json); uji di `scripts/uji-visual.mjs`.
 
@@ -107,7 +107,10 @@ Efek yang tidak membawa makna (glow, partikel, parallax latar, vignette, grain) 
 | Vignette | **mati** | boleh, ringan | `praktik`, tanpa bukti |
 | Glow, neon, partikel | **mati** | boleh | `bukti` negatif untuk belajar |
 | Parallax latar | **mati** | boleh | `praktik` |
+| Tekstur kertas, halftone dekoratif, guratan kuas mendidih, gerak pada dua (`window.Gaya`, [gaya-prosedural.md](gaya-prosedural.md)) | **mati** (pakai warna datar dan gerak halus) | boleh; satu atau dua lapisan tekstur, tanpa menumpuk | `praktik`, tanpa bukti manfaat; tekstur menaikkan bitrate dan waktu render |
 | Kilatan | maksimal 3 per detik | maksimal 3 per detik | `standar` (WCAG 2.3.1) |
+
+Gaya prosedural dari `window.Gaya` mengikuti aturan yang sama dengan grain: `kurangiGerak` mematikan didih, dan biaya filternya (waktu render dan bitrate) ada di [gaya-prosedural.md](gaya-prosedural.md#batasan). Halftone yang membawa makna (mis. peta nilai) berbeda dari halftone dekoratif dan tidak ikut aturan ini.
 
 Ini panduan komposisi, bukan pemeriksaan otomatis: awvd belum memeriksa efek aktif.
 
@@ -142,6 +145,10 @@ Ini panduan komposisi, bukan pemeriksaan otomatis: awvd belum memeriksa efek akt
 - Bababekova, Y. dkk. (2011). Font size and viewing distance of handheld smart phones. *Optometry and Vision Science*, 88(7), 795-797. DOI 10.1097/OPX.0b013e3182198792
 
 ## Changelog
+
+### 2026-12-06 - v1.1.0
+
+- Efek dekoratif: baris gaya prosedural (tekstur kertas, halftone, guratan mendidih, gerak pada dua) dan catatan `kurangiGerak` serta biaya filter (F8/02, KP-118).
 
 ### 2026-11-07 - v1.0.0
 

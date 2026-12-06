@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.29.0`
+- Version: `v1.30.0`
 - Last updated: `2026-12-06`
-- Changeset: `Mendaftarkan kamera-kontinu.md v1.0.0 (#122) di indeks dan peta dokumen; kolom Versi aksesibilitas.md v1.11.0, log-keputusan.md v1.41.0 (KP-119), dan baris README.md sendiri v1.29.0. Sebelumnya: Kolom Versi pemeriksaan-mutu.md v1.2.0 (potongan dan kadens, #116), log-keputusan.md v1.40.0 (KP-113), dan baris README.md sendiri v1.28.0.`
+- Changeset: `Mendaftarkan gaya-prosedural.md v1.0.0 (#121) di indeks dan peta dokumen; kolom Versi visual-audiens.md v1.1.0, batasan.md v1.12.0, log-keputusan.md v1.42.0 (KP-118), dan baris README.md sendiri v1.30.0. Sebelumnya: Mendaftarkan kamera-kontinu.md v1.0.0 (#122) di indeks dan peta dokumen; kolom Versi aksesibilitas.md v1.11.0, log-keputusan.md v1.41.0 (KP-119), dan baris README.md sendiri v1.29.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -26,15 +26,15 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [video-tertanam-audio.md](video-tertanam-audio.md) | Video di dalam video (lisensi sumber, `klip.mjs`) dan timeline audio (`audio.mjs`) | `v1.11.0` |
 | [olah-klip.md](olah-klip.md) | Efek klip saat ekstraksi: `klip[].efek` (stabilisasi, chroma key, hapus latar lokal `hapusLatar`, LUT `.cube`, warna, keseimbangan), rantai ffmpeg, kunci cache, LUT identitas, titik perluasan | `v1.3.0` |
 | [pelajari-reaction.md](pelajari-reaction.md) | `bun run pelajari` (statistik gaya), kebijakan kutipan wajar, gerbang hukum GH, templat reaction, dasar hukum ringkas (bukan nasihat hukum) | `v1.0.0` |
-| [visual-audiens.md](visual-audiens.md) | Profil audiens, ukuran teks, buta warna dan jarak warna, ketajaman (garis 2 px, 4:2:0, supersampling), efek dekoratif | `v1.0.0` |
+| [visual-audiens.md](visual-audiens.md) | Profil audiens, ukuran teks, buta warna dan jarak warna, ketajaman (garis 2 px, 4:2:0, supersampling), efek dekoratif | `v1.1.0` |
 | [transisi-animasi.md](transisi-animasi.md) | Modul `scripts/transisi.js`: 21 transisi, 13 animasi elemen, kustomisasi, profil dan `kurangiGerak`, biaya kompresi | `v1.1.0` |
 | [kamera-kontinu.md](kamera-kontinu.md) | Modul `scripts/kamera.js` (`window.Kamera`): kamera dunia 2D kontinu (jalur, keLayar, keDunia, bingkaiKe, getar ber-seed, periksaLaju), `kurangiGerak`, hubungan dengan `kenBurns`, `Transisi.kamera`, dan `kameraSasaran`, templat `kanvas-kontinu` | `v1.0.0` |
 | [aksesibilitas.md](aksesibilitas.md) | Subtitle, kontras, kilatan, kontrol pratinjau, gerak, teks alternatif aset, peta fitur aksesibilitas | `v1.11.0` |
-| [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.11.1` |
+| [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.12.0` |
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.8.0` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.3.0` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F8 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.27.0` |
-| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.41.0` |
+| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.42.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.3.1` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [sfx.md](sfx.md) | `bun run sfx`: sintesis efek suara prosedural (klik, pop, whoosh, thump, ding, kertas, ketik) ke WAV 48 kHz tanpa sampel pihak ketiga, skema `sfx.json` fail-closed, determinisme byte, batas bukti | `v1.0.0` |
@@ -44,7 +44,8 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [segmentasi-latar.md](segmentasi-latar.md) | Hapus latar lokal F5: modul segmentasi dan registri model bersha256 (#88), efek klip `hapusLatar` (#89; kondisi nyata, penyimpangan dari rancangan, uji dengan ORT palsu), inventaris model dan lisensi, uji CPU sintetis dan batas bukti, ORT opsional, EMA, keamanan sha256, data pribadi | `v1.2.0` |
 | [lembar-kontak.md](lembar-kontak.md) | `bun run lembar`: lembar kontak banyak frame dalam satu PNG dari satu sesi browser, pemilih frame, manifest, sel identik piksel dengan `--still`, kode keluar | `v1.0.0` |
 | [riset-rujukan-eksternal.md](riset-rujukan-eksternal.md) | Riset lima repo rujukan (HyperFrames, OneTake, Collage B-roll, Claude Animation Base, Lemo-Opuscar): lisensi dan batas pemakaian, ide yang diadopsi sebagai F7 dan F8, yang sengaja tidak diambil | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.29.0` |
+| [gaya-prosedural.md](gaya-prosedural.md) | Modul `scripts/gaya.js` (`window.Gaya`): halftone, tekstur kertas, tepi kertas sobek, pita, guratan mendidih, templat `kolase-kertas`, biaya render filter | `v1.0.0` |
+| [README.md](README.md) | Indeks ini | `v1.30.0` |
 
 ## Peta dokumen
 
@@ -92,6 +93,8 @@ flowchart TD
     I --> RM[roadmap]
     RM --> RIS[riset-rujukan-eksternal<br/>asal F7 dan F8]
     RIS --> LIS
+    API --> GAY[gaya-prosedural<br/>F8]
+    GAY --> VIS
     I --> LK[log-keputusan<br/>alasan]
     I --> AKS[aksesibilitas]
     TRA --> AKS
@@ -116,6 +119,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-06 - v1.30.0
+
+- Mendaftarkan `gaya-prosedural.md` (v1.0.0, F8/02, #121) di indeks dan peta dokumen; kolom Versi `visual-audiens.md` v1.1.0, `batasan.md` v1.12.0, `log-keputusan.md` v1.42.0 (KP-118), dan baris `README.md` (indeks ini) v1.30.0.
 
 ### 2026-12-06 - v1.29.0
 
