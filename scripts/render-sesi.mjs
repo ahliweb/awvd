@@ -131,6 +131,17 @@ export const filterPerkecil = (w, h) => `scale=${w}:${h}:flags=lanczos+accurate_
  * @param {(s: string) => void} [p.log] penerima pesan halaman (bawaan console.error)
  * @param {{catat(url: string): void, tidakBisa(alasan: string): void}} [p.lacak] pelacak berkas untuk cache
  *   segmen (render-cache.mjs); hanya mendengarkan peristiwa jaringan, tidak mengubah halaman atau keluaran
+ *
+ * Objek sesi yang dikembalikan: { cfg, versiBrowser, periksaDom, ambil, hangatkan, jaring, sinkron, tutup,
+ * evaluasi }. `evaluasi(fn, arg)` adalah hook baca-saja untuk alat pemeriksa seperti cek.mjs (KP-125):
+ *   - `fn` HARUS fungsi JavaScript (bukan string) yang ditulis di kode awvd sendiri. Teks fungsi dikirim ke
+ *     halaman, jadi `fn` tidak boleh merujuk variabel di luar dirinya. Fungsi dari input pengguna (props,
+ *     argumen CLI, berkas komposisi) tidak boleh dilewatkan; string ditolak dengan TypeError.
+ *   - `arg` satu nilai JSON-aman (opsional); hasilnya JSON-aman dan dikembalikan apa adanya.
+ *   - `fn` hanya membaca halaman: tidak mengubah DOM, tidak memasang timer atau pendengar peristiwa, dan
+ *     tidak memanggil window.video.renderFrame. Hook tidak memengaruhi `ambil`, `hangatkan`, `sinkron`,
+ *     maupun byte tangkapan; render.mjs, render-segmen.mjs, dan lembar.mjs tidak memakainya.
+ *   - Dipanggil di antara dua `ambil`, halaman tepat berada pada frame yang baru dirender.
  */
 export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap = "png", log = (s) => console.error(s), lacak = null }) {
   const browser = await chromium.launch({
@@ -275,6 +286,11 @@ export async function bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap =
       jaring,
       /** Lewatkan satu putaran halaman: pastikan catatan permintaan frame terakhir sudah masuk. */
       sinkron: () => page.evaluate(() => 0),
+      /** Jalankan fungsi baca-saja milik awvd di halaman komposisi (kontrak di komentar bukaSesi, KP-125). */
+      evaluasi: (fn, arg) => {
+        if (typeof fn !== "function") throw new TypeError("evaluasi: fn harus fungsi (kode awvd), bukan string atau nilai lain");
+        return page.evaluate(fn, arg);
+      },
       tutup: () => browser.close().catch(() => {}),
     };
   } catch (e) {

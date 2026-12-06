@@ -62,16 +62,19 @@ cpSync(templat, dirDasar, { recursive: true });
 const tl = bacaJson(join(dirDasar, "timeline.json"));
 const rc = TL.rencana(tl);
 const butir = (id) => rc.track.flatMap((t) => t.butir).find((b) => b.id === id);
+// Track dan butir dicari menurut id (bukan indeks).
+const trackDenganId = (t, id) => { const tr = t.track.find((x) => x.id === id); if (!tr) throw new Error(`track ${id} tidak ada`); return tr; };
+const butirDenganId = (t, tid, bid) => { const b = trackDenganId(t, tid).butir.find((x) => x.id === bid); if (!b) throw new Error(`butir ${bid} tidak ada di track ${tid}`); return b; };
 
 // varian: ramp speed, Ken Burns, animasi per huruf, penekanan; dibangun dari timeline dasar
 function bangunVarian(profil) {
   const t = salin(tl);
   if (profil) t.proyek.profil = profil;
-  const a1 = t.track[0].butir[0];
+  const a1 = butirDenganId(t, "t-latar", "adegan-1");
   a1.waktu = { kecepatan: [{ pada: 0, nilai: 0.5 }, { pada: 60, nilai: 1 }] };
   a1.audio = { mode: "bisu" };
-  t.track[3].butir[0].animasi.masuk = { jenis: "mantul", durasi: 20, mode: "huruf", stagger: 1 };
-  t.track[3].butir[0].animasi.penekanan = [{ jenis: "denyut", mulai: 60, durasi: 30 }];
+  butirDenganId(t, "t-teks-1", "judul").animasi.masuk = { jenis: "mantul", durasi: 20, mode: "huruf", stagger: 1 };
+  butirDenganId(t, "t-teks-1", "judul").animasi.penekanan = [{ jenis: "denyut", mulai: 60, durasi: 30 }];
   t.track.push({
     id: "t-foto", jenis: "overlay", butir: [{
       id: "foto", jenis: "gambar", aset: "logo-contoh", mulai: 300, durasi: 60,
@@ -99,9 +102,9 @@ daftar("(b) rencana menolak timeline yang melanggar kontrak penjadwal", () => {
     throw new Error(`tidak ditolak: ${kata}`);
   };
   galat((t) => { t.skema = 2; }, "skema");
-  galat((t) => { t.track[0].butir[1].transisi.durasi = 10; }, "tumpang tindih");
-  galat((t) => { delete t.track[0].butir[1].transisi; }, "tanpa transisi");
-  galat((t) => { t.track[1].butir[0].transisi = { jenis: "pudar", durasi: 5 }; }, "hanya untuk track video");
+  galat((t) => { butirDenganId(t, "t-latar", "adegan-2").transisi.durasi = 10; }, "tumpang tindih");
+  galat((t) => { delete butirDenganId(t, "t-latar", "adegan-2").transisi; }, "tanpa transisi");
+  galat((t) => { butirDenganId(t, "t-pip", "pip-balik").transisi = { jenis: "pudar", durasi: 5 }; }, "hanya untuk track video");
   let ditolak = false;
   try { TL.keadaan(rc, 450); } catch { ditolak = true; }
   tegas(ditolak, "frame 450 harus ditolak");
@@ -163,28 +166,28 @@ daftar("(e) sifat: keyframe properti, animasi masuk/keluar/penekanan, tata bawaa
   const A = RT.areaAman(1280, 720).grafis;
   const kr = TL.sifat(rc, butir("kredit"), 30).kotak; // kredit punya tata sendiri
   tegas(kr.x === 80, "tata kredit");
-  const tanpaTata = salin(tl); delete tanpaTata.track[3].butir[0].tata;
-  const sx = TL.sifat(TL.rencana(tanpaTata), TL.rencana(tanpaTata).track[3].butir[0], 30).kotak;
+  const tanpaTata = salin(tl); delete butirDenganId(tanpaTata, "t-teks-1", "judul").tata;
+  const sx = TL.sifat(TL.rencana(tanpaTata), butirDenganId(TL.rencana(tanpaTata), "t-teks-1", "judul"), 30).kotak;
   samaIsi([sx.x, sx.y, sx.w, sx.h], [A.x, A.y, A.w, A.h], "teks tanpa tata = area aman grafis");
 });
 
 daftar("(f) varian: ramp, per huruf, penekanan, Ken Burns; kurangiGerak mematikan gerak besar", () => {
   const t = bangunVarian();
   const r = TL.rencana(t);
-  const m = TL.sifat(r, r.track[3].butir[0], 3);
+  const m = TL.sifat(r, butirDenganId(r, "t-teks-1", "judul"), 3);
   tegas(Array.isArray(m.unit) && m.unit.length > 5, "animasi per huruf menghasilkan unit");
   tegas(m.unit.some((u) => u.spasi), "spasi ikut sebagai unit");
-  const pk = TL.sifat(r, r.track[3].butir[0], 75).gaya.transform;
+  const pk = TL.sifat(r, butirDenganId(r, "t-teks-1", "judul"), 75).gaya.transform;
   tegas(pk !== "none" && pk.includes("scale"), `penekanan denyut memberi skala: ${pk}`);
-  const foto = r.track[7].butir[0];
+  const foto = butirDenganId(r, "t-foto", "foto");
   const kb0 = TL.sifat(r, foto, 0).kenBurns, kb59 = TL.sifat(r, foto, 59).kenBurns;
   tegas(kb0 && kb59 && kb0 !== kb59, "Ken Burns berubah sepanjang butir");
   const rg = TL.rencana(bangunVarian("kurangiGerak"));
-  const fg = rg.track[7].butir[0];
+  const fg = butirDenganId(rg, "t-foto", "foto");
   tegas(TL.sifat(rg, fg, 0).kenBurns === TL.sifat(rg, fg, 59).kenBurns, "kurangiGerak menahan Ken Burns");
-  const jd = TL.sifat(rg, rg.track[3].butir[0], 3);
+  const jd = TL.sifat(rg, butirDenganId(rg, "t-teks-1", "judul"), 3);
   tegas(jd.unit[0].gaya.transform === undefined || !/translate/.test(jd.unit[0].gaya.transform), "kurangiGerak: mantul menjadi pudar tanpa translasi");
-  const ramp = TL.opsiKlip(r.track[0].butir[0]);
+  const ramp = TL.opsiKlip(butirDenganId(r, "t-latar", "adegan-1"));
   const k = RT.indeksFrameKlip({ jumlah: 90 }, 59, ramp);
   tegas(k === ramp.dari + petaWaktu({ durasi: 90, kecepatan: ramp.waktu.kecepatan })[59], "ramp lewat runtime");
 });

@@ -66,12 +66,12 @@ Kandidat yang bernilai tetapi ditunda (motion blur sub-frame, adaptor Lottie, fo
 
 ## Tindak lanjut
 
-Kelima belas issue F7/01 sampai F8/08 ter-merge pada 2026-12-06. Selama pengerjaan muncul dua tindak lanjut di luar scope issue asal, dan satu kandidat riset ternyata belum tercatat:
+Kelima belas issue F7/01 sampai F8/08 ter-merge pada 2026-12-06. Selama pengerjaan muncul dua tindak lanjut di luar scope issue asal (keduanya juga selesai hari itu), dan satu kandidat riset ternyata belum tercatat:
 
 | Hal | Status |
 | --- | --- |
-| [#142](https://github.com/ahliweb/awvd/issues/142) F7/08: hook evaluasi halaman di sesi render, pengganti salinan sementara di `bun run cek` | Issue F7; dikerjakan sesudah F7/06 |
-| [#143](https://github.com/ahliweb/awvd/issues/143): uji timeline mencari track contoh menurut `id`, bukan indeks tetap | Di luar roadmap; ditemukan saat F8/05 |
+| [#142](https://github.com/ahliweb/awvd/issues/142) F7/08: hook evaluasi halaman di sesi render, pengganti salinan sementara di `bun run cek` | Selesai (PR #147) |
+| [#143](https://github.com/ahliweb/awvd/issues/143): uji timeline mencari track contoh menurut `id`, bukan indeks tetap | Selesai (PR #146); di luar roadmap, ditemukan saat F8/05 |
 | Alur persetujuan bertahap untuk B-roll ringkas (usulan dari Collage B-roll) | Terlewat saat sintesis; dicatat di [roadmap §Kandidat ditunda](roadmap.md#kandidat-ditunda) atas keputusan pemilik (KP-126) |
 
 Pemeriksaan cakupan: 30 kandidat dari tiga laporan riset; 29 menjadi issue atau kandidat ditunda saat sintesis, dan satu sisanya (alur B-roll di atas) ditambahkan kemudian. Dua usulan hanya diambil sebagian: potong (crop) pada alat tinjau tidak ikut di `bun run lembar`, dan pemotongan jeda senyap digabung ke kandidat "potong berbasis transkrip".
