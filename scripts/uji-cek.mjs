@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import {
-  aturanDariAudiens, dekodePng, evaluasiFrame, rapikanTemuan, tandaiStabil, teksBesar, ukurKontras, uraiIzin,
+  analisisSapuan, aturanDariAudiens, bedaGrid, dekodePng, evaluasiFrame, gridPng, rapikanTemuan, tandaiStabil, teksBesar, ukurKontras, uraiIzin,
 } from "./cek-lib.js";
 
 const akar = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -245,6 +245,95 @@ daftar("frame0-kosong: piksel seragam tanpa konten saja", () => {
   tegas(evaluasiFrame({ frame: 5, lebar: 1920, tinggi: 1080, kotak: [], kotakPembanding: null, png: seragam, aturan }).length === 0, "hanya frame 0");
 });
 
+// --------------------------------------------------------- uji murni: sapuan
+// Sampel sintetis: kotak teks dengan isi penuh; grid berubah per sampel kecuali `diam`.
+const gridPolos = (v) => ({ k: 4, b: 3, data: new Uint8Array(12 * 3).fill(v) });
+const kt = (sel, isi, extra = {}) => ({ sel, x: 100, y: 100, w: 300, h: 50, fontPx: 48, bobot: 400, warna: [0, 0, 0, 1], opasitas: 1, izin: [], cuplikan: isi, isi, caption: false, terpotong: false, ...extra });
+function sapu(kotakPer, { fps = 30, langkah = 6, diam = false, aturan = aturanDariAudiens(audiensData, ["umum"]), izinDok } = {}) {
+  const sampel = kotakPer.map((kotak, i) => ({ frame: i * langkah, kotak, grid: gridPolos(diam ? 10 : (i * 20) % 250), izinDok }));
+  return analisisSapuan({ fps, lebar: 1280, tinggi: 720, sampel, aturan });
+}
+const kodeDari = (h, sel) => h.temuan.filter((t) => sel === undefined || t.selektor === sel).map((t) => t.kode);
+
+daftar("gridPng dan bedaGrid: rata-rata kotak deterministik, ambang selisih", () => {
+  const a = pngRata(128, 72, (x) => (x < 64 ? [10, 20, 30] : [200, 100, 50]));
+  const g = gridPng(a);
+  tegas(g.k === 64 && g.b === 36 && g.data.length === 64 * 36 * 3, `ukuran grid ${g.k}x${g.b}`);
+  tegas(g.data[0] === 10 && g.data[(63) * 3] === 200, "nilai sel kiri dan kanan");
+  tegas(!bedaGrid(g, gridPng(a)), "tangkapan sama tidak berbeda");
+  const sedikit = pngRata(128, 72, (x) => (x < 64 ? [12, 20, 30] : [200, 100, 50]));
+  tegas(!bedaGrid(g, gridPng(sedikit)), "selisih 2 di bawah ambang");
+  const banyak = pngRata(128, 72, (x) => (x < 64 ? [20, 20, 30] : [200, 100, 50]));
+  tegas(bedaGrid(g, gridPng(banyak)), "selisih 10 di atas ambang");
+});
+
+daftar("sapuan murni: aturanDariAudiens membawa cps terkecil; lansia menaikkan durasi minimum", () => {
+  tegas(aturanDariAudiens(audiensData, ["umum"]).cps === 17 && aturanDariAudiens(audiensData, ["lansia"]).cps === 14, "cps profil");
+  tegas(aturanDariAudiens(audiensData, ["umum", "lansia"]).cps === 14, "gabungan memakai cps terkecil");
+  const teks = "Teks cukup panjang untuk menguji lansia";
+  const perluUmum = RT.durasiBaca(teks, { cps: 17 }).detik + 0.4;
+  const perluLansia = RT.durasiBaca(teks, { cps: 14 }).detik + 0.4;
+  // utuh 15 sampel x 6 frame: (84 + 1) / 30 = 2,83 s, di antara dua minimum
+  const kotakPer = Array.from({ length: 15 }, () => [kt("div#t", teks)]);
+  const umum = sapu(kotakPer);
+  const lansia = sapu(kotakPer, { aturan: aturanDariAudiens(audiensData, ["lansia"]) });
+  const utuh = umum.blok[0].utuhDetik;
+  tegas(utuh > perluUmum && utuh < perluLansia, `prasyarat: utuh ${utuh}, umum ${perluUmum}, lansia ${perluLansia}`);
+  tegas(!kodeDari(umum).includes("teks-singkat"), `umum: ${kodeDari(umum)}`);
+  tegas(kodeDari(lansia).includes("teks-singkat") && lansia.blok[0].perluDetik > umum.blok[0].perluDetik, `lansia: ${kodeDari(lansia)}`);
+});
+
+daftar("sapuan murni: teks ketik satu blok; angka berjalan satu blok; ganti teks memulai blok baru", () => {
+  const akhir = "Mengetik sampai selesai";
+  const ketik = Array.from({ length: 30 }, (_, i) => [kt("div#k", akhir.slice(0, Math.min(akhir.length, 3 + i)))]);
+  const h = sapu(ketik);
+  tegas(h.blok.length === 1 && h.blok[0].teks === akhir, `ketik: ${JSON.stringify(h.blok)}`);
+  tegas(!kodeDari(h).length, `ketik tak bertemuan: ${kodeDari(h)}`);
+  // waktu baca dihitung dari teks utuh, bukan dari awal mengetik: 3 sampel utuh terlalu singkat
+  const singkat = sapu(Array.from({ length: 24 }, (_, i) => [kt("div#k", akhir.slice(0, Math.min(akhir.length, 1 + i)))]));
+  tegas(singkat.blok.length === 1 && kodeDari(singkat).join() === "teks-singkat", `ketik singkat: ${kodeDari(singkat)} ${JSON.stringify(singkat.blok)}`);
+  const angka = sapu(Array.from({ length: 20 }, (_, i) => [kt("div#n", `${i * 5}%`)]));
+  tegas(angka.blok.length === 1, `angka berjalan: ${angka.blok.length} blok`);
+  const ganti = sapu(Array.from({ length: 20 }, (_, i) => [kt("div#g", i < 10 ? "Teks pertama" : "Teks kedua beda")]));
+  tegas(ganti.blok.length === 2, `ganti teks: ${ganti.blok.length} blok`);
+});
+
+daftar("sapuan murni: tidak pernah utuh (terpotong, keluar kanvas, redup), caption dan teks tak tampak dilewati, izin", () => {
+  const per = (extra) => Array.from({ length: 30 }, () => extra());
+  const h = sapu(per(() => [
+    kt("div#potong", "Teks dipotong pagar", { terpotong: true }),
+    kt("div#luar", "Teks keluar kanvas", { x: 1200, w: 300 }),
+    kt("div#redup", "Teks redup", { opasitas: 0.5 }),
+    kt("div#cap", "Caption pendek", { caption: true, opasitas: 0.5 }),
+    kt("div#gaib", "Tak tampak", { opasitas: 0 }),
+    kt("div#izin", "Teks dipotong sengaja", { terpotong: true, izin: ["teks-tak-utuh ticker sengaja terpotong"] }),
+    kt("div#baik", "Teks baik dan lama"),
+  ]));
+  for (const s of ["div#potong", "div#luar", "div#redup"]) tegas(kodeDari(h, s).join() === "teks-tak-utuh", `${s}: ${kodeDari(h, s)}`);
+  for (const s of ["div#cap", "div#gaib", "div#izin", "div#baik"]) tegas(kodeDari(h, s).length === 0, `${s} bertemuan ${kodeDari(h, s)}`);
+  tegas(h.blok.every((b) => b.selektor !== "div#cap" && b.selektor !== "div#gaib"), "blok caption dan tak tampak tidak dilacak");
+});
+
+daftar("sapuan murni: jeda mati dari tangkapan tak berubah >= 3 s (batas bawah), jangkar menangkap pergeseran lambat, izin dokumen", () => {
+  const kosong = Array.from({ length: 20 }, () => []); // 20 sampel x 6 frame = frame 0..114
+  const mati = sapu(kosong, { diam: true });
+  const jm = mati.temuan.filter((t) => t.kode === "jeda-mati");
+  tegas(jm.length === 1 && jm[0].frame === 0 && jm[0].tingkat === "peringatan", `jeda mati: ${JSON.stringify(mati.temuan)}`);
+  // 15 sampel: (84 + 1) / 30 = 2,83 s < 3 s
+  tegas(!kodeDari(sapu(Array.from({ length: 15 }, () => []), { diam: true })).includes("jeda-mati"), "2,83 s bukan jeda mati");
+  // jeda 3,03 s di tengah gerak: hanya satu temuan, dimulai di frame awal jeda
+  const sampel = Array.from({ length: 40 }, (_, i) => ({ frame: i * 6, kotak: [], grid: gridPolos(i < 10 || i >= 30 ? (i * 20) % 250 : 77) }));
+  const tengah = analisisSapuan({ fps: 30, lebar: 1280, tinggi: 720, sampel, aturan: aturanDariAudiens(audiensData, ["umum"]) });
+  const jt = tengah.temuan.filter((t) => t.kode === "jeda-mati");
+  tegas(jt.length === 1 && jt[0].frame === 60, `jeda tengah: ${JSON.stringify(jt)}`);
+  // pergeseran lambat (2 per sampel) menumpuk terhadap jangkar sehingga bukan jeda mati
+  const lambat = Array.from({ length: 20 }, (_, i) => ({ frame: i * 6, kotak: [], grid: gridPolos(10 + i * 2) }));
+  tegas(analisisSapuan({ fps: 30, lebar: 1280, tinggi: 720, sampel: lambat, aturan: aturanDariAudiens(audiensData, ["umum"]) }).temuan.length === 0, "pergeseran lambat");
+  tegas(!kodeDari(sapu(kosong, { diam: true, izinDok: ["jeda-mati layar statis disengaja"] })).includes("jeda-mati"), "izin dokumen dengan alasan");
+  const tanpa = kodeDari(sapu(kosong, { diam: true, izinDok: ["jeda-mati"] }));
+  tegas(tanpa.includes("jeda-mati") && tanpa.includes("izin-tanpa-alasan"), `izin tanpa alasan: ${tanpa}`);
+});
+
 // --------------------------------------------------------------- uji CLI
 daftar("CLI: setiap cacat sengaja menghasilkan kode temuannya (kode keluar 2)", async () => {
   const r = await cekJson(berkas.cacat, "--frame", "0,3,4");
@@ -342,6 +431,129 @@ daftar("templat: tanpa galat (peringatan diperbolehkan)", async () => {
   const masalah = [];
   for (const [nama, opsi] of daftarTemplat) {
     const r = await cekJson(join(akar, "templates", nama, "index.html"), "--sampel", "3", ...opsi);
+    if (!r.json) masalah.push(`${nama}: ${r.err.trim().slice(0, 200)}`);
+    else if (r.kode !== 0 || r.json.ringkasan.galat !== 0) masalah.push(`${nama}: ${r.json.ringkasan.galat} galat: ${JSON.stringify(r.json.temuan.filter((t) => t.tingkat === "galat"))}`);
+  }
+  tegas(masalah.length === 0, masalah.join(" | "));
+});
+
+// ------------------------------------------------------------ uji CLI: sapuan
+// Halaman 1280x720, 30 fps. Elemen diatur per frame lewat tampil(id, dari, sampai). Kotak merah bergerak
+// terus supaya tangkapan selalu berubah (tanpa itu seluruh sisa video dihitung jeda mati).
+function halamanSapu({ isi, render, durasi = 150, gerak = true, bodyAttr = "" }) {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>fixture sapu</title><style>
+html, body { margin: 0; background: #fff; }
+#k { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #fff; font-family: "DejaVu Sans", "Liberation Sans", sans-serif; }
+.t { position: absolute; margin: 0; white-space: nowrap; color: #111; font-size: 48px; display: none; }
+#g { position: absolute; top: 640px; width: 40px; height: 40px; background: #c33; }
+</style></head><body ${bodyAttr}><div id="k">${gerak ? '<div id="g"></div>' : ""}${isi}</div>
+<script src="${runtimeUrl}"></script>
+<script>
+function tampil(id, a, b, frame) { document.getElementById(id).style.display = frame >= a && frame < b ? "block" : "none"; }
+defineVideo({ width: 1280, height: 720, fps: 30, durationInFrames: ${durasi}, render: function (frame) {
+  ${gerak ? 'document.getElementById("g").style.left = ((frame * 8) % 1200) + "px";' : ""}
+  ${render}
+} });
+</script></body></html>`;
+}
+const berkasSapu = join(tmp, "sapu.html");
+writeFileSync(berkasSapu, halamanSapu({
+  durasi: 200,
+  isi: `
+<div id="pendek" class="t" style="left:100px;top:60px">Judul singkat</div>
+<div id="lama" class="t" style="left:100px;top:140px">Judul yang tampil lama</div>
+<div id="ketik" class="t" style="left:100px;top:220px"></div>
+<div id="ticker" class="t" style="left:0;top:300px">Berita berjalan yang lebih lebar daripada kanvas ini sehingga tak pernah muat utuh sama sekali di layar</div>
+<div id="lewat" class="t" style="left:0;top:380px">Berita pendek</div>
+<div id="pagar" style="position:absolute;left:100px;top:460px;width:300px;height:60px;overflow:hidden"><div id="dalam" class="t" style="left:0;top:0">Teks panjang yang terpotong pagar kontainer</div></div>
+<div id="cap" data-caption="pop-on" class="t" style="left:100px;top:540px">Caption sekilas</div>
+<div id="cap2" data-cek-caption class="t" style="left:100px;top:600px">Caption buatan sendiri</div>`,
+  render: `
+  tampil("pendek", 10, 25, frame);          // 0,5 detik
+  tampil("lama", 40, 130, frame);           // 3 detik
+  var akhir = "Mengetik teks ini sampai selesai", n = Math.max(0, Math.min(akhir.length, Math.floor((frame - 10) / 2)));
+  document.getElementById("ketik").textContent = akhir.slice(0, n);
+  tampil("ketik", 12, 200, frame);
+  tampil("ticker", 0, 200, frame); document.getElementById("ticker").style.left = (1280 - frame * 10) + "px";
+  tampil("lewat", 0, 200, frame); document.getElementById("lewat").style.left = (1280 - frame * 8) + "px";
+  tampil("dalam", 0, 200, frame); document.getElementById("dalam").style.left = (200 - frame) + "px";
+  tampil("cap", 20, 28, frame); tampil("cap2", 30, 38, frame);`,
+}));
+const berkasStatis = join(tmp, "statis.html");
+writeFileSync(berkasStatis, halamanSapu({ durasi: 120, gerak: false, isi: `<div id="judul" class="t" style="left:100px;top:100px">Layar diam empat detik</div>`, render: 'tampil("judul", 0, 120, frame);' }));
+const berkasStatisIzin = join(tmp, "statis-izin.html");
+writeFileSync(berkasStatisIzin, halamanSapu({ durasi: 120, gerak: false, bodyAttr: 'data-cek-izin="jeda-mati kartu statis disengaja"', isi: `<div id="judul" class="t" style="left:100px;top:100px">Layar diam empat detik</div>`, render: 'tampil("judul", 0, 120, frame);' }));
+
+daftar("CLI --sapu: judul 0,5 detik ditandai singkat, 3 detik tidak; ketik satu blok; berjalan dan terpotong tak utuh; caption dilewati", async () => {
+  const r = await cekJson(berkasSapu, "--sapu");
+  tegas(r.json, `JSON: ${r.err}`);
+  tegas(r.json.mode === "sapu" && r.json.sapuan.langkah === 6 && r.json.sapuan.cps === 17 && !("sampel" in r.json), `kepala sapuan: ${JSON.stringify(r.json.sapuan)}`);
+  tegas(r.kode === 0 && r.json.ringkasan.galat === 0, `kode ${r.kode} ${JSON.stringify(r.json.ringkasan)}`);
+  const kode = (sel) => r.json.temuan.filter((t) => t.selektor === sel).map((t) => t.kode);
+  tegas(kode("div#pendek").join() === "teks-singkat", `pendek: ${kode("div#pendek")}`);
+  tegas(kode("div#lama").length === 0, `lama: ${kode("div#lama")}`);
+  tegas(kode("div#ketik").length === 0 && r.json.blok.filter((b) => b.selektor === "div#ketik").length === 1, `ketik: ${kode("div#ketik")} ${JSON.stringify(r.json.blok.filter((b) => b.selektor === "div#ketik"))}`);
+  tegas(kode("div#ticker").join() === "teks-tak-utuh", `ticker lebar: ${kode("div#ticker")}`);
+  tegas(kode("div#lewat").length === 0, `ticker pendek yang melintas utuh: ${kode("div#lewat")}`);
+  tegas(kode("div#pagar>div#dalam").join() === "teks-tak-utuh" || kode("div#dalam").join() === "teks-tak-utuh", `terpotong pagar: ${JSON.stringify(r.json.temuan.map((t) => [t.kode, t.selektor]))}`);
+  tegas(!r.json.blok.some((b) => /cap/.test(b.selektor)), "caption tidak dilacak");
+  tegas(!r.json.temuan.some((t) => t.kode === "jeda-mati"), "komposisi bergerak tanpa jeda mati");
+  const pendek = r.json.blok.find((b) => b.selektor === "div#pendek");
+  tegas(pendek.utuhDetik > 0.4 && pendek.utuhDetik <= 0.5, `durasi terukur pendek ${pendek.utuhDetik}`);
+  const lama = r.json.blok.find((b) => b.selektor === "div#lama");
+  tegas(lama.utuhDetik > 2.8 && lama.utuhDetik <= 3, `durasi terukur lama ${lama.utuhDetik}`);
+});
+
+daftar("CLI --sapu: JSON identik dua kali jalan; langkah eksplisit; profil lansia menaikkan durasi minimum", async () => {
+  const a = await cekJson(berkasSapu, "--sapu", "10");
+  const b = await cekJson(berkasSapu, "--sapu=10");
+  tegas(a.json && a.mentah === b.mentah, "JSON dua kali jalan berbeda");
+  tegas(a.json.sapuan.langkah === 10 && a.json.sapuan.jumlahSampel === 21, `langkah eksplisit: ${JSON.stringify(a.json.sapuan)}`);
+  const lansia = await cekJson(berkasSapu, "--sapu", "--audiens", "lansia");
+  const umum = await cekJson(berkasSapu, "--sapu");
+  const perlu = (r) => r.json.blok.find((x) => x.selektor === "div#lama").perluDetik;
+  tegas(lansia.json.sapuan.cps === 14 && perlu(lansia) > perlu(umum), `lansia ${perlu(lansia)} vs umum ${perlu(umum)}`);
+  const ketat = await cekJson(berkasSapu, "--sapu", "--ketat");
+  tegas(ketat.kode === 2, `--ketat dengan peringatan: kode ${ketat.kode}`);
+});
+
+daftar("CLI --sapu: komposisi statis 4 detik ditandai jeda mati; izin dokumen beralasan menekannya", async () => {
+  const r = await cekJson(berkasStatis, "--sapu");
+  tegas(r.json && r.json.temuan.some((t) => t.kode === "jeda-mati" && t.frame === 0), `statis: ${r.err} ${JSON.stringify(r.json?.temuan)}`);
+  tegas(r.kode === 0, `jeda mati adalah peringatan: kode ${r.kode}`);
+  const izin = await cekJson(berkasStatisIzin, "--sapu");
+  tegas(izin.json && !izin.json.temuan.some((t) => t.kode === "jeda-mati"), `izin: ${JSON.stringify(izin.json?.temuan)}`);
+});
+
+daftar("CLI --sapu: galat pemakaian (digabung --sampel atau --frame, langkah nol) kode keluar 1; mode sampel tak berubah", async () => {
+  for (const [opsi, nama] of [[["--sapu", "--sampel", "3"], "--sapu dengan --sampel"], [["--sapu", "--frame", "0"], "--sapu dengan --frame"], [["--sapu=0"], "langkah 0"], [["--sapu=x"], "langkah bukan angka"]]) {
+    const r = await jalankan(["bun", cek, berkasStatis, ...opsi]);
+    tegas(r.kode === 1 && /^cek\.mjs: /m.test(r.err), `${nama}: kode ${r.kode} ${r.err.trim().slice(0, 80)}`);
+  }
+  const lama = await cekJson(berkasStatis, "--sampel", "2");
+  tegas(lama.json && !("mode" in lama.json) && Array.isArray(lama.json.sampel) && lama.json.sampel.length === 2, "mode sampel tanpa kunci baru");
+});
+
+daftar("templat --sapu: tanpa galat (peringatan keterbacaan diperbolehkan)", async () => {
+  const props = async (nama) => {
+    const f = join(akar, "templates", nama, "props.json");
+    return (await Bun.file(f).exists()) ? ["--props-file", f] : [];
+  };
+  const narasi = join(tmp, "narasi-props-sapu.json");
+  const bp = await jalankan(["bun", join(akar, "templates", "narasi-contoh", "buat-props.mjs"), "--out", narasi]);
+  tegas(bp.kode === 0, `buat-props narasi gagal: ${bp.err}`);
+  const daftarTemplat = [
+    ["contoh-dasar", await props("contoh-dasar")],
+    ["aset-contoh", []],
+    ["reframe-contoh", []],
+    ["sop", await props("sop")],
+    ["transisi-galeri", await props("transisi-galeri")],
+    ["panduan-langkah", await props("panduan-langkah")],
+    ["narasi-contoh", ["--props-file", narasi]],
+  ];
+  const masalah = [];
+  for (const [nama, opsi] of daftarTemplat) {
+    const r = await cekJson(join(akar, "templates", nama, "index.html"), "--sapu", "45", ...opsi);
     if (!r.json) masalah.push(`${nama}: ${r.err.trim().slice(0, 200)}`);
     else if (r.kode !== 0 || r.json.ringkasan.galat !== 0) masalah.push(`${nama}: ${r.json.ringkasan.galat} galat: ${JSON.stringify(r.json.temuan.filter((t) => t.tingkat === "galat"))}`);
   }
