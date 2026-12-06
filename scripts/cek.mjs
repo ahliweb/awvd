@@ -21,20 +21,22 @@
  * dilewati. Mode sampel di atas tidak berubah.
  *
  * Kode keluar: 0 tanpa galat; 2 ada galat (atau peringatan dengan --ketat); 1 galat pemakaian
- * atau kegagalan membuka komposisi. Hanya berkas lokal. Karya asli repo ini.
+ * atau kegagalan membuka komposisi. Hanya berkas lokal: jalur berkas, atau URL file:// bila komposisi
+ * perlu query (mis. file:///abs/komposisi.html?ukuran=12). Komposisi dimuat apa adanya dari tempatnya
+ * (<base> dan location.search milik komposisi tetap berlaku); pengumpul kotak teks dijalankan lewat
+ * hook sesi.evaluasi (render-sesi.mjs, KP-125), tanpa salinan sementara dan tanpa kanal console.error.
+ * Karya asli repo ini.
  */
 import { parseArgs } from "node:util";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { cariBrowser } from "./browser.js";
 import { bukaSesi, buatJaring, klasifikasiGalat, urlKomposisi } from "./render-sesi.mjs";
-import { analisisSapuan, aturanDariAudiens, dekodePng, evaluasiFrame, formatTabel, gridPng, rapikanTemuan, suntikkanHtml } from "./cek-lib.js";
+import { analisisSapuan, aturanDariAudiens, dekodePng, evaluasiFrame, formatTabel, gridPng, kumpulkanKotakTeks, rapikanTemuan } from "./cek-lib.js";
 
 const akar = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PENANDA = "\u0001awvd-cek:";
-const PETUNJUK = `Pemakaian: bun run cek <komposisi.html> [opsi]
+const PETUNJUK = `Pemakaian: bun run cek <komposisi.html | file:///.../komposisi.html?query> [opsi]
 Opsi: --sampel N (frame merata, bawaan 9), --frame a,b (frame tertentu),
       --sapu [langkah] (mode sapuan keterbacaan dan jeda mati; langkah dalam frame, bawaan fps/5),
       --props JSON | --props-file F,
@@ -89,6 +91,12 @@ if (o.sapu !== undefined && (o.sampel !== undefined || o.frame !== undefined)) g
 if (o.sapu !== undefined && o.sapu !== "" && (!/^\d+$/.test(o.sapu) || Number(o.sapu) < 1)) gagal(`--sapu tidak valid: "${o.sapu}" (langkah bilangan bulat >= 1 dalam frame)`);
 if (o.props && o["props-file"]) gagal("pakai salah satu: --props atau --props-file");
 if (/^https?:\/\//i.test(args.positionals[0])) gagal("hanya berkas komposisi lokal yang didukung (bukan URL http/https)");
+if (/^file:/i.test(args.positionals[0])) {
+  // urlKomposisi meneruskan URL file:// tanpa memeriksa isinya; berkas di jalur URL (tanpa query dan hash) harus ada
+  let jalur;
+  try { jalur = fileURLToPath(args.positionals[0]); } catch (e) { gagal(`URL file:// tidak valid: ${e.message}`); }
+  if (!existsSync(jalur)) gagal(`komposisi tidak ditemukan: ${args.positionals[0]}`);
+}
 
 let props = {};
 try {
@@ -131,7 +139,6 @@ try {
 } catch (e) {
   gagal(e.message);
 }
-const berkasPath = fileURLToPath(berkas);
 
 let exe;
 try {
@@ -141,27 +148,24 @@ try {
 }
 
 // ---------------------------------------------------------------- sesi
-// Salinan sementara komposisi dengan skrip pengumpul (membungkus renderFrame) dan <base> ke folder asli,
-// sehingga jalur relatif tetap berlaku. Berkas asli tidak diubah. Pengumpul mengirim hasilnya lewat
-// console.error berpenanda; jalur kirim itu dipakai karena sesi tidak mengekspor halaman (lihat KP-114).
-const tmp = mkdtempSync(join(tmpdir(), "awvd-cek-"));
-const urlSalinan = pathToFileURL(join(tmp, "komposisi.html")).href;
-writeFileSync(join(tmp, "komposisi.html"), suntikkanHtml(readFileSync(berkasPath, "utf8"), pathToFileURL(dirname(berkasPath) + "/").href, PENANDA));
-
-const hasilFrame = new Map(); // frame -> { kotak, gambar }
+// Komposisi dibuka dari URL aslinya; pengumpul kotak teks (kumpulkanKotakTeks, cek-lib.js) dijalankan
+// lewat sesi.evaluasi setelah setiap sesi.ambil, saat halaman tepat berada pada frame itu.
+const hasilFrame = new Map(); // frame -> { kotak, gambar, izinDok }
 const temuanHalaman = [];
 let frameBerjalan = null;
 function catatLog(teks) {
-  const i = teks.indexOf(PENANDA);
-  if (i >= 0) {
-    try {
-      const h = JSON.parse(teks.slice(i + PENANDA.length));
-      if (h.galat) temuanHalaman.push({ frame: h.frame, kode: "galat-halaman", tingkat: "galat", selektor: null, kotak: null, pesan: `pengumpul kotak teks gagal: ${h.galat}` });
-      else hasilFrame.set(h.frame, h);
-    } catch { /* abaikan pesan rusak */ }
-    return;
-  }
   temuanHalaman.push({ frame: frameBerjalan, kode: "galat-halaman", tingkat: "galat", selektor: null, kotak: null, pesan: teks.replace(/^\[halaman\]\s*/, "") });
+}
+/** Kumpulkan kotak teks frame yang baru ditangkap; null (dan temuan galat-halaman) bila pengumpul gagal. */
+async function kumpulkan(f) {
+  try {
+    const h = await sesi.evaluasi(kumpulkanKotakTeks, { lebar: cfg.width, tinggi: cfg.height });
+    hasilFrame.set(f, h);
+    return h;
+  } catch (e) {
+    temuanHalaman.push({ frame: f, kode: "galat-halaman", tingkat: "galat", selektor: null, kotak: null, pesan: `pengumpul kotak teks gagal: ${e.message.split("\n")[0]}` });
+    return null;
+  }
 }
 
 const jaring = buatJaring({ izinkan: false, asalKomposisi: null });
@@ -175,7 +179,7 @@ const sapuanData = [];
 let langkah = null;
 try {
   try {
-    sesi = await bukaSesi({ url: urlSalinan, props, exe, jaring, skalaRaster: 1, tangkap: "png", log: catatLog });
+    sesi = await bukaSesi({ url: berkas, props, exe, jaring, skalaRaster: 1, tangkap: "png", log: catatLog });
   } catch (e) {
     throw new Error(klasifikasiGalat(jaring, e).pesan.replace(/^render\.mjs: /, ""));
   }
@@ -192,12 +196,11 @@ try {
       let png = null;
       try {
         png = dekodePng(await sesi.ambil(f));
-        await sesi.sinkron();
       } catch (e) {
         temuan.push({ frame: f, kode: "galat-halaman", tingkat: "galat", selektor: null, kotak: null, pesan: `renderFrame(${f}) gagal: ${e.message.split("\n")[0]}` });
         continue;
       }
-      const ini = hasilFrame.get(f);
+      const ini = await kumpulkan(f);
       hasilFrame.delete(f);
       if (!ini) continue; // pengumpul gagal; sudah tercatat sebagai galat-halaman
       sapuanData.push({ frame: f, kotak: ini.kotak, grid: gridPng(png), izinDok: ini.izinDok });
@@ -220,14 +223,13 @@ try {
     const pembanding = f > 0 ? f - 1 : D > 1 ? 1 : null;
     let png = null;
     try {
-      if (pembanding !== null) { await sesi.ambil(pembanding); await sesi.sinkron(); }
+      if (pembanding !== null) { await sesi.ambil(pembanding); await kumpulkan(pembanding); }
       png = dekodePng(await sesi.ambil(f));
-      await sesi.sinkron();
     } catch (e) {
       temuan.push({ frame: f, kode: "galat-halaman", tingkat: "galat", selektor: null, kotak: null, pesan: `renderFrame(${f}) gagal: ${e.message.split("\n")[0]}` });
       continue;
     }
-    const ini = hasilFrame.get(f);
+    const ini = await kumpulkan(f);
     if (!ini) continue; // pengumpul gagal; sudah tercatat sebagai galat-halaman
     temuan.push(...evaluasiFrame({
       frame: f, lebar: cfg.width, tinggi: cfg.height, kotak: ini.kotak, gambar: ini.gambar,
@@ -240,7 +242,6 @@ try {
   galatFatal = e.message;
 } finally {
   if (sesi) await sesi.tutup();
-  rmSync(tmp, { recursive: true, force: true });
 }
 if (galatFatal) gagal(galatFatal);
 

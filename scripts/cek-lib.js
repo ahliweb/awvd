@@ -2,9 +2,9 @@
  * awvd / cek-lib.js — aturan murni untuk `bun run cek` (cek komposisi di browser, F7/05, #117).
  *
  * Isi modul ini:
- *   - kumpulkanKotakTeks: fungsi yang DIJALANKAN DI HALAMAN (disuntikkan sebagai teks oleh cek.mjs)
- *     untuk mengumpulkan kotak teks yang tampak beserta gaya terhitung. Tidak boleh merujuk apa pun di
- *     luar dirinya.
+ *   - kumpulkanKotakTeks: fungsi yang DIJALANKAN DI HALAMAN (dilewatkan ke sesi.evaluasi di render-sesi.mjs,
+ *     KP-125) untuk mengumpulkan kotak teks yang tampak beserta gaya terhitung. Baca-saja dan tidak boleh
+ *     merujuk apa pun di luar dirinya.
  *   - dekodePng dan ukurKontras: kontras diukur dari piksel tangkapan, bukan dari CSS.
  *   - evaluasiFrame: aturan murni (galat dan peringatan) atas kotak yang sudah dikumpulkan; tanpa
  *     browser, tanpa jam, tanpa acak. Daftar aturan ada di ATURAN_FRAME supaya mode lain dapat
@@ -48,7 +48,7 @@ const MAKS_SAMPEL = 20000;
 
 // ------------------------------------------------------------------ halaman
 /**
- * Dijalankan di halaman (lewat teks fungsinya). Mengembalikan objek JSON-aman:
+ * Dijalankan di halaman (sesi.evaluasi(kumpulkanKotakTeks, { lebar, tinggi })). Mengembalikan objek JSON-aman:
  *   { kotak: [{ sel, x, y, w, h, fontPx, bobot, warna: [r,g,b,a], opasitas, izin: [teks...], cuplikan,
  *              isi (teks penuh), caption (di bawah data-caption atau data-cek-caption),
  *              terpotong (dipotong leluhur ber-overflow > 1 px) }],
@@ -58,7 +58,7 @@ const MAKS_SAMPEL = 20000;
  * dari kanvas; leluhur seukuran kanvas (mis. #layar) tidak memotong supaya luber tetap terdeteksi.
  * Elemen display:none, visibility bukan visible, atau tanpa teks tampak dilewati.
  */
-export function kumpulkanKotakTeks(lebar, tinggi) {
+export function kumpulkanKotakTeks({ lebar, tinggi }) {
   const LEWATI = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, HEAD: 1, TITLE: 1, META: 1, LINK: 1 };
   const bulat = (n) => Math.round(n * 100) / 100;
   const seukuranKanvas = (r) => r.left <= 0.5 && r.top <= 0.5 && r.right >= lebar - 0.5 && r.bottom >= tinggi - 0.5;
@@ -177,27 +177,6 @@ export function kumpulkanKotakTeks(lebar, tinggi) {
     });
   }
   return { kotak, gambar, izinDok };
-}
-
-/** Skrip yang disuntikkan ke halaman sebelum skrip komposisi: membungkus window.video.renderFrame. */
-export function skripSuntik(penanda) {
-  return "<script>(function(){var v;var K=" + kumpulkanKotakTeks.toString() + ";" +
-    "Object.defineProperty(window,'video',{configurable:true,get:function(){return v;},set:function(x){" +
-    "v=x;if(!x||typeof x.renderFrame!=='function')return;var asli=x.renderFrame;" +
-    "x.renderFrame=function(f){return asli.call(x,f).then(function(n){" +
-    "return(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){" +
-    "try{var h=K(x.width,x.height);h.frame=n;console.error(" + JSON.stringify(penanda) + "+JSON.stringify(h));}" +
-    "catch(e){console.error(" + JSON.stringify(penanda) + "+JSON.stringify({frame:n,galat:String(e&&e.message||e)}));}" +
-    "return n;});});};}});})();</script>";
-}
-
-/** Sisipkan skrip suntikan dan <base> ke teks HTML komposisi (setelah <head>, atau di awal). */
-export function suntikkanHtml(html, baseHref, penanda) {
-  const sisip = "<base href=\"" + baseHref.replace(/"/g, "&quot;") + "\">" + skripSuntik(penanda);
-  const m = /<head[^>]*>/i.exec(html) || /<html[^>]*>/i.exec(html);
-  if (!m) return sisip + html;
-  const i = m.index + m[0].length;
-  return html.slice(0, i) + sisip + html.slice(i);
 }
 
 // -------------------------------------------------------------------- PNG
