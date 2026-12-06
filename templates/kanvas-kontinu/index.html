@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kanvas kontinu awvd</title>
+<meta name="viewport" content="width=1280">
+<style>
+  html, body { margin: 0; background: #0b1220; }
+  #layar { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #0b1220;
+    font-family: system-ui, "Segoe UI", Roboto, "DejaVu Sans", sans-serif; color: #f8fafc; }
+  /* lapisan dunia: transform-origin 0 0, transformnya dari Kamera.jalur */
+  #dunia { position: absolute; left: 0; top: 0; width: 4500px; height: 1100px; transform-origin: 0 0; }
+  .panel { position: absolute; width: 900px; height: 520px; border-radius: 36px; background: #1e293b; overflow: hidden; }
+  .panel h2 { position: absolute; left: 40px; top: 28px; margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -1px; }
+  .panel .ket { position: absolute; font-size: 28px; color: #cbd5e1; }
+  /* sasaran: balok warna solid tepat di pusat panel; pusat bingkai jatuh di sini pada tiap ketukan */
+  .sasaran { position: absolute; left: 380px; top: 190px; width: 140px; height: 140px; border-radius: 28px; }
+  .jembatan { position: absolute; width: 150px; height: 60px; border-radius: 30px; text-align: center; line-height: 60px;
+    font-size: 30px; font-weight: 800; color: #0b1220; }
+  #p1 .angka { position: absolute; left: 40px; top: 190px; font-size: 76px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bar { position: absolute; bottom: 24px; width: 90px; border-radius: 14px 14px 0 0; background: #38bdf8; }
+  .simpul { position: absolute; width: 150px; height: 70px; border-radius: 16px; background: #334155; text-align: center;
+    line-height: 70px; font-size: 28px; font-weight: 700; }
+  #p4 .besar { position: absolute; left: 0; width: 900px; top: 360px; text-align: center; font-size: 84px; font-weight: 800; }
+</style>
+</head>
+<body>
+<div id="layar">
+  <div id="dunia">
+    <div class="panel" id="p1"><h2>Angka</h2><div class="angka" id="angka">0</div>
+      <div class="ket" style="left:590px;top:210px;width:280px">pengunjung contoh<br>bulan ini</div><div class="sasaran" style="background:#f97316"></div></div>
+    <div class="panel" id="p2"><h2>Grafik</h2><div class="ket" style="left:40px;top:100px">enam pekan, data fiktif</div>
+      <div class="sasaran" style="background:#22c55e"></div></div>
+    <div class="panel" id="p3"><h2>Diagram</h2>
+      <svg id="garis" width="900" height="520" style="position:absolute;left:0;top:0"></svg>
+      <div class="sasaran" style="background:#38bdf8"></div></div>
+    <div class="panel" id="p4"><h2>Penutup</h2><div class="besar" id="besar">Selesai</div>
+      <div class="ket" style="left:0;width:900px;top:460px;text-align:center">satu pengambilan, tanpa potong</div>
+      <div class="sasaran" style="background:#e879f9"></div></div>
+  </div>
+</div>
+<script src="../../scripts/runtime.js"></script>
+<script src="../../scripts/kamera.js"></script>
+<script>
+// Video "satu pengambilan" (konten fiktif): satu kanvas besar berisi empat panel; kamera
+// berpindah antar-ketukan tanpa potong. Props: kurangiGerak (true: potong lalu tahan, tanpa pan)
+// dan getar (piksel layar; 0 mematikan). Rincian: docs/kamera-kontinu.md.
+(function () {
+  var W = 1280, H = 720, FPS = 30, PW = 900, PH = 520;
+  var $ = function (id) { return document.getElementById(id); };
+  // Pusat panel di dunia (zigzag kecil). Pusat panel = pusat sasarannya.
+  var PUSAT = [[700, 500], [1700, 580], [2700, 480], [3700, 560]];
+  var WARNA = ["#f97316", "#22c55e", "#38bdf8", "#e879f9"];
+  var TIBA = [0, 180, 360, 540], TINGGAL = 60, DURASI = 660;
+
+  PUSAT.forEach(function (c, i) { var p = $("p" + (i + 1)); p.style.left = (c[0] - PW / 2) + "px"; p.style.top = (c[1] - PH / 2) + "px"; });
+  // Jembatan: satu elemen di tiap batas, separuh di panel kiri dan separuh di kanan, jadi tetap
+  // terlihat saat bingkai berpindah ke ketukan berikutnya. Warnanya = warna sasaran berikutnya.
+  for (var j = 0; j < 3; j++) {
+    var d = document.createElement("div");
+    d.className = "jembatan"; d.textContent = ">";
+    d.style.background = WARNA[j + 1];
+    d.style.left = ((PUSAT[j][0] + PUSAT[j + 1][0]) / 2 - 75) + "px";
+    d.style.top = ((PUSAT[j][1] + PUSAT[j + 1][1]) / 2 - 30) + "px";
+    $("dunia").appendChild(d);
+  }
+
+  // Titik kamera: tiap panel dibingkai penuh (bingkaiKe), tiba di TIBA[i], tinggal TINGGAL frame.
+  var titik = [];
+  PUSAT.forEach(function (c, i) {
+    var b = Kamera.bingkaiKe({ x: c[0] - PW / 2, y: c[1] - PH / 2, w: PW, h: PH }, { lebar: W, tinggi: H, margin: 60 });
+    titik.push({ pada: TIBA[i], x: b.x, y: b.y, zoom: b.zoom });
+    titik.push({ pada: TIBA[i] + TINGGAL, x: b.x, y: b.y, zoom: b.zoom });
+  });
+
+  function bacaProps() {
+    if (window.videoProps) return window.videoProps;
+    try { var q = new URLSearchParams(window.location.search); if (q.has("props")) return JSON.parse(q.get("props")); } catch (e) {}
+    return {};
+  }
+  var props = bacaProps(), KURANGI = props.kurangiGerak === true, GETAR = typeof props.getar === "number" ? props.getar : 0;
+
+  // Menjaga templat tetap aman: gerak yang melewati ambang laju membuat halaman gagal dimuat.
+  if (!KURANGI) {
+    var cek = Kamera.periksaLaju(titik, { lebar: W, tinggi: H, fps: FPS });
+    if (!cek.ok) throw new Error("kanvas-kontinu: laju kamera terlalu cepat: " + cek.peringatan.join("; "));
+  }
+
+  // Panel 2: enam batang data fiktif
+  var DATA = [35, 62, 48, 90, 74, 120], bars = [];
+  for (var k = 0; k < DATA.length; k++) {
+    var bar = document.createElement("div");
+    bar.className = "bar"; bar.style.left = (60 + k * 135) + "px"; bar.style.background = k === 5 ? "#22c55e" : "#38bdf8";
+    $("p2").appendChild(bar); bars.push(bar);
+  }
+  // Panel 3: tiga simpul dan garis ke sasaran (garis tergambar menurut frame)
+  var SIMPUL = [["Masukan", 60, 120], ["Proses", 690, 120], ["Hasil", 375, 400]], garis = [];
+  var NS = "http://www.w3.org/2000/svg";
+  SIMPUL.forEach(function (s) {
+    var n = document.createElement("div");
+    n.className = "simpul"; n.textContent = s[0]; n.style.left = s[1] + "px"; n.style.top = s[2] + "px";
+    $("p3").appendChild(n);
+    var l = document.createElementNS(NS, "line");
+    l.setAttribute("x1", s[1] + 75); l.setAttribute("y1", s[2] + 35); l.setAttribute("x2", 450); l.setAttribute("y2", 260);
+    l.setAttribute("stroke", "#94a3b8"); l.setAttribute("stroke-width", "5"); l.setAttribute("stroke-linecap", "round");
+    $("garis").appendChild(l); garis.push(l);
+  });
+
+  function angkaTeks(v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+
+  defineVideo({
+    width: W, height: H, fps: FPS, durationInFrames: DURASI,
+    render: function (frame) {
+      var s = Kamera.jalur(frame, titik, { lebar: W, tinggi: H, fps: FPS, kurangiGerak: KURANGI,
+        getar: GETAR > 0 ? { besar: GETAR, kunci: "kanvas" } : null });
+      var dunia = $("dunia");
+      dunia.style.transformOrigin = s.transformOrigin;
+      dunia.style.transform = s.transform;
+
+      $("angka").textContent = angkaTeks(interpolasi(frame, [10, 70], [0, 12847], { easing: easing.keluarCubic }));
+      for (var i = 0; i < bars.length; i++) {
+        var t = TIBA[1] - 30 + i * 6;
+        bars[i].style.height = interpolasi(frame, [t, t + 30], [0, DATA[i]], { easing: easing.keluarCubic }) + "px";
+      }
+      for (var g = 0; g < garis.length; g++) {
+        var u = TIBA[2] - 20 + g * 10, e = interpolasi(frame, [u, u + 30], [0, 1], { easing: easing.keluarCubic });
+        garis[g].style.opacity = String(e);
+        garis[g].setAttribute("stroke-dasharray", "1000"); garis[g].setAttribute("stroke-dashoffset", String(1000 * (1 - e)));
+      }
+      var b = pegas(frame, FPS, { tunda: TIBA[3] - 10, kekakuan: 120, redaman: 14 });
+      $("besar").style.opacity = String(Math.min(1, b * 1.5));
+      $("besar").style.transform = "translateY(" + ((1 - b) * 40) + "px)";
+    },
+  });
+})();
+</script>
+</body>
+</html>

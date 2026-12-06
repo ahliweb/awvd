@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.21.0`
+- Version: `v1.22.0`
 - Last updated: `2026-12-06`
-- Changeset: `Kolom Versi api-runtime.md v1.7.0 (tahan, benihDidih, kurvaMonoton, sampul; F8/01, #120), log-keputusan.md v1.33.0 (KP-117), dan baris README.md sendiri v1.21.0. Sebelumnya: Kolom Versi pemeriksaan-mutu.md v1.1.0 (hitam, beku, senyap, #115), log-keputusan.md v1.32.0, dan baris README.md sendiri v1.20.0.`
+- Changeset: `Dokumen baru kamera-kontinu.md v1.0.0 (F8/03, #122), log-keputusan.md v1.34.0 (KP-119), dan baris README.md sendiri v1.22.0. Sebelumnya: Kolom Versi api-runtime.md v1.7.0 (tahan, benihDidih, kurvaMonoton, sampul; F8/01, #120), log-keputusan.md v1.33.0 (KP-117), dan baris README.md sendiri v1.21.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -26,12 +26,13 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [pelajari-reaction.md](pelajari-reaction.md) | `bun run pelajari` (statistik gaya), kebijakan kutipan wajar, gerbang hukum GH, templat reaction, dasar hukum ringkas (bukan nasihat hukum) | `v1.0.0` |
 | [visual-audiens.md](visual-audiens.md) | Profil audiens, ukuran teks, buta warna dan jarak warna, ketajaman (garis 2 px, 4:2:0, supersampling), efek dekoratif | `v1.0.0` |
 | [transisi-animasi.md](transisi-animasi.md) | Modul `scripts/transisi.js`: 21 transisi, 13 animasi elemen, kustomisasi, profil dan `kurangiGerak`, biaya kompresi | `v1.1.0` |
+| [kamera-kontinu.md](kamera-kontinu.md) | Modul `scripts/kamera.js` (`window.Kamera`): kamera dunia 2D kontinu (jalur, keLayar, keDunia, bingkaiKe, getar ber-seed, periksaLaju), `kurangiGerak`, hubungan dengan `kenBurns`, `Transisi.kamera`, dan `kameraSasaran`, templat `kanvas-kontinu` | `v1.0.0` |
 | [aksesibilitas.md](aksesibilitas.md) | Subtitle, kontras, kilatan, kontrol pratinjau, gerak, teks alternatif aset, peta fitur aksesibilitas | `v1.9.2` |
 | [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.11.0` |
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.7.1` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.2.0` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F8 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.27.0` |
-| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.33.0` |
+| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.34.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.3.1` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, batas bukti | `v1.0.0` |
 | [reframe.md](reframe.md) | Reframe 16:9 ke 9:16: crop berkeyframe deterministik, skema `reframe.json`, `window.Reframe`, saran fokus opsional tanpa model, templat `reframe-contoh` | `v1.0.0` |
@@ -39,7 +40,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [penyunting.md](penyunting.md) | Penyunting pratinjau lokal F6: `bun run penyunting` (server `Bun.serve` berpengerasan, scrubber, grid track, frame identik piksel dengan render; penyuntingan dasar pindah, potong, ubah durasi, urungkan; ekspor `<nama>.sunting.json` hanya bila validator lolos; jalur tanpa seret; aksesibilitas yang diterapkan; penyimpangan dari rancangan) | `v2.2.0` |
 | [segmentasi-latar.md](segmentasi-latar.md) | Hapus latar lokal F5: modul segmentasi dan registri model bersha256 (#88), efek klip `hapusLatar` (#89; kondisi nyata, penyimpangan dari rancangan, uji dengan ORT palsu), inventaris model dan lisensi, uji CPU sintetis dan batas bukti, ORT opsional, EMA, keamanan sha256, data pribadi | `v1.2.0` |
 | [riset-rujukan-eksternal.md](riset-rujukan-eksternal.md) | Riset lima repo rujukan (HyperFrames, OneTake, Collage B-roll, Claude Animation Base, Lemo-Opuscar): lisensi dan batas pemakaian, ide yang diadopsi sebagai F7 dan F8, yang sengaja tidak diambil | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.21.0` |
+| [README.md](README.md) | Indeks ini | `v1.22.0` |
 
 ## Peta dokumen
 
@@ -51,6 +52,7 @@ flowchart TD
     I --> A[arsitektur]
     A --> API[api-runtime]
     API --> TRA[transisi-animasi]
+    API --> KAM[kamera-kontinu]
     A --> CLI[cli]
     CLI --> QC[pemeriksaan-mutu]
     CLI --> KLP[video-tertanam-audio]
@@ -83,6 +85,7 @@ flowchart TD
     I --> LK[log-keputusan<br/>alasan]
     I --> AKS[aksesibilitas]
     TRA --> AKS
+    KAM --> AKS
     I --> BAT[batasan]
     I --> LIS[lisensi-kepatuhan]
     KLP --> LIS
@@ -103,6 +106,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-06 - v1.22.0
+
+- Mendaftarkan `kamera-kontinu.md` (v1.0.0) di indeks dan peta dokumen; kolom Versi `log-keputusan.md` v1.34.0 dan baris `README.md` sendiri.
 
 ### 2026-12-06 - v1.21.0
 

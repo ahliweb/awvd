@@ -23,7 +23,7 @@
     "penyunting": "bun scripts/penyunting.mjs",
     "reframe": "bun scripts/reframe.mjs",
     "segmentasi": "bun scripts/segmentasi.mjs",
-    "uji": "bun scripts/uji-runtime.mjs && bun scripts/uji-periksa.mjs && bun scripts/uji-sop.mjs && bun scripts/uji-klip.mjs && bun scripts/uji-audio.mjs && bun scripts/uji-konsep.mjs && bun scripts/uji-visual.mjs && bun scripts/uji-transisi.mjs && bun scripts/uji-aset.mjs && bun scripts/uji-pelajari.mjs && bun scripts/uji-narasi.mjs && bun scripts/uji-caption.mjs && bun scripts/uji-ketukan.mjs && bun scripts/uji-timeline.mjs && bun scripts/uji-reframe.mjs && bun scripts/uji-audio-timeline.mjs && bun scripts/uji-audio-waktu.mjs && bun scripts/uji-render-paralel.mjs && bun scripts/uji-templat-timeline.mjs && bun scripts/uji-penyunting.mjs && bun scripts/uji-segmentasi.mjs && bun scripts/uji-panduan.mjs && bun scripts/uji.mjs",
+    "uji": "bun scripts/uji-runtime.mjs && bun scripts/uji-periksa.mjs && bun scripts/uji-sop.mjs && bun scripts/uji-klip.mjs && bun scripts/uji-audio.mjs && bun scripts/uji-konsep.mjs && bun scripts/uji-visual.mjs && bun scripts/uji-transisi.mjs && bun scripts/uji-aset.mjs && bun scripts/uji-pelajari.mjs && bun scripts/uji-narasi.mjs && bun scripts/uji-caption.mjs && bun scripts/uji-ketukan.mjs && bun scripts/uji-timeline.mjs && bun scripts/uji-reframe.mjs && bun scripts/uji-audio-timeline.mjs && bun scripts/uji-audio-waktu.mjs && bun scripts/uji-render-paralel.mjs && bun scripts/uji-templat-timeline.mjs && bun scripts/uji-penyunting.mjs && bun scripts/uji-segmentasi.mjs && bun scripts/uji-panduan.mjs && bun scripts/uji-kamera.mjs && bun scripts/uji.mjs",
     "uji:runtime": "bun scripts/uji-runtime.mjs",
     "uji:periksa": "bun scripts/uji-periksa.mjs",
     "uji:sop": "bun scripts/uji-sop.mjs",
@@ -45,6 +45,7 @@
     "uji:templat-timeline": "bun scripts/uji-templat-timeline.mjs",
     "uji:penyunting": "bun scripts/uji-penyunting.mjs",
     "uji:segmentasi": "bun scripts/uji-segmentasi.mjs",
-    "uji:panduan": "bun scripts/uji-panduan.mjs"
+    "uji:panduan": "bun scripts/uji-panduan.mjs",
+    "uji:kamera": "bun scripts/uji-kamera.mjs"
   }
 }
