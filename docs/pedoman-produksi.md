@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.3.0`
+- Version: `v1.3.1`
 - Last updated: `2026-12-06`
-- Changeset: `Menambahkan subbagian Tinjau gerak dengan lembar kontak di bagian 4 (alur tinjau memakai bun run lembar: 8 frame merata untuk gambaran, sekitar transisi untuk detail). Sebelumnya: Bagian 8 baru, Video panduan langkah demi langkah (templat panduan-langkah: pola isi, manifest koordinat fail-closed, teknik visual, ukuran teks dan waktu baca dari profil audiens, pemutar bab dan transkrip, distribusi MP4 di belakang CDN dengan pemeriksaan Range 206).`
+- Changeset: `Penunjuk di bagian 7 ke artefak opsional perlakuan dan lembar fakta (#173). Sebelumnya: Menambahkan subbagian Tinjau gerak dengan lembar kontak di bagian 4 (alur tinjau memakai bun run lembar: 8 frame merata untuk gambaran, sekitar transisi untuk detail).`
 
 Pedoman ini merangkum literatur ilmiah dan standar industri untuk video penjelasan, panduan, dan promo pendek berbasis motion graphics. Setiap butir diberi tingkat bukti dan dipetakan ke fitur awvd yang **sudah ada** (helper runtime, flag renderer, `bun run periksa`, SOP, klip dan audio, konsep), sehingga bisa diterapkan langsung di komposisi. Fitur yang belum ada hanya disebut di bagian [Rencana](#rencana), tanpa janji tanggal.
 
@@ -92,6 +92,7 @@ Meninjau gerak lewat satu frame per panggilan (`render.mjs --still`) mahal dan t
 | --- | --- | --- |
 | Urutan tahap produksi (pra-produksi sampai evaluasi) adalah konvensi stabil; jumlah gate, ronde review, dan penyetuju adalah keputusan desain tanpa bukti empiris yang membandingkan alur. | [praktik] | 5 alur di `data/alur-produksi.json`; `bun run konsep` menegakkan gate, hash artefak, dan tanggal persetujuan |
 | Sebagian besar atribut preset jenis video bukan hasil riset (pada 2026-11-07: 6 `bukti`, 16 `standar`, 80 `pedoman-industri`, 171 `keputusan-desain` dari 273 nilai). | [praktik] | Perlakukan preset sebagai titik awal; ubah lewat `override` dengan alasan ([konsep-jenis-alur.md](konsep-jenis-alur.md)) |
+| Video yang membawa klaim atau angka (data, edukasi, kesehatan) perlu jejak sumber, dan struktur serta bidikan lebih murah diperbaiki di atas kertas daripada setelah render. | [praktik] | Opsional: `perlakuan.json` (struktur, bidikan, durasi dan batas baca) dan `fakta.json` (klaim, sumber, status; pencocokan angka naskah) lewat `bun run konsep -- perlakuan` dan `-- fakta` ([konsep-jenis-alur.md](konsep-jenis-alur.md#perlakuan-dan-lembar-fakta)); bukan gerbang |
 | Angka dalam format Indonesia (titik ribuan, koma desimal, `Rp1.500.000` tanpa spasi). | [standar kebahasaan, sumber sekunder] EYD Edisi V (Badan Bahasa, 2022) | `angka()`, `persen()`, `rupiah()` |
 
 ## 8. Video panduan langkah demi langkah
@@ -265,6 +266,10 @@ Belum ada di awvd, sedang dalam pengerjaan atau pertimbangan, **tanpa janji tang
 - AES TD1004/TD1008 dibaca lewat ringkasan sekunder; BBC Subtitle Guidelines, SMPTE ST 2046-1, dan teks ITU-R BS.1770/BT.709 belum dibaca langsung.
 
 ## Changelog
+
+### 2026-12-06 - v1.3.1
+
+- Bagian 7: penunjuk ke artefak opsional perlakuan dan lembar fakta di `bun run konsep` (#173); keduanya bukan gerbang.
 
 ### 2026-12-06 - v1.3.0
 

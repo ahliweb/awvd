@@ -9,6 +9,9 @@
  *   bun scripts/konsep.mjs setuju konsep.json --gate G --oleh "Peran" --tanggal YYYY-MM-DD
  *                          [--berkas F] [--catatan T]
  *   bun scripts/konsep.mjs periksa-spec visual-spec.json   (skema visual-spec alur broll-ringkas, gagal tertutup)
+ *   bun scripts/konsep.mjs perlakuan baru konsep.json --out perlakuan.json [--timpa]   (artefak opsional, konsep-artefak.mjs)
+ *   bun scripts/konsep.mjs perlakuan periksa perlakuan.json --konsep konsep.json
+ *   bun scripts/konsep.mjs fakta periksa fakta.json [--naskah naskah.json]
  *   bun scripts/konsep.mjs preset konsep.json   (props JSON: preset, audiens, profil gerak, transisi)
  *   bun scripts/konsep.mjs sinkron-preset [--periksa] [--keluar F]
  *
@@ -43,7 +46,7 @@ const TINGKAT_ALUR = ["buku-teks", "praktik", "keputusan-desain"];
 const FASE = ["pra", "produksi", "pasca", "distribusi", "evaluasi"];
 const KUNCI_KONSEP = ["versi", "id", "judul", "jenis", "alur", "tahap", "tujuan", "tujuanBelajar", "audiens",
   "pesanUtama", "cta", "nada", "durasiTarget", "rasio", "narasi", "musik", "kenyaringan", "caption",
-  "kurangiGerak", "kepatuhan", "persetujuan", "override", "overrideAlasan"];
+  "kurangiGerak", "kepatuhan", "persetujuan", "override", "overrideAlasan", "perlakuan", "fakta"];
 const JENIS_BERKAS_GATE = ["visual-spec", "png", "mp4"];
 const MODE_NARASI = ["tanpa", "tts-lokal", "tts-daring", "rekaman"];
 const IZIN_POTRET = ["tidak-ada-potret", "tertulis-ada", "belum"];
@@ -573,6 +576,11 @@ export function periksaKonsep(data, k) {
     }
   }
 
+  // rujukan artefak opsional (isi berkasnya diperiksa di CLI, konsep-artefak.mjs)
+  for (const kunci of ["perlakuan", "fakta"]) {
+    if (k[kunci] !== undefined && !teksIsi(k[kunci])) galat.push(`${kunci}: harus jalur berkas (teks) relatif terhadap konsep.json`);
+  }
+
   // data pribadi
   for (const t of cariDataPribadi(k)) galat.push(`${t.jalur}: tampak memuat ${t.jenis}; hapus data pribadi (nilai tidak ditampilkan)`);
 
@@ -655,7 +663,7 @@ function jejakOverride(ov, atribut) {
   return adalahObjek(ov) && Object.hasOwn(ov, atribut);
 }
 
-export function buatBrief(data, k) {
+export function buatBrief(data, k, tambahan = {}) {
   const j = data.jenis.jenis[k.jenis];
   const a = data.alur.alur[k.alur];
   const { nilai: n } = presetEfektif(data, k);
@@ -704,6 +712,8 @@ export function buatBrief(data, k) {
   baris("## Pesan utama", "", isi(k.pesanUtama), "");
   baris("## Nada dan bahasa", "", `- Nada: ${isi(k.nada)}`, `- Narasi: mode ${k.narasi?.mode}, gaya ${k.narasi?.gaya ?? k.nada}`, "");
   baris("## CTA", "", `- Teks: ${isi(k.cta?.teks)}`, `- Tautan: ${k.cta?.tautan ?? "-"}`, "");
+
+  if (tambahan.perlakuan) baris("## Perlakuan", "", ...tambahan.perlakuan, "");
 
   baris("## Struktur adegan", "", "Wajib (urutan):", "");
   n.adegan.wajib.forEach((s, i) => baris(`${i + 1}. ${s}`));
@@ -959,6 +969,9 @@ const PETUNJUK = `Pemakaian:
   bun scripts/konsep.mjs brief konsep.json [--out brief.md]
   bun scripts/konsep.mjs setuju konsep.json --gate G --oleh "Peran" --tanggal YYYY-MM-DD [--berkas F] [--catatan T]
   bun scripts/konsep.mjs periksa-spec visual-spec.json
+  bun scripts/konsep.mjs perlakuan baru konsep.json --out perlakuan.json [--timpa]
+  bun scripts/konsep.mjs perlakuan periksa perlakuan.json --konsep konsep.json
+  bun scripts/konsep.mjs fakta periksa fakta.json [--naskah naskah.json]
   bun scripts/konsep.mjs preset konsep.json
   bun scripts/konsep.mjs sinkron-preset [--periksa] [--keluar F]
 Exit: 0 berhasil, 1 salinan preset basi (sinkron-preset --periksa), 2 argumen atau konsep tidak valid.`;
@@ -1027,6 +1040,7 @@ async function utama() {
         jenis: { type: "string" }, alur: { type: "string" }, audiens: { type: "string" }, out: { type: "string" }, judul: { type: "string" },
         gate: { type: "string" }, oleh: { type: "string" }, tanggal: { type: "string" }, berkas: { type: "string" },
         catatan: { type: "string" }, video: { type: "string" }, keluar: { type: "string" },
+        konsep: { type: "string" }, naskah: { type: "string" },
         timpa: { type: "boolean", default: false }, periksa: { type: "boolean", default: false },
         help: { type: "boolean", short: "h" },
       },
@@ -1105,20 +1119,89 @@ async function utama() {
         else if (e.hash !== hashBerkas(o.video)) galat.push(`--video: hash ${basename(o.video)} tidak sama dengan hash yang disetujui di gate ${gh.id}`);
       }
       if (r.konsep && galat.length === 0) galat.push(...periksaRantaiHash(data, r.konsep, dirname(resolve(berkas))));
+      const peringatan = [...r.peringatan];
+      if (r.konsep && galat.length === 0 && (r.konsep.perlakuan !== undefined || r.konsep.fakta !== undefined)) {
+        const { periksaRujukanArtefak } = await import("./konsep-artefak.mjs");
+        const a = periksaRujukanArtefak(data, r.konsep, dirname(resolve(berkas)));
+        galat.push(...a.galat);
+        peringatan.push(...a.peringatan);
+      }
       const k = r.konsep;
       console.log(`Konsep: ${berkas}${k ? ` (jenis ${k.jenis}, alur ${k.alur}, tahap ${k.tahap})` : ""}`);
       for (const g of galat) console.log(`  GAGAL       ${g}`);
-      for (const p of r.peringatan) console.log(`  PERINGATAN  ${p}`);
-      console.log(`Hasil: ${galat.length ? "GAGAL" : "LOLOS"} (${galat.length} galat, ${r.peringatan.length} peringatan)`);
+      for (const p of peringatan) console.log(`  PERINGATAN  ${p}`);
+      console.log(`Hasil: ${galat.length ? "GAGAL" : "LOLOS"} (${galat.length} galat, ${peringatan.length} peringatan)`);
       return galat.length ? 2 : 0;
     }
     case "brief": {
       const berkas = bacaBerkas();
       const r = bacaKonsepBerkas(berkas, data);
       if (r.galat.length) keluarSalah(`konsep tidak valid: ${r.galat.join("; ")}`);
-      const teks = buatBrief(data, r.konsep);
+      let tambahan = {};
+      if (r.konsep.perlakuan !== undefined) {
+        const { bagianBriefPerlakuan } = await import("./konsep-artefak.mjs");
+        tambahan = { perlakuan: bagianBriefPerlakuan(data, r.konsep, dirname(resolve(berkas))) };
+      }
+      const teks = buatBrief(data, r.konsep, tambahan);
       if (o.out) { tulis(o.out, teks); console.log(`brief ditulis: ${o.out}`); } else process.stdout.write(teks);
       return 0;
+    }
+    case "perlakuan":
+    case "fakta": {
+      const art = await import("./konsep-artefak.mjs");
+      const [aksi, ...argumen] = sisa;
+      const tulisHasil = (judul, berkas, galat, peringatan) => {
+        console.log(`${judul}: ${berkas}`);
+        for (const g of galat) console.log(`  GAGAL       ${g}`);
+        for (const p of peringatan) console.log(`  PERINGATAN  ${p}`);
+        console.log(`Hasil: ${galat.length ? "GAGAL" : "LOLOS"} (${galat.length} galat, ${peringatan.length} peringatan)`);
+        return galat.length ? 2 : 0;
+      };
+      const muatJson = (berkas, nama) => {
+        if (!existsSync(berkas)) keluarSalah(`${nama}: berkas tidak ditemukan: ${berkas}`);
+        const b = art.bacaJson(berkas);
+        if (b.galat) keluarSalah(`${nama}: bukan JSON sah (${b.galat})`);
+        return b.isi;
+      };
+      const muatKonsepSah = (berkas) => {
+        if (!existsSync(berkas)) keluarSalah(`--konsep: berkas tidak ditemukan: ${berkas}`);
+        const r = bacaKonsepBerkas(berkas, data);
+        if (r.galat.length) keluarSalah(`konsep tidak valid: ${r.galat.join("; ")}`);
+        return r.konsep;
+      };
+      if (perintah === "perlakuan" && aksi === "baru") {
+        if (argumen.length !== 1) keluarSalah("perlakuan baru: harus tepat satu berkas konsep.json");
+        if (!o.out) keluarSalah("--out wajib (berkas perlakuan.json tujuan)");
+        if (existsSync(o.out) && !o.timpa) keluarSalah(`${o.out} sudah ada; pakai --timpa untuk menimpa`);
+        const konsep = muatKonsepSah(argumen[0]);
+        tulis(o.out, tulisJson(art.buatKerangkaPerlakuan(konsep)));
+        console.log(`perlakuan ditulis: ${o.out} (isi semua [isi], lalu: bun run konsep -- perlakuan periksa ${o.out} --konsep ${argumen[0]})`);
+        return 0;
+      }
+      if (perintah === "perlakuan" && aksi === "periksa") {
+        if (argumen.length !== 1) keluarSalah("perlakuan periksa: harus tepat satu berkas perlakuan.json");
+        if (!o.konsep) keluarSalah("perlakuan periksa: --konsep konsep.json wajib (durasi target dan batas cps berasal dari konsep)");
+        const konsep = muatKonsepSah(o.konsep);
+        const r = art.periksaPerlakuan(data, konsep, muatJson(argumen[0], "perlakuan"));
+        return tulisHasil("Perlakuan", argumen[0], r.galat, r.peringatan);
+      }
+      if (perintah === "fakta" && aksi === "periksa") {
+        if (argumen.length !== 1) keluarSalah("fakta periksa: harus tepat satu berkas fakta.json");
+        const fakta = muatJson(argumen[0], "fakta");
+        const r = art.periksaFakta(fakta);
+        const galat = [...r.galat];
+        const peringatan = [...r.peringatan];
+        if (o.naskah !== undefined) {
+          if (galat.length) galat.push("--naskah: dilewati karena lembar fakta belum sah");
+          else {
+            const c = art.cocokkanNaskah(fakta, muatJson(o.naskah, "--naskah"));
+            galat.push(...c.galat);
+            peringatan.push(...c.peringatan);
+          }
+        }
+        return tulisHasil("Fakta", argumen[0], galat, peringatan);
+      }
+      keluarSalah(`${perintah}: subperintah tidak dikenal ${JSON.stringify(aksi ?? "")} (${perintah === "perlakuan" ? "baru, periksa" : "periksa"})\n${PETUNJUK}`);
     }
     case "setuju": {
       const berkas = bacaBerkas();
