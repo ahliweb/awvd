@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.2.1`
+- Version: `v1.3.0`
 - Last updated: `2026-12-06`
-- Changeset: `Tindak lanjut: fase F9 selesai (#150 sampai #157). Sebelumnya: Tindak lanjut: delapan kandidat ditunda dipindah ke fase F9 (KP-127, #149).`
+- Changeset: `Tindak lanjut: empat kandidat ditunda terakhir dipindah ke fase F10 (KP-136, #168). Sebelumnya: Tindak lanjut: fase F9 selesai (#150 sampai #157).`
 
 Dokumen ini mencatat riset lima repo publik yang dipakai sebagai rujukan untuk memperdalam awvd pada 2026-12-06: apa isinya, lisensinya, batas pemakaiannya di awvd, ide yang diadopsi, dan yang sengaja tidak diambil. Tujuannya dua: menjelaskan asal fase [F7 dan F8 di roadmap](roadmap.md#fase), dan menjadi bukti bahwa tidak ada kode atau teks berlisensi membatasi yang disalin. Keputusan terkait: [KP-108 dan KP-109](log-keputusan.md).
 
@@ -74,10 +74,15 @@ Kelima belas issue F7/01 sampai F8/08 ter-merge pada 2026-12-06. Selama pengerja
 | [#143](https://github.com/ahliweb/awvd/issues/143): uji timeline mencari track contoh menurut `id`, bukan indeks tetap | Selesai (PR #146); di luar roadmap, ditemukan saat F8/05 |
 | Alur persetujuan bertahap untuk B-roll ringkas (usulan dari Collage B-roll) | Terlewat saat sintesis; dicatat di [roadmap §Kandidat ditunda](roadmap.md#kandidat-ditunda) atas keputusan pemilik (KP-126) |
 | Delapan kandidat ditunda (termasuk alur B-roll di atas) | Dipindah ke fase F9 Keluaran dan produksi lanjutan atas keputusan pemilik 2026-12-06 (KP-127, epik [#149](https://github.com/ahliweb/awvd/issues/149)) dan selesai hari itu (#150 sampai #157); empat kandidat tetap ditunda di roadmap |
+| Empat kandidat ditunda terakhir (pose dan emosi tokoh, gaya visual sebagai data beserta perlakuan dan lembar fakta, potong per kata, metadata elemen terbawa) | Dipindah ke fase F10 Penyutradaraan terstruktur atas keputusan cakupan pemilik 2026-12-06 (KP-136, epik [#168](https://github.com/ahliweb/awvd/issues/168), issue #169 sampai #174); bagian di luar cakupan tetap ditunda di [roadmap §Kandidat ditunda](roadmap.md#kandidat-ditunda) |
 
 Pemeriksaan cakupan: 30 kandidat dari tiga laporan riset; 29 menjadi issue atau kandidat ditunda saat sintesis, dan satu sisanya (alur B-roll di atas) ditambahkan kemudian. Dua usulan hanya diambil sebagian: potong (crop) pada alat tinjau tidak ikut di `bun run lembar`, dan pemotongan jeda senyap digabung ke kandidat "potong berbasis transkrip".
 
 ## Changelog
+
+### 2026-12-06 - v1.3.0
+
+- Tindak lanjut: empat kandidat ditunda terakhir dipindah ke fase F10 Penyutradaraan terstruktur (KP-136, epik #168, issue #169 sampai #174); bagian di luar cakupan tetap ditunda di roadmap.
 
 ### 2026-12-06 - v1.2.1
 
