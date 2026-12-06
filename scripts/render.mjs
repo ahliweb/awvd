@@ -27,6 +27,10 @@
  * divalidasi terhadapnya SEBELUM Chromium diluncurkan (kode keluar 2 beserta jalur kunci), nilai bawaan skema
  * diterapkan, dan props hasilnya yang disuntikkan, dipakai pekerja, dan masuk kunci cache. Tanpa skema,
  * props, keluaran, kunci cache, dan byte MP4 sama persis seperti sebelumnya. Lihat docs/props-skema.md.
+ * Kunci keluaran (KP-128): sebelum Chromium diluncurkan, render mengambil kunci eksklusif `<out>.lock` (juga
+ * untuk --still). Render kedua ke --out yang sama keluar dengan kode 4 tanpa menyentuh berkas pertama; kunci
+ * basi (pemilik tidak lagi berjalan) diambil alih dengan peringatan; kunci dilepas saat selesai, galat, dan
+ * sinyal. Isi kunci hanya untuk diagnosis: keluaran tanpa kontensi sama persis. Lihat kunci-keluaran.mjs.
  * Tidak ada file sementara per frame; berkas sementara per render ada di folder unik dan dibersihkan.
  *
  * Jaringan: semua permintaan selain file:, data:, about:, dan blob: (HTTP, HTTPS,
@@ -46,6 +50,7 @@ import { cariBrowser } from "./browser.js";
 import { bukaSesi, buatJaring, filterPerkecil, hostAsal, klasifikasiGalat, urlKomposisi } from "./render-sesi.mjs";
 import { buatCache, kunciGlobal, lingkunganCache } from "./render-cache.mjs";
 import { terapkanSkema } from "./props-skema.js";
+import { ambilKunci, KODE_KUNCI } from "./kunci-keluaran.mjs";
 import { bacaBerkasSkema, barisGalat, GalatProps, jalurTampil, judulGalat, ringkasBawaan, skemaBeradaDi } from "./props.mjs";
 
 const PEKERJA_MJS = join(dirname(fileURLToPath(import.meta.url)), "render-segmen.mjs");
@@ -71,7 +76,9 @@ Opsi: --props JSON | --props-file F, --skema-props F, --dari N, --sampai M, --sk
   batas --cache-maks MB, bawaan 2048, entri terlama dipangkas). Hit hanya bila seluruh kunci sama; MP4 identik
   dengan render tanpa cache. Dimatikan dengan peringatan bersama --md5-tangkapan, --izinkan-jaringan, --still,
   komposisi http(s), atau bila lingkungan (ffmpeg, font sistem) tak bisa dibaca.
-Jaringan diblokir secara bawaan (kode keluar 3 bila ada permintaan non-lokal).`;
+Jaringan diblokir secara bawaan (kode keluar 3 bila ada permintaan non-lokal).
+Kunci keluaran: render mengambil <out>.lock; render lain ke --out yang sama keluar dengan kode 4 (kunci basi diambil
+  alih dengan peringatan, kunci dilepas saat selesai atau galat).`;
 
 let args;
 try {
@@ -360,6 +367,7 @@ if (izinkanJaringan) {
 }
 
 let sesi = null;
+let kunciKeluaran = null;
 let tmp = null;
 let keluarSementara = null;
 let kodeKeluar = 0;
@@ -377,7 +385,10 @@ async function hentikanPekerja() {
 function bersihkanBerkas() {
   if (tmp) { try { rmSync(tmp, { recursive: true, force: true }); } catch {} tmp = null; }
   if (keluarSementara) { try { rmSync(keluarSementara, { force: true }); } catch {} keluarSementara = null; }
+  if (kunciKeluaran) { kunciKeluaran.lepas(); kunciKeluaran = null; } // terakhir: berkas sementara sudah hilang
 }
+// jaring pengaman: jalur keluar lain (process.exit, galat tak tertangkap) tetap melepas kunci milik sendiri
+process.on("exit", () => { if (kunciKeluaran) kunciKeluaran.lepas(); });
 
 for (const sinyal of ["SIGINT", "SIGTERM"]) {
   process.on(sinyal, () => {
@@ -387,6 +398,15 @@ for (const sinyal of ["SIGINT", "SIGTERM"]) {
       process.exit(sinyal === "SIGINT" ? 130 : 143);
     });
   });
+}
+
+// Kunci keluaran: sebelum Chromium (juga --still). Sinkron, jadi tidak ada jeda antara pengambilan kunci
+// dan pemasangan handler sinyal di atas. Render yang kalah tidak menyentuh berkas apa pun.
+{
+  const k = ambilKunci(o.out);
+  if (!k.ok) gagal(k.pesan, KODE_KUNCI);
+  if (k.peringatan) console.error(`peringatan: ${k.peringatan}`);
+  kunciKeluaran = k;
 }
 
 try {
