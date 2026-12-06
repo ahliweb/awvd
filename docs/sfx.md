@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.0.0`
-- Last updated: `2026-12-06`
-- Changeset: `Dokumen baru (F8/04, #123): bun run sfx, tujuh jenis efek prosedural, skema sfx.json fail-closed, WAV 48 kHz stereo 16 bit dengan puncak paling tinggi -1 dBFS, determinisme byte, batas bukti (mutu bunyi subjektif, tidak diuji otomatis).`
+- Version: `v1.1.0`
+- Last updated: `2026-12-07`
+- Changeset: `Keluaran sampai 3600 detik dalam satu WAV (akumulasi jarang per blok 65.536 sampel, kuantisasi langsung ke buffer WAV, byte-identik dengan keluaran lama; #186, KP-144) beserta perkiraan memori. Sebelumnya: dokumen baru (F8/04, #123).`
 
 `bun run sfx` menyintesis efek suara (klik, pop, whoosh, dentum, lonceng, kertas, ketikan) langsung dari rumus ke berkas WAV, **tanpa sampel, rekaman, model, ffmpeg, maupun jaringan**. Video penjelas membutuhkan efek hampir di setiap potongan; dengan modul ini efeknya tidak membawa lisensi pihak ketiga (lihat [lisensi-kepatuhan.md](lisensi-kepatuhan.md) §Efek suara prosedural) dan hasilnya sama persis pada setiap jalan. Keputusan di baliknya: KP-120 di [log-keputusan.md](log-keputusan.md). Integrasi ke rencana audio dan timeline bukan bagian dokumen ini (F8/05).
 
@@ -47,7 +47,7 @@ Nilai negatif ditulis dengan tanda sama (`--gain-db=-6`, `--pan=-0.5`); tanpa it
 | Kunci | Arti | Aturan |
 | --- | --- | --- |
 | `fps` | Laju frame untuk `frame` | Bilangan `0 < fps <= 1000`; wajib bila ada `frame`. |
-| `durasi` | Panjang keluaran (detik) | Opsional, `0,001..120`. Tanpa `durasi`, panjang = akhir efek terakhir. Efek yang melewati akhir dipotong; efek yang mulai di luarnya ditolak. |
+| `durasi` | Panjang keluaran (detik) | Opsional, `0,001..3600`. Tanpa `durasi`, panjang = akhir efek terakhir. Efek yang melewati akhir dipotong; efek yang mulai di luarnya ditolak. |
 | `efek[].frame` atau `detik` | Waktu mulai | **Tepat satu** dari keduanya. `frame` bilangan bulat `>= 0`. Awal (sampel) = `round(frame / fps * 48000)` atau `round(detik * 48000)`. |
 | `efek[].jenis` | Jenis efek | Salah satu dari tabel di bawah; selain itu ditolak. |
 | `efek[].nada` | Pengali frekuensi | `0,25..4`, bawaan `1`. |
@@ -87,13 +87,18 @@ WAV PCM 16-bit stereo 48 kHz, header kanonik 44 byte (RIFF, `fmt `, `data`) tanp
 - **Mutu bunyi bersifat subjektif dan tidak diuji otomatis.** Uji hanya memeriksa sifat terukur: determinisme, panjang, onset, puncak, kewajaran spektrum (pusat massa spektrum `whoosh` dan `kertas` lebih tinggi dari `thump`), dan penolakan masukan buruk. Dengarkan hasilnya (`bun run sfx contoh --jenis J --out x.wav`) sebelum memakainya di video; sebagian jenis (mis. `ketik` dan `kertas`) hanya perkiraan sederhana atas bunyi aslinya.
 - Tidak ada musik prosedural, sampler, reverb, atau pengacak nada otomatis.
 - Efek di `sfx.json` dicampur sendiri; belum terhubung ke rencana audio atau `timeline.json` (F8/05).
-- Batas ukuran: paling banyak 2000 efek dan keluaran 120 detik.
+- Batas ukuran: paling banyak 2000 efek dan keluaran 3600 detik (1 jam) dalam satu WAV; panjang yang melebihinya ditolak (kode keluar 2) sebelum memori dialokasikan dan sebelum berkas dibuat. Sebelum v1.1.0 batasnya 120 detik.
+- **Perkiraan memori.** Akumulator dicampur per blok 65.536 sampel (`Float64Array` kiri dan kanan, 1 MiB per blok) yang dialokasikan hanya bila ada efek yang menyentuhnya, jadi memori sebanding dengan durasi bunyi, bukan durasi keluaran. Buffer WAV dialokasikan penuh: 4 byte per sampel-frame, sekitar 0,19 MB per detik (14 menit sekitar 161 MB, 3600 detik sekitar 691 MB), ditambah blok aktif. Kuantisasi langsung ke buffer WAV tanpa salinan int16 perantara. Rencana yang sah sebelumnya menghasilkan byte yang sama persis (urutan efek, urutan penjumlahan per sampel, dan pembulatan tidak berubah; diuji dengan sha256 tertanam).
 
 ## Atribusi
 
 Untuk daftar atribusi dan `aset.json`: efek dari modul ini **dibuat prosedural oleh awvd, tanpa sampel pihak ketiga**; tidak ada hak pihak ketiga yang perlu diatribusikan (lisensi MIT repo ini berlaku). PRNG mulberry32 oleh Tommy Ettinger (domain publik) dan rumus biquad RBJ Audio EQ Cookbook hanya algoritma; tidak ada kode yang disalin.
 
 ## Changelog
+
+### 2026-12-07 - v1.1.0
+
+- Batas keluaran 120 menjadi 3600 detik; akumulasi jarang per blok dan kuantisasi langsung ke buffer WAV; perkiraan memori dicatat; keluaran rencana lama byte-identik (#186, KP-144).
 
 ### 2026-12-06 - v1.0.0
 
