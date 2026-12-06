@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.7.1`
-- Last updated: `2026-11-08`
-- Changeset: `Status Model segmentasi latar: efek klip hapusLatar kini ada (#89); bobot dan ORT tetap tidak dibundel, dan meta.json klip mencatat model, sha256, versi ORT, dan lisensi bobot. Sebelumnya: Matriks model segmentasi latar (#88): lisensi kode dan bobot dari sumber asli, sha256 kanonik, kebijakan fail-closed.`
+- Version: `v1.8.0`
+- Last updated: `2026-12-06`
+- Changeset: `Bagian Efek suara prosedural (#123): efek dari bun run sfx dibuat dari rumus tanpa sampel pihak ketiga, sehingga tanpa atribusi atau lisensi tambahan. Sebelumnya: Status Model segmentasi latar: efek klip hapusLatar kini ada (#89); bobot dan ORT tetap tidak dibundel, dan meta.json klip mencatat model, sha256, versi ORT, dan lisensi bobot.`
 
 Catatan hukum di dokumen ini bukan nasihat hukum.
 
@@ -115,6 +115,10 @@ Manifest `aset.json` ([aset.md](aset.md)) mencatat sumber, lisensi, dan bukti ti
 
 Lisensi lain (GPL/AGPL, Ubuntu Font License, dan seterusnya) ditolak sampai ada keputusan pemilik, sejalan dengan aturan dependensi di bawah. Aset pihak ketiga di repo ini tidak ada; setiap aset dicatat di `templates/<nama>/ASET.md` dan `aset.json`.
 
+## Efek suara prosedural
+
+Efek suara dari `bun run sfx` ([sfx.md](sfx.md)) dibangkitkan dari rumus (osilator, derau ber-seed, filter, envelope) oleh kode awvd sendiri: **tanpa sampel, rekaman, atau model pihak ketiga**. Tidak ada lapisan hak rekaman atau komposisi pihak lain, sehingga berkas WAV hasilnya mengikuti lisensi MIT repo ini dan tidak memerlukan atribusi atau entri lisensi pihak ketiga di `aset.json`; keterangan yang disarankan: "dibuat prosedural oleh awvd, tanpa sampel pihak ketiga". Yang dipakai hanya algoritma umum (mulberry32 domain publik; rumus biquad RBJ Audio EQ Cookbook), tanpa menyalin kode. Mencampur efek ini dengan musik atau sampel berlisensi tetap tunduk pada matriks lisensi aset di atas untuk bagian berlisensi itu.
+
 ## Video pihak ketiga dan kutipan wajar
 
 **Peringatan hukum.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya). Ketentuan layanan platform umumnya melarang pengunduhan dan akses otomatis di luar fitur resmi. Fitur sumber hanya menerima berkas yang sah dimiliki: milik sendiri, izin tertulis, lisensi terbuka (CC BY, CC BY-SA, CC0), stok berlisensi, atau arsip publik, dengan manifest `sumber.json` dan atribusi otomatis.
@@ -131,6 +135,10 @@ Ringkasan dari [AGENTS.md](../AGENTS.md) §Lisensi dan Aset:
 - Atribusi mulberry32 di `scripts/runtime.js` dipertahankan.
 
 ## Changelog
+
+### 2026-12-06 - v1.8.0
+
+- Bagian baru Efek suara prosedural: efek `bun run sfx` dibuat dari rumus tanpa sampel pihak ketiga (#123).
 
 ### 2026-11-08 - v1.7.1
 
