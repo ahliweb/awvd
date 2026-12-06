@@ -1,0 +1,481 @@
+{
+  "galeri": [
+    {
+      "id": "kelas-terang",
+      "nama": "Kelas Terang",
+      "uraian": "Latar krem hangat, teks gelap besar, gerak lembut dan lambat; untuk penjelasan yang dibaca santai.",
+      "jenisVideo": [
+        "edukasi",
+        "panduan"
+      ],
+      "palet": {
+        "latar": "#fbf8f1",
+        "permukaan": "#ffffff",
+        "teks": "#1d2430",
+        "teksRedup": "#4b5563",
+        "aksen": "#2d87b4",
+        "kategorikal": [
+          "#2d87b4",
+          "#3f05b3",
+          "#ca5216",
+          "#721d1d"
+        ]
+      },
+      "tipografi": {
+        "judul": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 700,
+          "skala": 1.2
+        },
+        "isi": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 400,
+          "skala": 1.1
+        },
+        "keterangan": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 500,
+          "skala": 1
+        }
+      },
+      "gerak": {
+        "easing": "perlambat",
+        "masukFrame": 18,
+        "keluarFrame": 12,
+        "padaDua": false
+      },
+      "kamera": {
+        "zoomPerDetik": 0.04,
+        "panLebarPerDetik": 0.08,
+        "rotDerajatPerDetik": 0
+      },
+      "tekstur": {},
+      "suara": {
+        "bpmMin": 70,
+        "bpmMax": 90,
+        "sfx": [
+          "pop",
+          "ding"
+        ]
+      }
+    },
+    {
+      "id": "panduan-ringkas",
+      "nama": "Panduan Ringkas",
+      "uraian": "Latar abu terang bersih, aksen biru, gerak tegas dan singkat; untuk langkah demi langkah.",
+      "jenisVideo": [
+        "panduan",
+        "internal"
+      ],
+      "palet": {
+        "latar": "#f4f6f8",
+        "permukaan": "#ffffff",
+        "teks": "#14202b",
+        "teksRedup": "#475467",
+        "aksen": "#0b6fa4",
+        "kategorikal": [
+          "#0b6fa4",
+          "#b45f06",
+          "#721d1d",
+          "#3f05b3"
+        ]
+      },
+      "tipografi": {
+        "judul": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 700,
+          "skala": 1.15
+        },
+        "isi": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 400,
+          "skala": 1.1
+        },
+        "keterangan": {
+          "keluarga": [
+            "DejaVu Sans Mono",
+            "monospace"
+          ],
+          "bobot": 400,
+          "skala": 1
+        }
+      },
+      "gerak": {
+        "easing": "standar",
+        "masukFrame": 10,
+        "keluarFrame": 8,
+        "padaDua": false
+      },
+      "kamera": {
+        "zoomPerDetik": 0.06,
+        "panLebarPerDetik": 0.12,
+        "rotDerajatPerDetik": 0
+      },
+      "tekstur": {},
+      "suara": {
+        "bpmMin": 90,
+        "bpmMax": 110,
+        "sfx": [
+          "klik",
+          "pop"
+        ]
+      }
+    },
+    {
+      "id": "data-gelap",
+      "nama": "Data Gelap",
+      "uraian": "Latar biru-hitam, palet kategorikal terang untuk grafik, gerak presisi tanpa hiasan.",
+      "jenisVideo": [
+        "data",
+        "dokumenter"
+      ],
+      "palet": {
+        "latar": "#101820",
+        "permukaan": "#1a2632",
+        "teks": "#f2f5f8",
+        "teksRedup": "#b4c0cc",
+        "aksen": "#759ef0",
+        "kategorikal": [
+          "#b9fa38",
+          "#d65c5c",
+          "#759ef0",
+          "#7938fa",
+          "#f5a3be"
+        ]
+      },
+      "tipografi": {
+        "judul": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 700,
+          "skala": 1.15
+        },
+        "isi": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 400,
+          "skala": 1.1
+        },
+        "keterangan": {
+          "keluarga": [
+            "DejaVu Sans Mono",
+            "monospace"
+          ],
+          "bobot": 500,
+          "skala": 1
+        }
+      },
+      "gerak": {
+        "easing": "standar",
+        "masukFrame": 12,
+        "keluarFrame": 8,
+        "padaDua": false
+      },
+      "kamera": {
+        "zoomPerDetik": 0.05,
+        "panLebarPerDetik": 0.1,
+        "rotDerajatPerDetik": 0
+      },
+      "tekstur": {},
+      "suara": {
+        "bpmMin": 80,
+        "bpmMax": 100,
+        "sfx": [
+          "klik",
+          "ding"
+        ]
+      }
+    },
+    {
+      "id": "promo-berani",
+      "nama": "Promo Berani",
+      "uraian": "Latar ungu tua, warna kontras tinggi, masuk cepat dengan sedikit mantul; untuk iklan dan media sosial.",
+      "jenisVideo": [
+        "promo",
+        "produk",
+        "sosial"
+      ],
+      "palet": {
+        "latar": "#1b1130",
+        "permukaan": "#2a1b4d",
+        "teks": "#ffffff",
+        "teksRedup": "#d3caf0",
+        "aksen": "#ff7a59",
+        "kategorikal": [
+          "#3ddc97",
+          "#ff7a59",
+          "#a99cff",
+          "#e8e35c"
+        ]
+      },
+      "tipografi": {
+        "judul": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 800,
+          "skala": 1.3
+        },
+        "isi": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 500,
+          "skala": 1.1
+        },
+        "keterangan": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 600,
+          "skala": 1
+        }
+      },
+      "gerak": {
+        "easing": "keluarBack",
+        "masukFrame": 8,
+        "keluarFrame": 6,
+        "padaDua": false
+      },
+      "kamera": {
+        "zoomPerDetik": 0.12,
+        "panLebarPerDetik": 0.2,
+        "rotDerajatPerDetik": 8
+      },
+      "tekstur": {
+        "halftone": {
+          "jarak": 14,
+          "sudut": 45,
+          "maksRasio": 0.5
+        }
+      },
+      "suara": {
+        "bpmMin": 110,
+        "bpmMax": 130,
+        "sfx": [
+          "whoosh",
+          "pop",
+          "thump"
+        ]
+      }
+    },
+    {
+      "id": "formal-sidang",
+      "nama": "Formal Sidang",
+      "uraian": "Latar putih kebiruan, huruf berkait untuk judul, nyaris tanpa gerak; untuk pengumuman resmi.",
+      "jenisVideo": [
+        "formal",
+        "psa",
+        "internal"
+      ],
+      "palet": {
+        "latar": "#f7f7f5",
+        "permukaan": "#ffffff",
+        "teks": "#111827",
+        "teksRedup": "#4b5563",
+        "aksen": "#1e3a8a",
+        "kategorikal": [
+          "#1e3a8a",
+          "#a35200",
+          "#0f6b5c",
+          "#7a1230"
+        ]
+      },
+      "tipografi": {
+        "judul": {
+          "keluarga": [
+            "Georgia",
+            "DejaVu Serif",
+            "serif"
+          ],
+          "bobot": 700,
+          "skala": 1.2
+        },
+        "isi": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 400,
+          "skala": 1.1
+        },
+        "keterangan": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 500,
+          "skala": 1
+        }
+      },
+      "gerak": {
+        "easing": "masukKeluarQuad",
+        "masukFrame": 20,
+        "keluarFrame": 20,
+        "padaDua": false
+      },
+      "kamera": {
+        "zoomPerDetik": 0.02,
+        "panLebarPerDetik": 0.04,
+        "rotDerajatPerDetik": 0
+      },
+      "tekstur": {},
+      "suara": {
+        "bpmMin": 60,
+        "bpmMax": 80,
+        "sfx": [
+          "ding"
+        ]
+      }
+    },
+    {
+      "id": "kolase-hangat",
+      "nama": "Kolase Hangat",
+      "uraian": "Kertas krem dengan halftone, serat kertas, dan guratan yang mendidih; untuk konten kreatif dan sosial.",
+      "jenisVideo": [
+        "kreatif",
+        "sosial"
+      ],
+      "palet": {
+        "latar": "#f3ead7",
+        "permukaan": "#fff8e7",
+        "teks": "#2b2116",
+        "teksRedup": "#5b4b33",
+        "aksen": "#b8431f",
+        "kategorikal": [
+          "#492593",
+          "#b37905",
+          "#259393",
+          "#8b0431"
+        ]
+      },
+      "tipografi": {
+        "judul": {
+          "keluarga": [
+            "Georgia",
+            "DejaVu Serif",
+            "serif"
+          ],
+          "bobot": 800,
+          "skala": 1.3
+        },
+        "isi": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 500,
+          "skala": 1.1
+        },
+        "keterangan": {
+          "keluarga": [
+            "system-ui",
+            "Segoe UI",
+            "Roboto",
+            "DejaVu Sans",
+            "sans-serif"
+          ],
+          "bobot": 600,
+          "skala": 1
+        }
+      },
+      "gerak": {
+        "easing": "keluarQuad",
+        "masukFrame": 10,
+        "keluarFrame": 8,
+        "padaDua": true
+      },
+      "kamera": {
+        "zoomPerDetik": 0.06,
+        "panLebarPerDetik": 0.12,
+        "rotDerajatPerDetik": 4
+      },
+      "tekstur": {
+        "halftone": {
+          "jarak": 12,
+          "sudut": 45,
+          "maksRasio": 0.55
+        },
+        "kertas": {
+          "mode": "serat",
+          "kekuatan": 0.12
+        },
+        "guratan": {
+          "tebal": 14,
+          "serabut": 6,
+          "didihFps": 8
+        }
+      },
+      "suara": {
+        "bpmMin": 90,
+        "bpmMax": 110,
+        "sfx": [
+          "kertas",
+          "pop",
+          "ketik"
+        ]
+      }
+    }
+  ]
+}

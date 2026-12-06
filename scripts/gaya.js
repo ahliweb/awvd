@@ -24,6 +24,10 @@
  *   guratan({titik|dari+ke, tebal, kekasaran, serabut, seed, warna, opasitas}) -> {d, svg}
  *   didih(kunci, frame, {fps, fpsDidih, kurangiGerak})                       -> seed uint32
  *   pasang(elemen, svg)                                                      tempel ke DOM
+ *   dariData(gaya, {kurangiGerak})  -> token gaya visual beku (divalidasi fail-closed)   [KP-140]
+ *   variabelCss(token)              -> string deklarasi CSS custom property (--gaya-*)   [KP-140]
+ *   dariData dan variabelCss mendelegasikan ke scripts/gaya-visual.js (window.GayaVisual), yang
+ *   harus dimuat setelah runtime.js; fungsi di atas tidak memerlukannya (docs/gaya-visual.md).
  */
 (function (akar) {
   "use strict";
@@ -404,9 +408,20 @@
     elemen.innerHTML = svg;
   }
 
+  // ------------------------------------------------- gaya visual sebagai data (KP-140)
+  // Aditif: tidak mengubah fungsi di atas. Validator ada di gaya-visual.js (dimuat lebih dulu).
+  function gayaVisual() {
+    var gv = akar.GayaVisual || (typeof require === "function" ? require("./gaya-visual.js") : null);
+    if (!gv) galat("dariData/variabelCss memerlukan gaya-visual.js (GayaVisual) dimuat lebih dulu");
+    return gv;
+  }
+  function dariData(gaya, opsi) { return gayaVisual().validasi(gaya, opsi); }
+  function variabelCss(token) { return gayaVisual().variabelCss(token); }
+
   var api = {
     titikHalftone: titikHalftone, halftone: halftone, kertas: kertas, potongKertas: potongKertas,
     pita: pita, guratan: guratan, didih: didih, pasang: pasang,
+    dariData: dariData, variabelCss: variabelCss,
   };
   akar.Gaya = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
