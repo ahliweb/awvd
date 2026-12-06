@@ -4,6 +4,10 @@
  * menyelaraskan potongan, transisi, dan gerak komposisi ke musik.
  *
  *   bun scripts/ketukan.mjs <audio> [--fps 30] [--out ketukan.json]
+ *   bun scripts/ketukan.mjs audit <timeline.json> <ketukan.json> [--ambang-ms N] [--json] [--rapatkan --out F]
+ *
+ * Subperintah `audit` (KP-122) tidak menganalisis audio: ia mengaudit batas timeline terhadap
+ * ketukan.json yang sudah ada (lihat docs/ketukan.md#audit-potongan-terhadap-ketukan).
  *
  * Alur (semuanya di proses ini; satu-satunya alat luar adalah ffmpeg untuk dekode):
  *   1. ffmpeg mendekode audio menjadi PCM float32 mono 22050 Hz (stdout, tanpa berkas sementara).
@@ -31,11 +35,12 @@
  * waktu dibulatkan ke 0,1 ms. Hasil pada berkas yang sama identik antarjalan (pada platform
  * dan versi ffmpeg yang sama).
  *
- * Kode keluar: 0 berhasil (juga bila tak ada ketukan: lihat `peringatan`), 2 argumen tidak
- * valid, 1 galat dekode ffmpeg. Karya asli repo ini.
+ * Kode keluar deteksi: 0 berhasil (juga bila tak ada ketukan: lihat `peringatan`), 2 argumen tidak
+ * valid, 1 galat dekode ffmpeg. Kode keluar audit: 0 semua batas dalam ambang, 1 ada yang melebihi,
+ * 2 masukan tidak sah. Karya asli repo ini.
  */
 import { parseArgs } from "node:util";
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 export const VERSI_KETUKAN = 1;
@@ -403,6 +408,151 @@ export async function ketukanDariBerkas(berkas, opsi = {}) {
   return analisisKetukan(x, opsi);
 }
 
+
+// ------------------------------------------------------- audit timeline (KP-122)
+/** Ambang bawaan audit dalam milidetik (KP-122). */
+export const AMBANG_MS_BAWAAN = 50;
+const JENIS_TRACK_DIAUDIT = new Set(["video", "overlay", "teks"]);
+
+/**
+ * Validasi isi ketukan.json untuk audit; mengembalikan daftar detik ketukan (naik) atau melempar
+ * Error. Ketukan kosong dianggap masukan tidak sah.
+ */
+export function detikKetukan(data) {
+  if (!data || typeof data !== "object" || !Array.isArray(data.ketukan)) throw new Error("ketukan.json harus objek dengan larik `ketukan`");
+  if (data.ketukan.length === 0) throw new Error("ketukan.json tidak memuat ketukan (larik `ketukan` kosong); tidak ada yang bisa diaudit");
+  const d = data.ketukan.map((k, i) => {
+    const v = k?.detik;
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) throw new Error(`ketukan.json: ketukan[${i}].detik bukan angka >= 0`);
+    return v;
+  });
+  return d.slice().sort((a, b) => a - b);
+}
+
+/**
+ * Batas yang diaudit: awal tiap butir di track video, overlay, dan teks (track `aktif:false`
+ * dilewati). Butir bertransisi dicatat sebagai batas jenis `transisi` (awal jendela transisi =
+ * awal butir), yang lain `butir`. Awal di frame 0 bukan potongan, jadi dihitung terpisah.
+ * @returns {{batas: object[], awalTimeline: number}}
+ */
+export function ekstrakBatas(t) {
+  const batas = [];
+  let awalTimeline = 0;
+  t.track.forEach((tr, ti) => {
+    if (!JENIS_TRACK_DIAUDIT.has(tr.jenis) || tr.aktif === false) return;
+    tr.butir.forEach((b, bi) => {
+      if (b.mulai === 0) { awalTimeline++; return; }
+      batas.push({ track: tr.id, butir: b.id, jenis: b.transisi ? "transisi" : "butir", frame: b.mulai, ti, bi });
+    });
+  });
+  batas.sort((a, b) => a.frame - b.frame || a.ti - b.ti || a.bi - b.bi);
+  return { batas, awalTimeline };
+}
+
+const bulat1 = (x) => Math.round(x * 10) / 10;
+
+/** Ketukan terdekat (seri: yang lebih awal) terhadap detik; mengembalikan {indeks, detik}. */
+function terdekat(detik, d) {
+  let lo = 0, hi = d.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (d[mid] < detik) lo = mid + 1; else hi = mid; }
+  let i = lo;
+  if (i > 0 && Math.abs(d[i - 1] - detik) <= Math.abs(d[i] - detik)) i--;
+  return { indeks: i, detik: d[i] };
+}
+
+/**
+ * Audit batas timeline terhadap ketukan. Satuan: batas dalam frame bulat pada `proyek.fps`,
+ * ketukan dalam detik; selisih ms = (frame / fps - detik) * 1000 (positif: batas jatuh SETELAH
+ * ketukan). Satu frame = kuantisasi (1000/fps ms): batas terbaik yang bisa dicapai berjarak
+ * paling jauh setengah frame dari ketukan, jadi ambang efektif = max(ambang, setengah frame).
+ */
+export function auditBatas(t, ketukanDetik, { ambangMs = AMBANG_MS_BAWAAN } = {}) {
+  const fps = t.proyek.fps;
+  const kuantisasiMs = 1000 / fps;
+  const ambangEfektifMs = Math.max(ambangMs, kuantisasiMs / 2);
+  const { batas, awalTimeline } = ekstrakBatas(t);
+  const baris = batas.map((b) => {
+    const detik = b.frame / fps;
+    const k = terdekat(detik, ketukanDetik);
+    const selisihMs = bulat1((detik - k.detik) * 1000);
+    return {
+      track: b.track, butir: b.butir, jenis: b.jenis, frame: b.frame, detik: Math.round(detik * 1e4) / 1e4,
+      ketukan: { indeks: k.indeks, detik: k.detik, frame: Math.round(k.detik * fps) },
+      selisihMs, dalamAmbang: Math.abs(detik - k.detik) * 1000 <= ambangEfektifMs + 1e-6,
+      _ti: b.ti, _bi: b.bi,
+    };
+  });
+  const maksMs = baris.reduce((m, r) => Math.max(m, Math.abs(r.selisihMs)), 0);
+  return { fps, ambangMs, ambangEfektifMs: bulat1(ambangEfektifMs), kuantisasiMs: bulat1(kuantisasiMs), batas: baris, awalTimeline, melebihi: baris.filter((r) => !r.dalamAmbang).length, maksMs };
+}
+
+/** Geser awal satu butir sebanyak d frame (akhir butir tetap) pada salinan t; lihat docs. */
+function geserAwal(t, ti, bi, d) {
+  const tr = t.track[ti], b = tr.butir[bi];
+  const mulaiLama = b.mulai;
+  b.mulai += d;
+  b.durasi -= d;
+  if (b.jenis === "video") b.dari = (b.dari ?? 0) + d;
+  if (b.transisi) b.transisi.durasi -= d;
+  else {
+    // potongan bersambung: akhir butir sebelumnya (yang berakhir tepat di awal lama) ikut bergerak
+    const a = tr.butir.find((x) => x !== b && x.mulai + x.durasi === mulaiLama);
+    if (a) a.durasi += d;
+  }
+}
+
+/**
+ * Rapatkan: untuk tiap batas yang berjarak > 0 frame dari frame ketukan terdekat tetapi dalam
+ * ambang efektif, geser awal butir ke frame ketukan (akhir butir tetap, durasi total timeline
+ * tidak berubah). Hasil WAJIB lolos `periksa(timelineBaru)` (fail-closed): bila gabungan semua
+ * geseran ditolak, tiap geseran dicoba sendiri-sendiri dan yang ditolak dilewati dengan alasan.
+ * Butir video ber-`waktu` (speed, reverse, freeze) tidak digeser karena `dari` tidak setara.
+ * @param {(t: object) => Promise<{lolos: boolean, galat: object[]}>} periksa
+ * @returns {{timeline: object|null, digeser: object[], dilewati: object[], galat: object[]}}
+ */
+export async function rapatkanTimeline(t, audit, periksa) {
+  const fps = t.proyek.fps;
+  const dilewati = [];
+  const kandidat = [];
+  for (const r of audit.batas) {
+    const target = r.ketukan.frame;
+    const d = target - r.frame;
+    const selisihAbs = Math.abs(r.selisihMs);
+    if (d === 0) continue;
+    if (selisihAbs > audit.ambangEfektifMs + 1e-6) { dilewati.push({ butir: r.butir, alasan: "ketukan terdekat di luar ambang" }); continue; }
+    const b = t.track[r._ti].butir[r._bi];
+    if (b.jenis === "video" && b.waktu) { dilewati.push({ butir: r.butir, alasan: "butir video ber-`waktu` tidak digeser" }); continue; }
+    kandidat.push({ ref: r, d, ti: r._ti, bi: r._bi, id: r.butir });
+  }
+  const terapkan = (daftar) => {
+    const salinan = structuredClone(t);
+    for (const k of daftar) geserAwal(salinan, k.ti, k.bi, k.d);
+    return salinan;
+  };
+  const ringkas = (k) => ({ track: k.ref.track, butir: k.id, dariFrame: k.ref.frame, keFrame: k.ref.frame + k.d, geserFrame: k.d });
+  let hasil = terapkan(kandidat);
+  let v = await periksa(hasil);
+  let diterima = kandidat;
+  if (!v.lolos && kandidat.length > 1) {
+    diterima = [];
+    for (const k of kandidat) {
+      const coba = terapkan([...diterima, k]);
+      const r = await periksa(coba);
+      if (r.lolos) diterima.push(k);
+      else dilewati.push({ butir: k.id, alasan: `ditolak validator timeline: ${r.galat[0]?.pesan ?? "tidak sah"}` });
+    }
+    hasil = terapkan(diterima);
+    v = await periksa(hasil);
+  } else if (!v.lolos) {
+    for (const k of kandidat) dilewati.push({ butir: k.id, alasan: `ditolak validator timeline: ${v.galat[0]?.pesan ?? "tidak sah"}` });
+    diterima = [];
+    hasil = terapkan([]);
+    v = await periksa(hasil);
+  }
+  if (!v.lolos) return { timeline: null, digeser: [], dilewati, galat: v.galat };
+  return { timeline: hasil, digeser: diterima.map(ringkas), dilewati, galat: [] };
+}
+
 // -------------------------------------------------------------------- CLI
 function gagal(pesan, kode = 1) {
   console.error(`ketukan: ${pesan}`);
@@ -416,9 +566,18 @@ Mendeteksi onset dan ketukan dari berkas audio lokal (ffmpeg wajib ada untuk dek
 --out F     berkas JSON keluaran (bawaan ketukan.json); folder tujuan dibuat bila belum ada
 Keluaran JSON: versi, fps, durasi, tempo {bpm, periode, fase}, ketukan [{detik, frame, dariOnset}],
 onset [{detik, frame, kekuatan}], keyakinan (0..1), peringatan [].
-Kode keluar 0 berhasil (termasuk tanpa ketukan; lihat peringatan), 2 argumen tidak valid, 1 galat dekode.`;
+Kode keluar 0 berhasil (termasuk tanpa ketukan; lihat peringatan), 2 argumen tidak valid, 1 galat dekode.
 
-async function utama() {
+Audit potongan timeline terhadap ketukan (tanpa audio):
+  bun scripts/ketukan.mjs audit <timeline.json> <ketukan.json> [--ambang-ms ${AMBANG_MS_BAWAAN}] [--json] [--rapatkan --out F]
+Melaporkan selisih awal tiap butir (track video, overlay, teks; awal transisi) terhadap ketukan terdekat.
+--ambang-ms N  ambang selisih (ms, bawaan ${AMBANG_MS_BAWAAN}); batas efektifnya tidak di bawah setengah frame
+--json         keluaran JSON
+--rapatkan     tulis timeline dengan batas digeser ke ketukan terdekat dalam ambang (wajib --out;
+               sumber tidak ditimpa; hasil divalidasi sebelum ditulis)
+Kode keluar audit: 0 semua batas dalam ambang, 1 ada yang melebihi, 2 masukan tidak sah.`;
+
+async function utamaDeteksi() {
   let args;
   try {
     args = parseArgs({
@@ -456,6 +615,112 @@ async function utama() {
   } else {
     console.log(`Tidak ada tempo terdeteksi (${hasil.onset.length} onset) -> ${o.out}`);
   }
+}
+
+const GALAT_AUDIT = "ketukan audit";
+class GalatMasukan extends Error {}
+
+async function utamaAudit(argv) {
+  let args;
+  try {
+    args = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        "ambang-ms": { type: "string", default: String(AMBANG_MS_BAWAAN) },
+        json: { type: "boolean", default: false },
+        rapatkan: { type: "boolean", default: false },
+        out: { type: "string" },
+        help: { type: "boolean", short: "h" },
+      },
+    });
+  } catch (e) {
+    gagal(`${GALAT_AUDIT}: ${e.message}\n${PETUNJUK}`, 2);
+  }
+  const { values: o, positionals: p } = args;
+  if (o.help) { console.log(PETUNJUK); return 0; }
+  try {
+    if (p.length !== 2) throw new GalatMasukan(`audit menerima tepat dua berkas: <timeline.json> <ketukan.json>.\n${PETUNJUK}`);
+    const ambang = Number(o["ambang-ms"]);
+    if (!Number.isFinite(ambang) || ambang < 0 || ambang > 5000) throw new GalatMasukan("--ambang-ms harus angka 0..5000.");
+    if (o.rapatkan && !o.out) throw new GalatMasukan("--rapatkan memerlukan --out <berkas> (sumber tidak pernah ditimpa).");
+    if (o.out && !o.rapatkan) throw new GalatMasukan("--out hanya bermakna bersama --rapatkan.");
+    const berkasTl = resolve(p[0]), berkasKt = resolve(p[1]);
+    for (const [b, nama] of [[berkasTl, p[0]], [berkasKt, p[1]]]) {
+      if (!existsSync(b) || !statSync(b).isFile()) throw new GalatMasukan(`berkas tidak ditemukan: ${nama}`);
+    }
+    const { validasiSkema, periksaTimeline, BATAS_BERKAS_BYTE } = await import("./timeline.mjs");
+    if (statSync(berkasTl).size > BATAS_BERKAS_BYTE) throw new GalatMasukan(`${p[0]} melebihi batas ${BATAS_BERKAS_BYTE / 1e6} MB`);
+    let t, kt;
+    try { t = JSON.parse(readFileSync(berkasTl, "utf8")); } catch (e) { throw new GalatMasukan(`${p[0]} bukan JSON valid: ${e.message}`); }
+    try { kt = JSON.parse(readFileSync(berkasKt, "utf8")); } catch (e) { throw new GalatMasukan(`${p[1]} bukan JSON valid: ${e.message}`); }
+    const gs = validasiSkema(t);
+    if (gs.length) throw new GalatMasukan(`${p[0]} tidak lolos skema timeline: ${gs[0].lok || "(akar)"}: ${gs[0].pesan}${gs.length > 1 ? ` (+${gs.length - 1} galat lagi; jalankan bun run timeline periksa)` : ""}`);
+    let detik;
+    try { detik = detikKetukan(kt); } catch (e) { throw new GalatMasukan(e.message); }
+
+    const audit = auditBatas(t, detik, { ambangMs: ambang });
+    let rapat = null, auditSesudah = null;
+    if (o.rapatkan) {
+      const keluar = resolve(o.out);
+      let sama = keluar === berkasTl || keluar === berkasKt;
+      try { sama ||= realpathSync(keluar) === realpathSync(berkasTl) || realpathSync(keluar) === realpathSync(berkasKt); } catch { /* keluaran belum ada */ }
+      if (sama) throw new GalatMasukan("--out tidak boleh sama dengan berkas sumber (timeline.json atau ketukan.json); sumber tidak ditimpa.");
+      const dir = dirname(berkasTl);
+      const periksa = (tl) => periksaTimeline(tl, { dir });
+      const asal = await periksa(t);
+      if (!asal.lolos) throw new GalatMasukan(`${p[0]} tidak lolos validator timeline (${asal.galat[0].kode} ${asal.galat[0].lok}: ${asal.galat[0].pesan}); perbaiki dulu dengan bun run timeline periksa sebelum merapatkan.`);
+      rapat = await rapatkanTimeline(t, audit, periksa);
+      if (!rapat.timeline) throw new GalatMasukan(`hasil rapatkan tidak lolos validator timeline (${rapat.galat[0]?.pesan ?? "tidak sah"}); tidak ada berkas ditulis.`);
+      auditSesudah = auditBatas(rapat.timeline, detik, { ambangMs: ambang });
+      mkdirSync(dirname(keluar), { recursive: true });
+      writeFileSync(keluar, `${JSON.stringify(rapat.timeline, null, 2)}\n`);
+      rapat.keluar = o.out;
+      rapat.catatan = dirname(keluar) === dir ? null : "berkas keluaran di folder lain: jalur `manifes.*` bersifat relatif ke folder timeline.json, salin atau sesuaikan manifest di sana.";
+    }
+    const akhir = auditSesudah ?? audit;
+    const bersih = (a) => ({ ...a, batas: a.batas.map(({ _ti, _bi, ...r }) => r) });
+    if (o.json) {
+      const keluaranJson = { timeline: p[0], ketukan: p[1], ...bersih(audit), lolos: audit.melebihi === 0 };
+      if (rapat) keluaranJson.rapatkan = { keluar: rapat.keluar, digeser: rapat.digeser, dilewati: rapat.dilewati, catatan: rapat.catatan, sesudah: bersih(auditSesudah), lolos: auditSesudah.melebihi === 0 };
+      console.log(JSON.stringify(keluaranJson, null, 2));
+    } else {
+      cetakAudit(p[0], audit);
+      if (rapat) {
+        console.log(`\nRapatkan -> ${rapat.keluar}: ${rapat.digeser.length} batas digeser, ${rapat.dilewati.length} dilewati`);
+        for (const d of rapat.digeser) console.log(`  geser ${d.butir} (${d.track}): frame ${d.dariFrame} -> ${d.keFrame} (${d.geserFrame > 0 ? "+" : ""}${d.geserFrame})`);
+        for (const d of rapat.dilewati) console.log(`  lewati ${d.butir}: ${d.alasan}`);
+        if (rapat.catatan) console.log(`  catatan: ${rapat.catatan}`);
+        console.log("Audit ulang hasil:");
+        cetakAudit(rapat.keluar, auditSesudah);
+      }
+    }
+    return akhir.melebihi === 0 ? 0 : 1;
+  } catch (e) {
+    if (e instanceof GalatMasukan) { console.error(`${GALAT_AUDIT}: ${e.message}`); return 2; }
+    throw e;
+  }
+}
+
+function cetakAudit(nama, a) {
+  console.log(`${nama}: ${a.batas.length} batas, ambang ${a.ambangMs} ms (efektif ${a.ambangEfektifMs} ms; 1 frame = ${a.kuantisasiMs} ms @ ${a.fps} fps)`);
+  if (a.batas.length) {
+    console.log("  frame  detik    jenis      butir (track)                       ketukan   selisih ms  status");
+    for (const r of a.batas) {
+      const sel = (r.selisihMs > 0 ? "+" : "") + r.selisihMs.toFixed(1);
+      console.log(`  ${String(r.frame).padStart(5)}  ${r.detik.toFixed(3).padStart(7)}  ${r.jenis.padEnd(9)}  ${`${r.butir} (${r.track})`.padEnd(34)}  ${r.ketukan.detik.toFixed(3).padStart(7)}  ${sel.padStart(10)}  ${r.dalamAmbang ? "ok" : "MELEBIHI"}`);
+    }
+  }
+  if (a.awalTimeline) console.log(`  (${a.awalTimeline} butir di frame 0 tidak diaudit: bukan potongan)`);
+  console.log(a.melebihi === 0 ? `LOLOS: selisih maksimum ${a.maksMs} ms` : `GAGAL: ${a.melebihi} dari ${a.batas.length} batas melebihi ambang (selisih maksimum ${a.maksMs} ms)`);
+}
+
+async function utama() {
+  const argv = process.argv.slice(2);
+  if (argv[0] === "audit") {
+    process.exit(await utamaAudit(argv.slice(1)));
+  }
+  await utamaDeteksi();
 }
 
 if (import.meta.main) await utama();
