@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Contoh adaptor Lottie awvd</title>
+<meta name="viewport" content="width=1280">
+<style>
+  html, body { margin: 0; background: #101828; }
+  #layar {
+    position: relative; width: 1280px; height: 720px; overflow: hidden;
+    font-family: system-ui, "Segoe UI", Roboto, "DejaVu Sans", sans-serif;
+    color: #f8fafc; background: linear-gradient(135deg, #101828 0%, #1d2b4a 100%);
+  }
+  #lottie { position: absolute; left: 96px; top: 120px; width: 480px; height: 480px; background: rgba(15, 23, 42, .6); border-radius: 24px; }
+  #lottie svg { display: block; width: 100%; height: 100%; }
+  #judul { position: absolute; left: 650px; top: 250px; margin: 0; font-size: 56px; font-weight: 800; max-width: 540px; }
+  #ket { position: absolute; left: 650px; top: 440px; margin: 0; font-size: 28px; color: #cbd5e1; max-width: 540px; }
+</style>
+</head>
+<body>
+<div id="layar">
+  <div id="lottie"></div>
+  <h1 id="judul"></h1>
+  <p id="ket"></p>
+</div>
+<script src="../../scripts/runtime.js"></script>
+<script src="../../scripts/lottie.js"></script>
+<script>
+  // Animasi sumber 30 fps (60 frame, 2 detik) digambar pada komposisi 24 fps (48 frame, 2 detik):
+  // frame komposisi n memetakan ke frame sumber n * 30 / 24 (Lottie.petaFrame).
+  let siap = null;
+  defineVideo({
+    width: 1280, height: 720, fps: 24, durationInFrames: 48,
+    async render(frame, ctx) {
+      if (!siap) siap = Lottie.muat({ wadah: "#lottie", berkas: "animasi.json" });
+      const kontrol = await siap;
+      kontrol.gambar(frame, { fps: ctx.fps });
+      const p = Object.assign({ judul: "Animasi Lottie lokal", keterangan: "" }, ctx.props);
+      document.getElementById("judul").textContent = p.judul;
+      document.getElementById("ket").textContent = p.keterangan;
+    },
+  });
+</script>
+</body>
+</html>
