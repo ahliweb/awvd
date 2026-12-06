@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.0.0`
+- Version: `v1.1.0`
 - Last updated: `2026-12-06`
-- Changeset: `Baseline: riset lima repo rujukan (HyperFrames, OneTake, Collage B-roll, Claude Animation Base, Lemo-Opuscar), batas lisensi per repo, ide yang diadopsi sebagai fase F7 dan F8, dan yang sengaja tidak diambil.`
+- Changeset: `Bagian baru Tindak lanjut: kelima belas issue F7/F8 ter-merge, tindak lanjut #142 dan #143, dan kandidat alur B-roll ringkas yang terlewat (ditunda, KP-126). Sebelumnya: Baseline: riset lima repo rujukan (HyperFrames, OneTake, Collage B-roll, Claude Animation Base, Lemo-Opuscar), batas lisensi per repo, ide yang diadopsi sebagai fase F7 dan F8, dan yang sengaja tidak diambil.`
 
 Dokumen ini mencatat riset lima repo publik yang dipakai sebagai rujukan untuk memperdalam awvd pada 2026-12-06: apa isinya, lisensinya, batas pemakaiannya di awvd, ide yang diadopsi, dan yang sengaja tidak diambil. Tujuannya dua: menjelaskan asal fase [F7 dan F8 di roadmap](roadmap.md#fase), dan menjadi bukti bahwa tidak ada kode atau teks berlisensi membatasi yang disalin. Keputusan terkait: [KP-108 dan KP-109](log-keputusan.md).
 
@@ -64,7 +64,23 @@ Setiap ide menjadi satu issue di milestone F7 atau F8 ([roadmap](roadmap.md#fase
 
 Kandidat yang bernilai tetapi ditunda (motion blur sub-frame, adaptor Lottie, format keluaran tambahan, render massal, dan lain-lain) dicatat di [roadmap §Kandidat ditunda](roadmap.md#kandidat-ditunda).
 
+## Tindak lanjut
+
+Kelima belas issue F7/01 sampai F8/08 ter-merge pada 2026-12-06. Selama pengerjaan muncul dua tindak lanjut di luar scope issue asal, dan satu kandidat riset ternyata belum tercatat:
+
+| Hal | Status |
+| --- | --- |
+| [#142](https://github.com/ahliweb/awvd/issues/142) F7/08: hook evaluasi halaman di sesi render, pengganti salinan sementara di `bun run cek` | Issue F7; dikerjakan sesudah F7/06 |
+| [#143](https://github.com/ahliweb/awvd/issues/143): uji timeline mencari track contoh menurut `id`, bukan indeks tetap | Di luar roadmap; ditemukan saat F8/05 |
+| Alur persetujuan bertahap untuk B-roll ringkas (usulan dari Collage B-roll) | Terlewat saat sintesis; dicatat di [roadmap §Kandidat ditunda](roadmap.md#kandidat-ditunda) atas keputusan pemilik (KP-126) |
+
+Pemeriksaan cakupan: 30 kandidat dari tiga laporan riset; 29 menjadi issue atau kandidat ditunda saat sintesis, dan satu sisanya (alur B-roll di atas) ditambahkan kemudian. Dua usulan hanya diambil sebagian: potong (crop) pada alat tinjau tidak ikut di `bun run lembar`, dan pemotongan jeda senyap digabung ke kandidat "potong berbasis transkrip".
+
 ## Changelog
+
+### 2026-12-06 - v1.1.0
+
+- Bagian baru Tindak lanjut: status kelima belas issue, #142, #143, dan kandidat alur persetujuan bertahap B-roll ringkas yang terlewat saat sintesis (ditunda atas keputusan pemilik, KP-126).
 
 ### 2026-12-06 - v1.0.0
 

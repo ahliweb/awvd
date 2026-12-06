@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.10.1`
+- Version: `v1.11.0`
 - Last updated: `2026-12-06`
-- Changeset: `§Git dan PR: milestone satu per fase menjadi F1..F8 (fase F7 dan F8 baru). Sebelumnya: Pedoman Eksekusi Wajib disamakan dengan template v1.9.0: Fable orchestrator bawaan bila tersedia (DL-100), butir 14 sampai 24, subagent pelaksana-kritis.`
+- Changeset: `Peta pemicu memuat alat F7/F8 (lint komposisi, lembar kontak, cek komposisi, efek suara, analisis audio, gaya dan kamera, skema props); area tak boleh paralel menambah cek, periksa, dan pengimpor bukaSesi; skema props tergolong risiko tinggi. Sebelumnya: §Git dan PR: milestone satu per fase menjadi F1..F8 (fase F7 dan F8 baru).`
 
 awvd adalah renderer video MP4 dari kode web (lihat [README.md](README.md)). Aturan di dokumen ini menurunkan **pedoman internal AhliWeb** (tidak publik): eksekusi terkelola orchestrator (skill `eksekusi-terkelola`), standar dokumen (skill `standar-dokumen-repo`), standar koordinasi kontributor, standar dokumen formal, dan prosedur pemakaian awvd (skill `video-terprogram`). Nomor keputusan `DL-0xx` merujuk decision log internal tersebut. Isi yang dibutuhkan agent sudah dituangkan di sini, jadi agent di repo ini tidak perlu mengakses pedoman internal.
 
@@ -111,8 +111,8 @@ Penyesuaian awvd terhadap butir template di atas (butir lain berlaku apa adanya)
 - Butir 11: untuk perubahan software, ikuti §Rilis dan Deployment (repo ini tidak memakai Release Changeset); yang di-push adalah commit, branch, dan tag yang memang diputuskan.
 - Butir 13: awvd tidak punya Deployment; sebelum meluncurkan agent yang akan merge atau rilis, Opus membaca papan koordinasi (bila ada) dan daftar PR terbuka, bukan Deployment terakhir.
 
-- Area yang saling bergantung dan **tidak boleh** dikerjakan paralel oleh dua agent: `scripts/runtime.js` bersama `docs/api-runtime.md`; `scripts/render.mjs` bersama `scripts/render-segmen.mjs`, `scripts/render-sesi.mjs`, `scripts/render-cache.mjs`, dan `docs/cli.md`; `scripts/uji.mjs` bersama `.github/workflows/uji.yml`; `scripts/transisi.js` bersama `docs/transisi-animasi.md` dan `scripts/uji-transisi.mjs`; `scripts/aset.mjs` bersama `scripts/aset-lib.js`, `scripts/aset-svg.js`, dan `docs/aset.md`; `scripts/kutipan.mjs` bersama `scripts/klip.mjs`, `scripts/audio.mjs`, dan `docs/pelajari-reaction.md`; `scripts/segmentasi-lib.js` bersama `scripts/segmentasi.mjs`, `data/model-segmentasi.json`, `docs/segmentasi-latar.md`, dan (sejak efek `hapusLatar`) `scripts/klip.mjs`. Template di `templates/<nama>/` yang berbeda boleh paralel, begitu pula dokumen yang berbeda di `docs/`; dua agent tidak boleh mengubah dokumen yang sama, dan indeks (`README.md` akar serta `docs/README.md`) hanya disentuh satu agent pada satu waktu.
-- Perubahan pada determinisme, protokol `window.video`/`renderFrame`, pipa ffmpeg, pemblokiran jaringan atau pemuatan font di `render.mjs`, kunci dan validasi cache segmen (`scripts/render-cache.mjs`), dan pemeriksa SVG (`scripts/aset-svg.js`) tergolong risiko tinggi: delegasikan ke `pelaksana-kompleks` dengan effort `high`, atau kerjakan langsung oleh Opus.
+- Area yang saling bergantung dan **tidak boleh** dikerjakan paralel oleh dua agent: `scripts/runtime.js` bersama `docs/api-runtime.md`; `scripts/render.mjs` bersama `scripts/render-segmen.mjs`, `scripts/render-sesi.mjs`, `scripts/render-cache.mjs`, dan `docs/cli.md`; `scripts/uji.mjs` bersama `.github/workflows/uji.yml`; `scripts/transisi.js` bersama `docs/transisi-animasi.md` dan `scripts/uji-transisi.mjs`; `scripts/aset.mjs` bersama `scripts/aset-lib.js`, `scripts/aset-svg.js`, dan `docs/aset.md`; `scripts/kutipan.mjs` bersama `scripts/klip.mjs`, `scripts/audio.mjs`, dan `docs/pelajari-reaction.md`; `scripts/segmentasi-lib.js` bersama `scripts/segmentasi.mjs`, `data/model-segmentasi.json`, `docs/segmentasi-latar.md`, dan (sejak efek `hapusLatar`) `scripts/klip.mjs`; `scripts/cek.mjs` bersama `scripts/cek-lib.js`, `scripts/uji-cek.mjs`, dan `docs/cek-komposisi.md`; `scripts/periksa.mjs` bersama `scripts/uji-periksa.mjs` dan `docs/pemeriksaan-mutu.md`. Perubahan ekspor `bukaSesi` di `scripts/render-sesi.mjs` juga memengaruhi `scripts/cek.mjs` dan `scripts/lembar.mjs` yang mengimpornya, sehingga ketiganya tidak dikerjakan paralel. Template di `templates/<nama>/` yang berbeda boleh paralel, begitu pula dokumen yang berbeda di `docs/`; dua agent tidak boleh mengubah dokumen yang sama, dan indeks (`README.md` akar serta `docs/README.md`) hanya disentuh satu agent pada satu waktu.
+- Perubahan pada determinisme, protokol `window.video`/`renderFrame`, pipa ffmpeg, pemblokiran jaringan atau pemuatan font di `render.mjs`, kunci dan validasi cache segmen (`scripts/render-cache.mjs`), pemeriksa SVG (`scripts/aset-svg.js`), dan validasi skema props sebelum render (`--skema-props` di `render.mjs`) tergolong risiko tinggi: delegasikan ke `pelaksana-kompleks` dengan effort `high`, atau kerjakan langsung oleh Opus.
 - Perintah verifikasi yang wajib ada di setiap brief: `bun run uji`.
 - Papan koordinasi: belum ada (dicek 2026-11-07). Penggantinya `gh pr list --state open`; usulkan papan ke pemilik bila kontributor aktif lebih dari satu.
 
@@ -224,6 +224,13 @@ README akar hanya ringkasan dan indeks. Dokumentasi rinci ada di folder [`docs/`
 | Fitur aksesibilitas | `docs/aksesibilitas.md` |
 | Transisi, animasi elemen, profil audiens, `kurangiGerak` (`scripts/transisi.js`, `templates/transisi-galeri/`) | `docs/transisi-animasi.md`; `docs/aksesibilitas.md` bila aturan gerak atau kilatan berubah; komentar kepala `scripts/transisi.js` |
 | Mempelajari gaya video, kebijakan kutipan wajar, gerbang hukum GH, lisensi `KUTIPAN-WAJAR`, template `reaction` (`scripts/pelajari.mjs`, `scripts/kutipan.mjs`) | `docs/pelajari-reaction.md`; `docs/video-tertanam-audio.md` bila aturan sumber atau audio berubah; `docs/lisensi-kepatuhan.md`; `docs/log-keputusan.md` bila angka kebijakan berubah (angka hanya boleh diperketat tanpa keputusan pemilik) |
+| Lint statis komposisi (`scripts/lint-komposisi.mjs`, `lint-komposisi-lib.js`) | `docs/lint-komposisi.md`; `docs/arsitektur.md` §Aturan determinisme bila aturan berubah |
+| Lembar kontak (`scripts/lembar.mjs`) | `docs/lembar-kontak.md`; `docs/pedoman-produksi.md` bila alur tinjau berubah |
+| Cek komposisi di browser (`scripts/cek.mjs`, `cek-lib.js`) | `docs/cek-komposisi.md`; `docs/aksesibilitas.md` bila aturan atau peta fitur berubah |
+| Efek suara prosedural dan trek efek (`scripts/sfx.js`, `sfx.mjs`; peran `efek` di `audio.mjs` dan timeline) | `docs/sfx.md`; `docs/video-tertanam-audio.md` dan `docs/timeline.md` bila format rencana audio atau timeline berubah; `docs/lisensi-kepatuhan.md` |
+| Analisis audio per frame (`scripts/analisis-audio.mjs`, `analisis-audio.js`) | `docs/analisis-audio.md` |
+| Modul gaya prosedural dan kamera kontinu (`scripts/gaya.js`, `scripts/kamera.js`, `templates/kolase-kertas/`, `templates/kanvas-kontinu/`) | `docs/gaya-prosedural.md`, `docs/kamera-kontinu.md`; `docs/visual-audiens.md`, `docs/aksesibilitas.md`, dan `docs/batasan.md` bila aturan efek, gerak, atau biaya render berubah |
+| Skema props (`scripts/props-skema.js`, `scripts/props.mjs`, `--skema-props` di `render.mjs`) | `docs/props-skema.md`; `docs/cli.md`; `docs/arsitektur.md` §Protokol window.video dan renderFrame; `PETUNJUK` di `scripts/render.mjs` |
 | Template baru atau berubah | README §Struktur repo; `templates/<nama>/ASET.md` |
 | Uji atau CI | README §Perintah utama dan §Struktur repo (daftar uji dan opsi `bun run uji`); §Git dan PR bila check wajib berubah |
 | Dependensi atau lisensi pihak ketiga | `docs/lisensi-kepatuhan.md`; cek lisensi (§Lisensi dan Aset) |
@@ -293,6 +300,11 @@ flowchart TD
 Template PR di `.github/pull_request_template.md` memuat checklist ini.
 
 ## Changelog
+
+### 2026-12-06 - v1.11.0
+
+- Peta pemicu: baris lint komposisi, lembar kontak, cek komposisi, efek suara dan trek efek, analisis audio, modul gaya dan kamera kontinu, serta skema props (F7 dan F8).
+- Penerapan di awvd: `scripts/cek.mjs` bersama `cek-lib.js`, `uji-cek.mjs`, dan `docs/cek-komposisi.md`; `scripts/periksa.mjs` bersama uji dan dokumennya; pengimpor `bukaSesi` (`cek.mjs`, `lembar.mjs`) tidak paralel dengan `render-sesi.mjs`. Validasi skema props sebelum render tergolong risiko tinggi.
 
 ### 2026-12-06 - v1.10.1
 
