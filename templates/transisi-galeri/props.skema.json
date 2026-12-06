@@ -1,0 +1,9 @@
+{
+  "skema": 1,
+  "label": "Galeri transisi: profil gerak dan HUD",
+  "tambahan": true,
+  "properti": {
+    "profil": { "jenis": "pilihan", "label": "Profil gerak dan audiens", "bawaan": "standar", "nilai": ["standar", "lansia", "anak", "kurangiGerak"] },
+    "hud": { "jenis": "boolean", "label": "Tampilkan keterangan transisi (HUD)", "bawaan": true }
+  }
+}

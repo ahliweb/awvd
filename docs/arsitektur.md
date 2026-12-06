@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.3.1`
+- Version: `v1.4.0`
 - Last updated: `2026-12-06`
-- Changeset: `Alur render: Chromium diluncurkan dengan raster penuh (--disable-partial-raster) sehingga tangkapan frame tidak bergantung riwayat; pemanasan 2 frame tetap (#119, KP-116). Sebelumnya: alur render: cache segmen opt-in (--cache-segmen) dengan kunci global, manifest berkas per pekerja, dan syarat determinisme sisi cache.`
+- Changeset: `Protokol window.video dan renderFrame: window.videoProps adalah props setelah validasi skema props dan penerapan nilai bawaan (F8/08, #127, KP-124). Sebelumnya: Alur render: Chromium diluncurkan dengan raster penuh (--disable-partial-raster); pemanasan 2 frame tetap (#119, KP-116).`
 
 Dokumen ini menjelaskan cara awvd bekerja: dari komposisi web sampai MP4, kontrak antara komposisi dan renderer, aturan yang menjaga hasil tetap deterministik, serta peran awvd sebagai upstream bagi repo proyek video. Referensi rinci ada di [api-runtime.md](api-runtime.md) dan [cli.md](cli.md).
 
@@ -76,11 +76,13 @@ sequenceDiagram
 
 | Elemen | Arah | Isi |
 | --- | --- | --- |
-| `window.videoProps` | renderer ke komposisi | Objek props dari `--props`/`--props-file`, disuntik sebelum skrip halaman berjalan; tersedia sebagai `ctx.props` di `render`. Saat pratinjau datang dari `?props=`. |
+| `window.videoProps` | renderer ke komposisi | Objek props dari `--props`/`--props-file`, disuntik sebelum skrip halaman berjalan; tersedia sebagai `ctx.props` di `render`. Bila komposisi punya skema props (`props.skema.json` atau `--skema-props`), yang disuntik adalah props **setelah** divalidasi dan diberi nilai bawaan oleh `render.mjs`, sebelum Chromium diluncurkan ([props-skema.md](props-skema.md)). Saat pratinjau datang dari `?props=` (tidak divalidasi). |
 | `window.video` | komposisi ke renderer | `{ width, height, fps, durationInFrames, renderFrame(n) }`. Renderer menunggu paling lama 15 detik; tanpa itu render gagal dengan kode keluar `1`. Keempat angka harus positif. |
 | `renderFrame(n)` | renderer memanggil | Membulatkan `n`, menolak di luar `0..durationInFrames-1`, dan berjalan berurutan (satu pada satu waktu). Boleh `async`; renderer menunggu hasilnya. |
 
 Langkah renderer sesudah `window.video` siap: viewport diatur ke `width` x `height` komposisi; renderer memuat eksplisit setiap `@font-face` (`FontFace.load()` untuk semua `document.fonts`; render gagal bila ada yang gagal dimuat), menunggu `document.fonts.ready` dan semua `<img>` (render gagal bila ada gambar rusak); tiap frame ditangkap sebagai PNG lewat CDP dengan `clip.scale` = `max(--skala, 1)` (layout tetap, raster dibuat ulang tajam untuk skala di atas 1); untuk `--skala` di bawah 1 `ffmpeg` memperkecil tangkapan skala 1 ke ukuran akhir (lanczos), karena `clip.scale` di bawah 1 menghasilkan raster yang berbeda acak pada batas tile; PNG dialirkan ke stdin ffmpeg tanpa berkas sementara. Chromium diluncurkan dengan `--disable-partial-raster` (raster parsial membuat piksel frame bergantung pada riwayat tangkapan; KP-116). Sebelum frame pertama setiap segmen, dua frame pemanasan dirender dan ditangkap lalu dibuang; sebelum raster penuh, dua tangkapan pertama sebuah proses Chromium bisa berbeda beberapa piksel dari frame yang sama di tengah proses, kini terukur nol dan pemanasan tetap sebagai jaring pengaman. `--tangkap jpeg` mengganti PNG dengan JPEG hanya untuk pratinjau draf. Mode `--still N` menjalankan pemanasan yang sama lalu `renderFrame(N)` satu kali dan menyimpan PNG.
+
+Validasi props terjadi di `render.mjs` sebelum sesi browser mana pun dibuka (probe, `--still`, dan pekerja segmen semuanya menerima props hasil yang sama, dan kunci cache segmen memakainya): props yang tidak sah menurut skema menghentikan render dengan kode keluar `2` tanpa meluncurkan Chromium. Tanpa skema, props disuntikkan apa adanya.
 
 Mode URL untuk pratinjau dan debug (tanpa query, halaman diam menunggu renderer): `?preview`, `?frame=N`, `?props={...}`. Rinciannya ada di [api-runtime.md](api-runtime.md#mode-url).
 
@@ -162,6 +164,10 @@ Prasyarat (Bun, `ffmpeg`, Chromium untuk Playwright) sama dengan [Mulai cepat di
 - Panduan video formal untuk pemerintah dan swasta mengikuti standar dokumen formal internal AhliWeb; awvd menjadi alat render videonya.
 
 ## Changelog
+
+### 2026-12-06 - v1.4.0
+
+- Protokol window.video dan renderFrame: `window.videoProps` adalah props setelah validasi skema props dan nilai bawaan diterapkan, dan validasi mendahului sesi browser mana pun (F8/08, #127, KP-124). Tanpa skema tidak ada perubahan.
 
 ### 2026-12-06 - v1.3.1
 
