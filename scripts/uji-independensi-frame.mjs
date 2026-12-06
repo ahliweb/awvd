@@ -11,8 +11,13 @@
  *   (c) sesi baru tanpa pemanasan, acak ber-seed (tiap frame tangkapan pertama atau lompatan jauh);
  *   (d) `render.mjs --still` (CLI sesungguhnya) sama dengan referensi pada frame 90 dan 245;
  *   (e) flag `--disable-partial-raster` ada di peluncuran sesi dan berkas sesi masuk kunci cache segmen,
- *       sehingga cache dari konfigurasi lama tidak dipakai ulang.
- * Tanpa jaringan, tanpa dependensi tambahan. Exit 0 bila semua lolos, 1 bila ada yang gagal.
+ *       sehingga cache dari konfigurasi lama tidak dipakai ulang;
+ *   (f) `<img>` yang baru dibuat atau diganti `src`-nya di dalam `render()` ditunggu (load atau error, lalu
+ *       decode) sebelum tangkapan (#189, KP-145). Dibuktikan deterministik: server HTTP loopback menahan
+ *       gambar sampai uji melepasnya, jadi tangkapan yang tidak menunggu pasti memuat gambar kosong. Gambar
+ *       gagal muat tidak menghentikan tangkapan, gambar macet melewati batas gagal dengan pesan jelas, dan
+ *       `loading="lazy"` dilewati.
+ * Tanpa jaringan luar (kasus (f) hanya memakai loopback 127.0.0.1), tanpa dependensi tambahan. Exit 0 bila semua lolos, 1 bila ada yang gagal.
  *
  *   bun scripts/uji-independensi-frame.mjs
  */
@@ -21,7 +26,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cariBrowser } from "./browser.js";
-import { bukaSesi, buatJaring, urlKomposisi } from "./render-sesi.mjs";
+import { bukaSesi, buatJaring, hostAsal, urlKomposisi } from "./render-sesi.mjs";
 
 const akar = join(dirname(fileURLToPath(import.meta.url)), "..");
 const renderCli = join(akar, "scripts", "render.mjs");
@@ -135,6 +140,166 @@ daftar("(e) --disable-partial-raster ada di peluncuran sesi dan berkas sesi masu
   // peluncuran membatalkan semua cache segmen lama
   const cacheSrc = readFileSync(join(akar, "scripts", "render-cache.mjs"), "utf8");
   tegas(/\["render-segmen\.mjs",\s*"render-sesi\.mjs"\]\.map\(/.test(cacheSrc), "render-cache.mjs tidak lagi memasukkan render-sesi.mjs ke kunci global cache");
+});
+
+// ------------------------------------------------------------------ (f) gambar baru di render()
+const RUNTIME = join(akar, "scripts", "runtime.js");
+const HALAMAN_GAMBAR = `<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#fff}
+#layar{position:relative;width:320px;height:180px;overflow:hidden;background:#fff}
+.g{position:absolute;left:0;top:0;width:320px;height:180px}
+</style></head><body><div id="layar"></div>
+<script src="/runtime.js"></script>
+<script>
+  const p = window.videoProps || {};
+  const host = document.getElementById("layar");
+  let gambar = null;
+  defineVideo({ width: 320, height: 180, fps: 30, durationInFrames: 12, render(frame) {
+    if (p.lazy && !document.getElementById("lazy")) {
+      const l = document.createElement("img");
+      l.id = "lazy"; l.loading = "lazy"; l.style.cssText = "position:absolute;left:0;top:5000px;width:10px;height:10px";
+      l.src = "/g/lazy.svg"; host.appendChild(l);
+    }
+    if (frame >= 3) {
+      if (!gambar) { gambar = new Image(); gambar.className = "g"; host.appendChild(gambar); }
+      const sumber = p.ganti && frame >= 6 ? p.ganti : p.sumber;
+      if (gambar.getAttribute("src") !== sumber) gambar.setAttribute("src", "/g/" + sumber + ".svg");
+    } else if (gambar) { gambar.remove(); gambar = null; }
+  } });
+</script></body></html>`;
+const WARNA_GAMBAR = { a: "#dd1111", b: "#1144dd" };
+
+/** Server loopback: /g/<nama>.svg ditahan (respons baru dikirim setelah gerbang dibuka) bila uji memintanya. */
+async function denganServer(fn) {
+  const gerbang = new Map(); // nama -> { siap, buka, tiba, tandaiTiba }
+  const tahan = (nama) => {
+    let buka, tandaiTiba;
+    const g = { siap: new Promise((r) => { buka = r; }), tiba: new Promise((r) => { tandaiTiba = r; }), buka, tandaiTiba };
+    gerbang.set(nama, g);
+    return g;
+  };
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    async fetch(req) {
+      const { pathname } = new URL(req.url);
+      if (pathname === "/index.html") return new Response(HALAMAN_GAMBAR, { headers: { "content-type": "text/html; charset=utf-8" } });
+      if (pathname === "/runtime.js") return new Response(Bun.file(RUNTIME), { headers: { "content-type": "text/javascript" } });
+      const m = /^\/g\/([a-z0-9]+)\.svg$/.exec(pathname);
+      if (!m) return new Response("tidak ada", { status: 404 });
+      const g = gerbang.get(m[1]);
+      if (g) { g.tandaiTiba(); await g.siap; }
+      if (m[1] === "hilang") return new Response("tidak ada", { status: 404 });
+      return new Response(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="${WARNA_GAMBAR[m[1]] ?? "#11aa44"}"/></svg>`,
+        { headers: { "content-type": "image/svg+xml" } },
+      );
+    },
+  });
+  try {
+    return await fn({ url: `http://127.0.0.1:${server.port}/index.html`, tahan });
+  } finally {
+    for (const g of gerbang.values()) g.buka();
+    server.stop(true);
+  }
+}
+
+async function sesiGambar(url, props, opsi = {}) {
+  return bukaSesi({ url, props, exe: cariBrowser(), jaring: buatJaring({ asalKomposisi: hostAsal(url) }), skalaRaster: 1, log: () => {}, ...opsi });
+}
+const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Apakah promise sudah selesai (berhasil atau gagal) setelah jeda ms? */
+async function selesaiSetelah(promise, ms) {
+  let selesai = false;
+  promise.then(() => { selesai = true; }, () => { selesai = true; });
+  await tidur(ms);
+  return selesai;
+}
+
+daftar("(f1) <img> baru di render() ditunggu sebelum tangkapan (gambar ditahan, lalu dilepas)", async () => {
+  await denganServer(async ({ url, tahan }) => {
+    const g = tahan("a");
+    const sesi = await sesiGambar(url, { sumber: "a" });
+    try {
+      const kosong = md5(await sesi.ambil(0));
+      const tangkapan = sesi.ambil(3);
+      await g.tiba;
+      tegas(!(await selesaiSetelah(tangkapan, 400)), "ambil(3) selesai padahal gambar baru belum dimuat (tidak menunggu)");
+      g.buka();
+      const hasil = md5(await tangkapan);
+      tegas(hasil !== kosong, "tangkapan frame 3 tidak memuat gambar (sama dengan frame kosong)");
+      tegas(md5(await sesi.ambil(3)) === hasil, "tangkapan frame 3 berubah saat diambil ulang setelah gambar siap");
+    } finally {
+      await sesi.tutup();
+    }
+  });
+});
+
+daftar("(f2) <img> yang diganti src-nya di render() ditunggu juga", async () => {
+  await denganServer(async ({ url, tahan }) => {
+    const sesi = await sesiGambar(url, { sumber: "a", ganti: "b" });
+    try {
+      const awal = md5(await sesi.ambil(3));
+      const g = tahan("b");
+      const tangkapan = sesi.ambil(6);
+      await g.tiba;
+      tegas(!(await selesaiSetelah(tangkapan, 400)), "ambil(6) selesai padahal src baru belum dimuat (tidak menunggu)");
+      g.buka();
+      const hasil = md5(await tangkapan);
+      tegas(hasil !== awal, "tangkapan frame 6 masih memuat gambar src lama");
+      tegas(md5(await sesi.ambil(6)) === hasil, "tangkapan frame 6 berubah saat diambil ulang setelah gambar siap");
+    } finally {
+      await sesi.tutup();
+    }
+  });
+});
+
+daftar("(f3) gambar baru yang gagal dimuat (404) tidak menahan atau menggagalkan tangkapan", async () => {
+  await denganServer(async ({ url }) => {
+    const sesi = await sesiGambar(url, { sumber: "hilang" });
+    try {
+      const t = Date.now();
+      await sesi.ambil(3);
+      tegas(Date.now() - t < 5000, "tangkapan dengan gambar gagal muat terlalu lama");
+    } finally {
+      await sesi.tutup();
+    }
+  });
+});
+
+daftar("(f4) gambar baru yang macet melewati batas gagal dengan pesan jelas", async () => {
+  await denganServer(async ({ url, tahan }) => {
+    const g = tahan("macet");
+    const sesi = await sesiGambar(url, { sumber: "macet" }, { batasGambarMs: 800 });
+    try {
+      const t = Date.now();
+      let galat = null;
+      try { await sesi.ambil(3); } catch (e) { galat = e; }
+      tegas(galat, "ambil(3) tidak gagal padahal gambar macet");
+      tegas(/gambar belum selesai dimuat dalam 0,8 detik.*macet\.svg/s.test(galat.message), `pesan galat tidak sesuai: ${galat.message}`);
+      tegas(Date.now() - t < 8000, "galat gambar macet terlalu lambat");
+    } finally {
+      g.buka();
+      await sesi.tutup();
+    }
+  });
+});
+
+daftar('(f5) <img loading="lazy"> yang belum dimuat dilewati (tidak ditunggu)', async () => {
+  await denganServer(async ({ url, tahan }) => {
+    tahan("lazy");
+    const sesi = await sesiGambar(url, { sumber: "a", lazy: true }, { batasGambarMs: 800 });
+    try {
+      await sesi.ambil(3);
+      const [pemuatan, selesai] = await sesi.evaluasi(() => {
+        const l = document.getElementById("lazy");
+        return [l.loading, l.complete];
+      });
+      tegas(pemuatan === "lazy" && selesai === false, `prasyarat uji: gambar lazy mestinya belum dimuat (loading=${pemuatan}, complete=${selesai})`);
+    } finally {
+      await sesi.tutup();
+    }
+  });
 });
 
 const t0 = Date.now();

@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.19.0`
+- Version: `v1.20.0`
 - Last updated: `2026-12-07`
-- Changeset: `Tabel Perintah lain memuat bun run potong-kata dan bun run gaya-visual, serta subperintah perlakuan dan fakta di baris bun run konsep (F10). Sebelumnya: Kunci berkas keluaran dibuat atomik beserta isinya lewat berkas sementara dan `link` (#181, pelengkap KP-128).`
+- Changeset: `Bagian Jaringan dan font: jaring pengaman gambar yang muncul atau berganti src di dalam render(), batas 15 detik, dan batas yang tersisa (#189, KP-145). Sebelumnya: Tabel Perintah lain memuat bun run potong-kata dan bun run gaya-visual, serta subperintah perlakuan dan fakta di baris bun run konsep (F10).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -223,6 +223,10 @@ Render tidak boleh bergantung pada sumber luar. Secara bawaan Chromium dijalanka
 
 Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.load()` untuk semua `document.fonts`), baru menunggu `document.fonts.ready` dan semua gambar. `document.fonts.ready` saja tidak memuat face yang belum dipakai DOM awal, sehingga elemen berfont yang dibuat di dalam `render()` bisa diukur dengan font cadangan (terukur: lebar 168,6 px lalu 189,8 px). `@font-face` yang gagal dimuat (berkas hilang atau format tak didukung) menggagalkan render (kode keluar `1`, pesan `font gagal dimuat: ...`) alih-alih diam-diam memakai font cadangan. Sebagai jaring pengaman, setelah `renderFrame(n)` face yang baru ditambahkan di dalam `render()` (mis. `new FontFace(...)` + `document.fonts.add`) juga dimuat sebelum tangkapan; ukuran teks yang diukur di dalam render yang sama tetap tanggung jawab komposisi (tunggu `face.load()` di `render` async).
 
+**Gambar yang muncul saat `render()` (KP-145).** Gambar yang sudah ada di DOM sebelum frame pertama ditunggu seperti di atas. `<img>` yang baru dibuat atau berganti `src` di dalam `render()` dimuat dan didekode Chromium secara asinkron, sehingga di mesin berbeban tangkapan pertama yang memakainya bisa terjadi sebelum gambar tergambar (terukur pada fixture 1920x1080 yang membuat `<img>` tepat di frame target, start dingin dengan pemanasan: 49 dan 56 dari 160 tangkapan berbeda dari mayoritas pada 16 sesi paralel, dan 4 dari 30 tanpa beban). Karena itu, sesudah `renderFrame(n)` dan jaring pengaman font, renderer menunggu setiap `<img>` yang baru muncul di dokumen atau berganti sumber: tiap pasangan (elemen, `currentSrc`) satu kali, sampai `load` atau `error`, lalu `decode()`. Pada fixture yang sama hasilnya 1 hash unik dari 160 tangkapan, dua kali pengulangan. `<img loading="lazy">` dilewati karena Chromium sengaja tidak memuatnya sampai mendekati viewport. Gambar yang gagal dimuat tidak menahan tangkapan dan tidak menggagalkan render (galat sumber tetap tercetak sebagai `[halaman] ...`, seperti sebelumnya); gambar yang belum selesai dalam **15 detik** menggagalkan render (kode keluar `1`, pesan `gambar belum selesai dimuat dalam 15 detik setelah renderFrame(n): <URL>`) alih-alih menangkap frame tanpa gambar. Jaring ini ada di `scripts/render-sesi.mjs`, jadi berlaku untuk semua pemakai sesi (render, segmen, `--still`, `lembar`, `cek`); bila semua gambar sudah siap saat tangkapan, byte PNG dan MP4 tidak berubah (md5 templat contoh sama sebelum dan sesudah). Hash `render-sesi.mjs` ada di kunci global cache segmen, jadi cache segmen yang dibuat sebelum perubahan ini tidak dipakai ulang (benar secara semantik; byte hasil render ulang tetap sama). Uji: `scripts/uji-independensi-frame.mjs` kasus (f), dengan gambar yang ditahan server loopback sampai uji melepasnya.
+
+**Batas yang tersisa (belum ada jaminan).** Hanya `<img>` yang ada di dokumen yang ditunggu. Tidak ditunggu: CSS `background-image` dan `mask-image`, `<image>` di dalam SVG, `<video>` (poster dan frame), `fetch` atau `XMLHttpRequest` yang dipicu di `render()`, gambar yang digambar ke `<canvas>` (termasuk `new Image()` yang tidak dipasang di dokumen, dan frame klip lewat `klipGambar`), dan animasi atau gambar Lottie. awvd tidak mengklaim `--still` atau tangkapan pertama sebuah frame deterministik di start dingin berbeban untuk komposisi yang memuat sumber daya itu secara tertunda di dalam `render()`. Mitigasi: pra-muat sumber daya di luar `render()` (sebelum `defineVideo`, dan tunggu `load` atau `decode()` di komposisi), pakai `<img>` untuk gambar, dan untuk frame yang penting bandingkan md5 dua kali `--still`.
+
 ## Perintah lain
 
 | Perintah | Fungsi | Dokumen |
@@ -250,6 +254,10 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run uji` | Seluruh uji otomatis | [README](../README.md#perintah-utama) |
 
 ## Changelog
+
+### 2026-12-07 - v1.20.0
+
+- Bagian Jaringan dan font: jaring pengaman gambar (`<img>` baru atau berganti `src` di dalam `render()` ditunggu `load`/`error` lalu `decode()` sebelum tangkapan, batas 15 detik gagal dengan kode keluar `1`, `loading="lazy"` dilewati) dan daftar batas yang tersisa (sumber daya selain `<img>` tidak ditunggu) beserta mitigasinya (#189, KP-145).
 
 ### 2026-12-07 - v1.19.0
 

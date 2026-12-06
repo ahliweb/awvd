@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.15.0`
-- Last updated: `2026-12-06`
-- Changeset: `Batasan motion blur sub-frame `--blur-gerak`: biaya render sekitar N kali (terukur), hanya mp4 dan komposisi ber-subFrame, rata-rata di ruang sRGB, frame pecahan di tepi rentang, helper tangga dan bilangan bulat (F9/08, #157). Sebelumnya: Batasan format keluaran: WebM beralfa, urutan PNG, dan GIF (F9/07, #156).`
+- Version: `v1.16.0`
+- Last updated: `2026-12-07`
+- Changeset: `Butir sumber daya yang dimuat tertunda di dalam render(): hanya `<img>` yang ditunggu, selebihnya tidak dijamin deterministik di start dingin berbeban (#189, KP-145). Sebelumnya: Batasan motion blur sub-frame `--blur-gerak` (F9/08, #157).`
 
 Batasan lintas fitur. Batasan khusus tiap fitur ada di dokumen fiturnya (lihat bagian akhir).
 
@@ -19,6 +19,7 @@ Batasan lintas fitur. Batasan khusus tiap fitur ada di dokumen fiturnya (lihat b
 - Elemen `<video>` di DOM tidak di-seek per frame. Untuk video di dalam video pakai fitur klip tertanam ([video-tertanam-audio.md](video-tertanam-audio.md): frame diekstrak ke cache lalu digambar per nomor frame); untuk gambar diam pakai `<img>` atau `<canvas>`.
 - Keluaran bawaan H.264 (MP4); `--format` menambah WebM VP9 beralfa, urutan PNG, dan GIF ([cli.md](cli.md#format-keluaran)). Tidak ada ProRes, HDR, atau alfa di MP4. Batasan format tambahan: (1) `webm` dan `gif` dirender serial oleh satu pekerja (tanpa segmen paralel dan tanpa cache segmen), jadi lebih lambat dari mp4 untuk klip panjang; hanya `png` dan `mp4` yang paralel. (2) Dukungan alfa VP9 bergantung penampil dan penyunting dan tidak diuji di repo ini (yang diuji: tag AlphaMode dan piksel terdekode lewat ffmpeg); bila penampil tak mendukung, pakai urutan PNG. `ffprobe` dengan dekoder bawaan melapor `yuv420p` untuk webm beralfa; alfa terlihat lewat tag `ALPHA_MODE` atau dekoder libvpx. (3) Tangkapan transparan memakai antialias teks abu-abu (tanpa subpiksel) dan alfa terkuantisasi VP9 (konversi RGB ke YUV 4:2:0 melemahkan tepi tajam 1 px; piksel opak bergeser hingga beberapa nilai terhadap PNG). (4) GIF dibatasi 256 warna per berkas, jeda 1/100 detik (fps di atas 50 tidak cocok), latar selalu opak, dan ukuran berkas bisa jauh lebih besar dari webm. (5) Determinisme per byte webm dan gif diuji pada ffmpeg dan libvpx terpasang di mesin ini; versi ffmpeg lain dapat menghasilkan byte berbeda walau gambarnya sama (sama seperti MP4 dan x264).
 - Hanya SDR BT.709; tidak ada HDR atau ruang warna lain. Normalisasi kenyaringan memakai `loudnorm` linear; bila mode linear tidak dapat dicapai tanpa melewati batas true peak, ffmpeg beralih ke mode dinamis, dan hasil ukur bisa menyimpang dari target (periksa laporan `kenyaringan:`). Hasil dikodekan AAC setelah normalisasi, jadi true peak akhir dapat berbeda sedikit.
+- Hanya `<img>` yang dimuat di dalam `render()` yang ditunggu sebelum tangkapan ([cli.md](cli.md#jaringan-dan-font), KP-145). CSS `background-image` dan `mask-image`, `<image>` di SVG, `<video>`, `fetch` yang dipicu `render()`, gambar di `<canvas>` (termasuk `new Image()` yang tidak dipasang di dokumen), dan Lottie tidak ditunggu, jadi tangkapan pertama sebuah frame yang memakainya untuk pertama kali bisa berbeda di start dingin berbeban (mesin sibuk, `--still`, awal segmen). Pra-muat di luar `render()` dan, untuk frame yang penting, bandingkan md5 dua kali `--still`. Gambar yang belum selesai dimuat dalam 15 detik menggagalkan render (kode keluar `1`).
 - Tidak ada akses jaringan saat render: semua permintaan selain `file:`, `data:`, `about:`, `blob:` diblokir dan menggagalkan render (kode keluar `3`; [cli.md](cli.md#jaringan-dan-font)). Font web, CDN, dan gambar jarak jauh harus diunduh manual dan dimasukkan sebagai aset lokal ([aset.md](aset.md)); `--izinkan-jaringan` hanya untuk pratinjau.
 - Resolusi dasar diambil dari `width`/`height` komposisi; ubah ukuran akhir dengan `--skala`. `--skala` di atas 1 membuat raster tajam pada ukuran akhir tetapi keluaran ikut membesar; `--skala` di bawah 1 menangkap pada skala 1 lalu memperkecil lewat `ffmpeg` (deterministik; waktu render sama dengan skala 1, bukan lebih cepat); supersampling (render lebih besar lalu diperkecil ke ukuran keluaran) belum didukung renderer. Garis berwarna 1 px melemah pada 4:2:0 (pakai >= 2 px); lihat [visual-audiens.md](visual-audiens.md#ketajaman-dan-encode).
 
@@ -55,6 +56,10 @@ Modul `scripts/segmentasi-lib.js` ([segmentasi-latar.md](segmentasi-latar.md#mod
 - `halus` hanya feather (`boxblur` 0..32 piksel) pada mask; erosi, mode "tahan", dan despill belum ada. Hash bobot yang dikunci adalah hash berkas konversi komunitas, bukan rilis resmi penulis.
 
 ## Changelog
+
+### 2026-12-07 - v1.16.0
+
+- Butir sumber daya yang dimuat tertunda di dalam `render()`: hanya `<img>` yang ditunggu, sumber daya lain tidak dijamin deterministik di start dingin berbeban, beserta mitigasi (#189, KP-145).
 
 ### 2026-12-06 - v1.15.0
 
