@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.10.0`
+- Version: `v1.11.0`
 - Last updated: `2026-12-06`
-- Changeset: `Baris perintah `bun run ketukan audit` di tabel Perintah lain (#125). Cache segmen opt-in: flag --cache-segmen, --cache-dir, --cache-maks dan bagian Cache segmen.`
+- Changeset: `Baris perintah `bun run analisis-audio` di tabel Perintah lain (#126). Sebelumnya: Baris perintah `bun run ketukan audit` di tabel Perintah lain (#125).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -162,6 +162,7 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run narasi transkripsi <audio> --out DIR [--bahasa id] [--fps 30] [--audiens umum]` | Caption dari audio tanpa naskah lewat whisper.cpp lokal opsional; semua keluaran ditandai "hasil ASR, wajib ditinjau manusia" | [narasi-caption.md](narasi-caption.md#caption-dari-audio-tanpa-naskah) |
 | `bun run ketukan <audio> [--fps N] [--out ketukan.json]` | Deteksi onset dan ketukan musik (fluks spektral, tempo autokorelasi) menjadi `ketukan.json` berisi tempo, ketukan, dan onset dalam detik dan frame untuk sinkron potongan | [ketukan.md](ketukan.md) |
 | `bun run ketukan audit <timeline.json> <ketukan.json> [--ambang-ms N] [--json] [--rapatkan --out F]` | Audit awal butir timeline (track video, overlay, teks, awal transisi) terhadap ketukan terdekat: selisih ms bertanda, kode keluar 0, 1 (melebihi ambang), 2 (masukan tidak sah); `--rapatkan` menulis timeline yang digeser ke ketukan dan divalidasi, tanpa menimpa sumber | [ketukan.md](ketukan.md#audit-potongan-terhadap-ketukan) |
+| `bun run analisis-audio <audio> [--fps N] [--out F] [--pita N] [--ambang-db D] [--senyap-min-ms M]` | Analisis audio per frame: level RMS, energi pita logaritmik, dan interval senyap sebagai `analisis-audio.json` berbilangan bulat; helper komposisi `window.AnalisisAudio` (`scripts/analisis-audio.js`). Kode keluar 0, 2 (argumen tidak valid), 1 (galat dekode). Rincian: [analisis-audio.md](analisis-audio.md). |
 | `bun run timeline periksa [timeline.json] [--klip-props F] [--ketat] [--json] [--draf]` | Validator `timeline.json` (skema 1) fail-closed: skema, rujukan ke `aset.json` dan `sumber.json` nyata, tumpang tindih dan transisi, waktu klip, audio, atribusi, kutipan; kode keluar 2 untuk timeline tidak valid. Tidak menulis berkas; render menyusul | [timeline.md](timeline.md) |
 | `bun run reframe periksa <reframe.json> [--durasi N]`, `bun run reframe saran <video> [--keluar 1080x1920] [--fps N] [--out reframe.json]` | Reframe 16:9 ke 9:16: validasi `reframe.json` (skema, teks sumber terpotong, teks keluaran di area aman 9:16) dan saran keyframe fokus heuristik tanpa model (opsional, wajib ditinjau) | [reframe.md](reframe.md) |
 | `bun run pelajari <video-lokal> --sumber-sah CARA` | Statistik gaya dari video lokal yang sah dimiliki (ritme potongan, palet, kenyaringan, pola); laporan JSON/Markdown | [pelajari-reaction.md](pelajari-reaction.md) |
@@ -171,6 +172,10 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run uji` | Seluruh uji otomatis | [README](../README.md#perintah-utama) |
 
 ## Changelog
+
+### 2026-12-06 - v1.11.0
+
+- Tabel Perintah lain memuat `bun run analisis-audio` (analisis audio per frame, #126); `render.mjs` tidak berubah.
 
 ### 2026-12-06 - v1.10.0
 
