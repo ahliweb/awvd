@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.12.1`
-- Last updated: `2026-12-06`
-- Changeset: `§Git dan PR: milestone satu per fase F1..F10. Sebelumnya: Peta pemicu memuat alat F9 (kunci keluaran, render massal, potong jeda senyap, adaptor Lottie, citra Docker, format keluaran dan motion blur); area tak boleh paralel menambah Docker dan Lottie.`
+- Version: `v1.13.0`
+- Last updated: `2026-12-07`
+- Changeset: `Peta pemicu memuat alat F10 (potong per kata, rig tokoh, gaya visual sebagai data, perlakuan dan lembar fakta, elemen terbawa); area tak boleh paralel menambah tokoh, gaya visual, konsep-artefak, dan potong-kata. Sebelumnya: §Git dan PR: milestone satu per fase F1..F10.`
 
 awvd adalah renderer video MP4 dari kode web (lihat [README.md](README.md)). Aturan di dokumen ini menurunkan **pedoman internal AhliWeb** (tidak publik): eksekusi terkelola orchestrator (skill `eksekusi-terkelola`), standar dokumen (skill `standar-dokumen-repo`), standar koordinasi kontributor, standar dokumen formal, dan prosedur pemakaian awvd (skill `video-terprogram`). Nomor keputusan `DL-0xx` merujuk decision log internal tersebut. Isi yang dibutuhkan agent sudah dituangkan di sini, jadi agent di repo ini tidak perlu mengakses pedoman internal.
 
@@ -111,7 +111,7 @@ Penyesuaian awvd terhadap butir template di atas (butir lain berlaku apa adanya)
 - Butir 11: untuk perubahan software, ikuti §Rilis dan Deployment (repo ini tidak memakai Release Changeset); yang di-push adalah commit, branch, dan tag yang memang diputuskan.
 - Butir 13: awvd tidak punya Deployment; sebelum meluncurkan agent yang akan merge atau rilis, Opus membaca papan koordinasi (bila ada) dan daftar PR terbuka, bukan Deployment terakhir.
 
-- Area yang saling bergantung dan **tidak boleh** dikerjakan paralel oleh dua agent: `scripts/runtime.js` bersama `docs/api-runtime.md`; `scripts/render.mjs` bersama `scripts/render-segmen.mjs`, `scripts/render-sesi.mjs`, `scripts/render-cache.mjs`, dan `docs/cli.md`; `scripts/uji.mjs` bersama `.github/workflows/uji.yml`; `scripts/transisi.js` bersama `docs/transisi-animasi.md` dan `scripts/uji-transisi.mjs`; `scripts/aset.mjs` bersama `scripts/aset-lib.js`, `scripts/aset-svg.js`, dan `docs/aset.md`; `scripts/kutipan.mjs` bersama `scripts/klip.mjs`, `scripts/audio.mjs`, dan `docs/pelajari-reaction.md`; `scripts/segmentasi-lib.js` bersama `scripts/segmentasi.mjs`, `data/model-segmentasi.json`, `docs/segmentasi-latar.md`, dan (sejak efek `hapusLatar`) `scripts/klip.mjs`; `scripts/cek.mjs` bersama `scripts/cek-lib.js`, `scripts/uji-cek.mjs`, dan `docs/cek-komposisi.md`; `scripts/periksa.mjs` bersama `scripts/uji-periksa.mjs` dan `docs/pemeriksaan-mutu.md`; `Dockerfile` bersama `.dockerignore`, `.github/workflows/docker.yml`, dan `docs/docker.md`; `scripts/lottie.js` bersama `templates/lottie-contoh/` dan `docs/lottie.md`. Perubahan ekspor `bukaSesi` di `scripts/render-sesi.mjs` juga memengaruhi `scripts/cek.mjs` dan `scripts/lembar.mjs` yang mengimpornya, sehingga ketiganya tidak dikerjakan paralel. Template di `templates/<nama>/` yang berbeda boleh paralel, begitu pula dokumen yang berbeda di `docs/`; dua agent tidak boleh mengubah dokumen yang sama, dan indeks (`README.md` akar serta `docs/README.md`) hanya disentuh satu agent pada satu waktu.
+- Area yang saling bergantung dan **tidak boleh** dikerjakan paralel oleh dua agent: `scripts/runtime.js` bersama `docs/api-runtime.md`; `scripts/render.mjs` bersama `scripts/render-segmen.mjs`, `scripts/render-sesi.mjs`, `scripts/render-cache.mjs`, dan `docs/cli.md`; `scripts/uji.mjs` bersama `.github/workflows/uji.yml`; `scripts/transisi.js` bersama `docs/transisi-animasi.md` dan `scripts/uji-transisi.mjs`; `scripts/aset.mjs` bersama `scripts/aset-lib.js`, `scripts/aset-svg.js`, dan `docs/aset.md`; `scripts/kutipan.mjs` bersama `scripts/klip.mjs`, `scripts/audio.mjs`, dan `docs/pelajari-reaction.md`; `scripts/segmentasi-lib.js` bersama `scripts/segmentasi.mjs`, `data/model-segmentasi.json`, `docs/segmentasi-latar.md`, dan (sejak efek `hapusLatar`) `scripts/klip.mjs`; `scripts/cek.mjs` bersama `scripts/cek-lib.js`, `scripts/uji-cek.mjs`, dan `docs/cek-komposisi.md`; `scripts/periksa.mjs` bersama `scripts/uji-periksa.mjs` dan `docs/pemeriksaan-mutu.md`; `Dockerfile` bersama `.dockerignore`, `.github/workflows/docker.yml`, dan `docs/docker.md`; `scripts/lottie.js` bersama `templates/lottie-contoh/` dan `docs/lottie.md`; `scripts/tokoh.js` bersama `templates/tokoh-contoh/` dan `docs/tokoh.md`; `scripts/gaya-visual.js` bersama `scripts/gaya-visual.mjs`, `data/gaya-visual.json`, `scripts/gaya.js`, dan `docs/gaya-visual.md`; `scripts/konsep.mjs` bersama `scripts/konsep-artefak.mjs` dan `docs/konsep-jenis-alur.md`; `scripts/potong-kata.mjs` bersama `scripts/potong-senyap.mjs` (penerapan `terapkanKeTimeline` dipakai bersama). Perubahan ekspor `bukaSesi` di `scripts/render-sesi.mjs` juga memengaruhi `scripts/cek.mjs` dan `scripts/lembar.mjs` yang mengimpornya, sehingga ketiganya tidak dikerjakan paralel. Template di `templates/<nama>/` yang berbeda boleh paralel, begitu pula dokumen yang berbeda di `docs/`; dua agent tidak boleh mengubah dokumen yang sama, dan indeks (`README.md` akar serta `docs/README.md`) hanya disentuh satu agent pada satu waktu.
 - Perubahan pada determinisme, protokol `window.video`/`renderFrame`, pipa ffmpeg, pemblokiran jaringan atau pemuatan font di `render.mjs`, kunci dan validasi cache segmen (`scripts/render-cache.mjs`), pemeriksa SVG (`scripts/aset-svg.js`), dan validasi skema props sebelum render (`--skema-props` di `render.mjs`) tergolong risiko tinggi: delegasikan ke `pelaksana-kompleks` dengan effort `high`, atau kerjakan langsung oleh Opus.
 - Perintah verifikasi yang wajib ada di setiap brief: `bun run uji`.
 - Papan koordinasi: belum ada (dicek 2026-11-07). Penggantinya `gh pr list --state open`; usulkan papan ke pemilik bila kontributor aktif lebih dari satu.
@@ -234,6 +234,11 @@ README akar hanya ringkasan dan indeks. Dokumentasi rinci ada di folder [`docs/`
 | Kunci berkas keluaran (`scripts/kunci-keluaran.mjs`) | `docs/cli.md` §Kunci berkas keluaran; `docs/arsitektur.md` §Alur render |
 | Render massal (`scripts/render-massal.mjs`) | `docs/render-massal.md`; `docs/cli.md` §Perintah lain |
 | Potong jeda senyap (`scripts/potong-senyap.mjs`) | `docs/potong-senyap.md`; `docs/timeline.md` bila penerapan ke timeline berubah |
+| Potong per kata (`scripts/potong-kata.mjs`, `data/pengisi-kata.json`) | `docs/potong-kata.md`; `docs/potong-senyap.md` bila format rencana atau penerapan bersama berubah |
+| Rig tokoh (`scripts/tokoh.js`, `templates/tokoh-contoh/`) | `docs/tokoh.md`; `docs/aksesibilitas.md` bila aturan gerak tokoh berubah; `templates/tokoh-contoh/ASET.md` |
+| Gaya visual sebagai data (`scripts/gaya-visual.js`, `scripts/gaya-visual.mjs`, `data/gaya-visual.json`, `templates/gaya-galeri/`) | `docs/gaya-visual.md`; `docs/gaya-prosedural.md` bila API `window.Gaya` berubah |
+| Perlakuan dan lembar fakta (`scripts/konsep-artefak.mjs`, subperintah `perlakuan` dan `fakta` di `bun run konsep`) | `docs/konsep-jenis-alur.md`; `docs/pedoman-produksi.md` bila alur tinjau berubah |
+| Elemen terbawa per batas di timeline (`elemen`, `bawa` di `data/skema-timeline.json`, aturan R18, W10, W11) | `docs/timeline.md`; `docs/potong-senyap.md` bila perlakuan pecahan potong berubah |
 | Adaptor Lottie (`scripts/lottie.js`, `templates/lottie-contoh/`, dependensi `lottie-web`) | `docs/lottie.md`; `docs/lisensi-kepatuhan.md` bila versi atau lisensi berubah |
 | Citra render referensi (`Dockerfile`, `.dockerignore`, `.github/workflows/docker.yml`) | `docs/docker.md`; `docs/lisensi-kepatuhan.md`; `docs/batasan.md` |
 | Format keluaran dan motion blur (`--format`, `--blur-gerak` di `render.mjs`; sub-frame di `scripts/runtime.js`) | `docs/cli.md`; `docs/arsitektur.md` §Alur render, §Protokol window.video dan renderFrame, §Aturan determinisme; `docs/batasan.md`; `docs/api-runtime.md` bila protokol sub-frame berubah |
@@ -306,6 +311,11 @@ flowchart TD
 Template PR di `.github/pull_request_template.md` memuat checklist ini.
 
 ## Changelog
+
+### 2026-12-07 - v1.13.0
+
+- Peta pemicu: baris potong per kata, rig tokoh, gaya visual sebagai data, perlakuan dan lembar fakta, serta elemen terbawa per batas di timeline (F10).
+- Penerapan di awvd: `scripts/tokoh.js` bersama templat dan dokumennya; `scripts/gaya-visual.js` bersama CLI, data, `scripts/gaya.js`, dan dokumennya; `scripts/konsep.mjs` bersama `scripts/konsep-artefak.mjs`; `scripts/potong-kata.mjs` bersama `scripts/potong-senyap.mjs` tidak dikerjakan paralel.
 
 ### 2026-12-06 - v1.12.1
 

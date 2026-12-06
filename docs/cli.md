@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.18.1`
-- Last updated: `2026-12-06`
-- Changeset: `Kunci berkas keluaran dibuat atomik beserta isinya lewat berkas sementara dan `link` (#181, pelengkap KP-128). Sebelumnya: Baris perintah bun run potong-senyap di tabel Perintah lain (#152).`
+- Version: `v1.19.0`
+- Last updated: `2026-12-07`
+- Changeset: `Tabel Perintah lain memuat bun run potong-kata dan bun run gaya-visual, serta subperintah perlakuan dan fakta di baris bun run konsep (F10). Sebelumnya: Kunci berkas keluaran dibuat atomik beserta isinya lewat berkas sementara dan `link` (#181, pelengkap KP-128).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -238,16 +238,22 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run ketukan audit <timeline.json> <ketukan.json> [--ambang-ms N] [--json] [--rapatkan --out F]` | Audit awal butir timeline (track video, overlay, teks, awal transisi) terhadap ketukan terdekat: selisih ms bertanda, kode keluar 0, 1 (melebihi ambang), 2 (masukan tidak sah); `--rapatkan` menulis timeline yang digeser ke ketukan dan divalidasi, tanpa menimpa sumber | [ketukan.md](ketukan.md#audit-potongan-terhadap-ketukan) |
 | `bun run analisis-audio <audio> [--fps N] [--out F] [--pita N] [--ambang-db D] [--senyap-min-ms M]` | Analisis audio per frame: level RMS, energi pita logaritmik, dan interval senyap sebagai `analisis-audio.json` berbilangan bulat; helper komposisi `window.AnalisisAudio` (`scripts/analisis-audio.js`). Kode keluar 0, 2 (argumen tidak valid), 1 (galat dekode). Rincian: [analisis-audio.md](analisis-audio.md). |
 | `bun run potong-senyap <analisis-audio.json \| audio> [--timeline F --butir ID --out F]` | Rencana potong jeda senyap deterministik (frame bilangan bulat) dan penerapan ke satu butir klip `timeline.json` yang divalidasi sebelum ditulis | [potong-senyap.md](potong-senyap.md) |
+| `bun run potong-kata <kata.json> [--adegan ID \| --offset-frame N] [--buang 12-15,40] [--analisis analisis-audio.json] [--rencana F]`, `bun run potong-kata --terapkan rencana.json --timeline F --butir ID --out F` | Rencana potong per kata dari stempel kata (pengisi ucapan dan kata pilihan, opsional digabung dengan senyap) dalam format rencana `potong-senyap`; penerapan ke timeline hanya dari rencana berstatus `ditinjau` | [potong-kata.md](potong-kata.md) |
 | `bun run timeline periksa [timeline.json] [--klip-props F] [--ketat] [--json] [--draf]` | Validator `timeline.json` (skema 1) fail-closed: skema, rujukan ke `aset.json` dan `sumber.json` nyata, tumpang tindih dan transisi, waktu klip, audio, atribusi, kutipan; kode keluar 2 untuk timeline tidak valid. Tidak menulis berkas; render menyusul | [timeline.md](timeline.md) |
 | `bun run reframe periksa <reframe.json> [--durasi N]`, `bun run reframe saran <video> [--keluar 1080x1920] [--fps N] [--out reframe.json]` | Reframe 16:9 ke 9:16: validasi `reframe.json` (skema, teks sumber terpotong, teks keluaran di area aman 9:16) dan saran keyframe fokus heuristik tanpa model (opsional, wajib ditinjau) | [reframe.md](reframe.md) |
 | `bun run pelajari <video-lokal> --sumber-sah CARA` | Statistik gaya dari video lokal yang sah dimiliki (ritme potongan, palet, kenyaringan, pola); laporan JSON/Markdown | [pelajari-reaction.md](pelajari-reaction.md) |
 | `bun run kutipan -- periksa\|hash <sumber.json>` | Periksa kebijakan kutipan wajar; hitung hash gerbang hukum GH | [pelajari-reaction.md](pelajari-reaction.md#bun-run-kutipan) |
-| `bun run konsep -- <subperintah>` | Konsep video: jenis, alur, brief, persetujuan | [konsep-jenis-alur.md](konsep-jenis-alur.md) |
+| `bun run konsep -- <subperintah>` | Konsep video: jenis, alur, brief, persetujuan; artefak opsional `perlakuan` (`baru`, `periksa`) dan `fakta periksa [--naskah]` | [konsep-jenis-alur.md](konsep-jenis-alur.md) |
 | `bun run props periksa <props.json> [--skema F] [--json] [--out F]` | Periksa props terhadap skema props bertipe (validator yang sama dengan `render.mjs`, tanpa browser); `--out` menulis props dengan nilai bawaan diterapkan; kode keluar 0 sah, 2 tidak sah | [props-skema.md](props-skema.md) |
+| `bun run gaya-visual -- daftar \| periksa <gaya.json> \| terapkan <id\|gaya.json\|--semua> [--props F] [--kurangi-gerak] [--out F]` | Gaya visual sebagai data: daftar gaya bawaan, validasi fail-closed (kontras, palet buta warna, font lokal), dan props deterministik untuk `--props-file` | [gaya-visual.md](gaya-visual.md) |
 | `bun run aset tambah\|impor\|periksa` | Aset (gambar, logo, ikon, SVG, font, audio): manifest `aset.json`, validasi, pembersih SVG, konversi sRGB, atribusi | [aset.md](aset.md) |
 | `bun run uji` | Seluruh uji otomatis | [README](../README.md#perintah-utama) |
 
 ## Changelog
+
+### 2026-12-07 - v1.19.0
+
+- Tabel Perintah lain memuat `bun run potong-kata` (#169), `bun run gaya-visual` (#172), dan subperintah `perlakuan` serta `fakta` di baris `bun run konsep` (#173); `render.mjs` tidak berubah.
 
 ### 2026-12-06 - v1.18.1
 
