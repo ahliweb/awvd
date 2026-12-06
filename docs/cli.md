@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.18.0`
+- Version: `v1.18.1`
 - Last updated: `2026-12-06`
-- Changeset: `Baris perintah bun run potong-senyap di tabel Perintah lain (#152). Sebelumnya: Flag --blur-gerak N dan --sudut-rana S (motion blur sub-frame opt-in, hanya mp4 dan komposisi ber-subFrame) dan bagian Motion blur sub-frame: sudut rana bawaan 180, offset sampel, perata-rataan tmix, biaya N kali, penolakan kode 2, interaksi dengan cache dan paralel (F9/08, #157, KP-135).`
+- Changeset: `Kunci berkas keluaran dibuat atomik beserta isinya lewat berkas sementara dan `link` (#181, pelengkap KP-128). Sebelumnya: Baris perintah bun run potong-senyap di tabel Perintah lain (#152).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -205,7 +205,7 @@ Kode keluar `0` bila berhasil, `2` untuk argumen tidak valid (termasuk props yan
 Dua `render.mjs` yang menulis ke `--out` yang sama akan saling menimpa berkas sementara (`<out>.sementara`) dan hasil akhir tanpa pesan. Karena itu setiap render (video maupun `--still`) mengambil kunci eksklusif `<out>.lock` di folder `--out` **sebelum** Chromium diluncurkan dan sebelum berkas apa pun ditulis:
 
 - **Render kedua ditolak** dengan kode keluar `4` dan pesan `--out ... sedang dipakai render lain (kunci ...: PID n, di host, mulai ...). Tunggu sampai selesai, atau pakai --out lain.` Ia tidak menyentuh berkas keluaran, berkas sementara, maupun kunci milik render pertama. Validasi argumen dan props (kode keluar `2`) terjadi sebelum kunci diambil, jadi tidak pernah membuat atau menghapus kunci.
-- **Atomik:** kunci dibuat dengan `open` eksklusif (`wx`). Isinya JSON (`pid`, `host`, `mulai`, `token`, `out`) hanya untuk diagnosis dan pemeriksaan kunci basi; isi kunci tidak memengaruhi keluaran, dan byte MP4 atau PNG tanpa kontensi sama persis dengan sebelum fitur ini. Nama jalur ke folder yang sama lewat symlink berbagi satu kunci (folder dinormalkan dengan `realpath`).
+- **Atomik beserta isinya:** isi kunci ditulis lebih dulu ke berkas sementara unik `<out>.lock.baru-<pid>-<token>` di folder yang sama, lalu dipasang sebagai kunci dengan `link` (gagal bila kunci sudah ada, jadi tetap eksklusif); render lain tidak pernah melihat kunci kosong milik render yang hidup. Berkas sementara dihapus di semua jalur. Di sistem berkas tanpa hard link dipakai `open` eksklusif (`wx`) sebagai cadangan. Isinya JSON (`pid`, `host`, `mulai`, `token`, `out`) hanya untuk diagnosis dan pemeriksaan kunci basi; isi kunci tidak memengaruhi keluaran, dan byte MP4 atau PNG tanpa kontensi sama persis dengan sebelum fitur ini. Nama jalur ke folder yang sama lewat symlink berbagi satu kunci (folder dinormalkan dengan `realpath`).
 - **Dilepas** saat render selesai, gagal, atau dihentikan SIGINT/SIGTERM (kode keluar `130`/`143`), setelah berkas sementara dibersihkan, dan hanya bila isi kunci masih memuat token pemegangnya (kunci milik render lain tidak pernah dihapus oleh kesalahan). Kunci tidak dilepas bila proses mati tanpa sempat membersihkan (mis. SIGKILL atau mesin mati); itu ditangani sebagai kunci basi.
 - **Kunci basi:** bila pemilik tercatat (PID, host sama) sudah tidak berjalan, kunci diambil alih dengan peringatan `kunci basi diambil alih: ...` dan render berjalan. Pemeriksaan hanya membaca (`process.kill(pid, 0)` tidak mengirim sinyal); renderer tidak pernah menghentikan proses mana pun karena kunci. Kunci dari host lain, atau dari PID yang kebetulan dipakai ulang proses lain, dianggap masih hidup (render ditolak, bukan menimpa); hapus berkas `.lock` itu secara manual bila yakin tidak ada render yang berjalan. Kunci yang kosong atau rusak ditolak selama lebih muda dari 10 detik (pemiliknya mungkin sedang menulis) dan diambil alih setelahnya.
 - **Cakupan:** hanya satu jalur `--out`. Folder cache segmen sudah aman per entri (penulisan atomik) dan tidak dikunci; berkas `--md5-tangkapan` tidak dikunci. Render ke `--out` berbeda tetap boleh berjalan serentak. Render massal (beberapa keluaran sekaligus) bukan bagian dari kunci ini.
@@ -248,6 +248,10 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run uji` | Seluruh uji otomatis | [README](../README.md#perintah-utama) |
 
 ## Changelog
+
+### 2026-12-06 - v1.18.1
+
+- §Kunci berkas keluaran: mekanisme atomik dijelaskan ulang. Isi kunci ditulis ke berkas sementara unik lalu dipasang dengan `link`, sehingga render lain tidak pernah melihat kunci kosong milik render yang hidup (sebelumnya penolakan sesekali bertuliskan `isi kunci tidak terbaca`). Perilaku, kode keluar `4`, dan format isi kunci tidak berubah (#181).
 
 ### 2026-12-06 - v1.18.0
 
