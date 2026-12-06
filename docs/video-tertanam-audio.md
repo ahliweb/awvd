@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.11.0`
-- Last updated: `2026-11-08`
-- Changeset: `Tabel klip[] dan Cache: efek hapusLatar (#89, hapus latar lokal tanpa layar hijau; PNG otomatis, jpg ditolak, tidak digabung dengan kunciWarna), kunci cache memuat sha256 bobot dan versi ORT, laporan segmentasi di meta.json. Sebelumnya: klip.mjs: ringkasan cache hit/miss, flag --verifikasi dan --bersihkan, batas cache dinyatakan eksplisit (#46, sebagian).`
+- Version: `v1.12.0`
+- Last updated: `2026-12-06`
+- Changeset: `Trek efek suara (F8/05, #124, KP-121): rencana.efek (id, berkas, mulai, gainDb) dicampur pada offset sampel tepat tanpa penyamaan ke kenyaringan ucapan dan di luar ducking; peran efek di timeline diturunkan ke rencana.efek (R10 tidak lagi menolaknya); bukti uji dan batas. Sebelumnya: Tabel klip[] dan Cache: efek hapusLatar (#89).`
 
 Dua fitur yang saling terkait: `scripts/klip.mjs` menyediakan frame klip dan `scripts/audio.mjs` menata audionya. Keputusan di baliknya tercatat di [log-keputusan.md](log-keputusan.md) (KP-011 sampai KP-014); kewajiban lisensi pengguna ada di [lisensi-kepatuhan.md](lisensi-kepatuhan.md). Kutipan dari karya orang lain untuk video reaction dan ulasan (kebijakan angka, gerbang hukum, templat) ada di [pelajari-reaction.md](pelajari-reaction.md). Efek klip (stabilisasi, chroma key, hapus latar lokal tanpa layar hijau, LUT `.cube`, kecerahan, kontras, saturasi, gamma, keseimbangan warna) yang diterapkan saat ekstraksi ada di [olah-klip.md](olah-klip.md). Peredam bising dan pengubah nada/tempo suara ada di [§Olah suara per trek](#olah-suara-per-trek).
 
@@ -158,6 +158,7 @@ flowchart LR
     N[Narasi induk<br/>WAV beku + frame mulai] --> V{Validasi<br/>pemegang suara}
     K[Audio klip<br/>mode per klip] --> V
     M[Musik induk] --> V
+    FX[Efek suara<br/>WAV + frame mulai] -->|tanpa validasi pemegang,<br/>tanpa ducking| F
     V -->|tumpang tindih terlarang:<br/>exit 2 + rentang frame| X[berhenti]
     V --> O[Olah suara per trek<br/>bersih, nada, tempo] --> E[Ukur dan samakan level<br/>ebur128] --> F[ffmpeg: volume eval=frame,<br/>adelay, amix normalize=0]
     F --> W[campuran.wav<br/>48 kHz stereo float32]
@@ -176,7 +177,8 @@ Jalur berkas relatif terhadap folder rencana. Rentang frame setengah terbuka: `a
   "klip": [
     { "id": "k1", "mulai": 105, "akhir": 195, "mode": "bergantian" },
     { "id": "k2", "mulai": 270, "akhir": 390, "mode": "campur", "turunDb": 12 }
-  ]
+  ],
+  "efek": [{ "id": "pop-1", "berkas": "efek-pop.wav", "mulai": 12, "gainDb": -3 }]
 }
 ```
 
@@ -186,6 +188,7 @@ Jalur berkas relatif terhadap folder rencana. Rentang frame setengah terbuka: `a
 | `narasi[]` | `berkas` (WAV atau MP3 beku), `mulai` (frame), `id` opsional, `gainDb` opsional (-60..12 dB, bawaan 0, setelah penyamaan level), `bersih` dan `suara` opsional ([§Olah suara per trek](#olah-suara-per-trek)). Akhir segmen = `mulai + ceil(durasi x fps)` dari `ffprobe` (dibagi `suara.tempo` bila ada). |
 | `musik` | Opsional. `levelDb` (bawaan -12, rentang -20..-8): level musik di bawah ucapan saat ada suara. `bebasDb` (bawaan -6, antara `levelDb` dan 0): level saat tak ada suara. `gainDb` (-60..12, bawaan 0): menggeser seluruh musik setelah penyamaan level. |
 | `klip[]` | `id`, `mulai`, `akhir`, `mode` (`bergantian` bawaan, `campur`, `bisu`), `berkas` audio (bisa dihilangkan bila ada `--klip-props`, diambil dari `audio.wav` hasil `klip.mjs`), `gainDb`, `turunDb` (hanya `campur`, bawaan 12, rentang 8..20), `dariDetik` (offset di berkas audio), `waktu` dan `durasi` opsional (speed konstan atau ramp, sama dengan `waktu` butir; `durasi` = frame butir, bawaan `akhir - mulai`; [§Audio klip ber-speed](#audio-klip-ber-speed-atempo)), `bersih` dan `suara` opsional (tanpa `tempo`; [§Olah suara per trek](#olah-suara-per-trek)). |
+| `efek[]` | Opsional; efek suara (mis. WAV dari [`bun run sfx`](sfx.md)). `berkas`, `mulai` (frame 0..`durasiFrame - 1`), `id` opsional (unik), `gainDb` opsional (-60..12 dB, bawaan 0). Lihat [§Efek suara](#efek-suara). |
 | `fadeMs` | Bawaan 200, rentang 100..300. |
 | `ucapanLufs` | Level ucapan acuan, bawaan -16 LUFS. |
 
@@ -200,6 +203,17 @@ Jalur berkas relatif terhadap folder rencana. Rentang frame setengah terbuka: `a
 Klip dari sumber kutipan (`klip-props.json` memuat `kutipan`) punya aturan tambahan: audio bermusik (`isiAudio` `musik`, bawaan) wajib mode `bisu`, kecuali `musikDibahas` `true` dengan rentang paling lama 10 detik; audio ucapan memakai mode bergantian atau campur seperti biasa. Aturan ini hanya berlaku bila `audio.mjs` diberi `--klip-props`. Lihat [pelajari-reaction.md](pelajari-reaction.md#audio).
 
 Gagal juga bila: dua klip bersuara (bergantian atau campur) tumpang tindih; dua narasi tumpang tindih; `turunDb` di luar 8..20 atau `fadeMs` di luar 100..300; klip bermode bersuara tanpa berkas audio (gunakan `bisu`); berkas tidak ditemukan; rentang tidak valid. Contoh pesan: `narasi "n1" (frame 0..179) tumpang tindih audio klip "k" mode bergantian (frame 150..239) pada frame 150..179`. Setelah validasi, `audio.mjs` mencetak tabel pemegang suara per rentang frame (narasi, klip, campur, musik bebas, senyap).
+
+### Efek suara
+
+`efek[]` memasukkan efek (klik, whoosh, ding, dan sejenisnya; [sfx.md](sfx.md)) ke campuran. Berbeda dari narasi, efek **bukan ucapan**, sehingga:
+
+- **Offset sampel tepat.** Efek dimulai di sampel `round(mulai x 48000 / fps)` (`adelay` dalam sampel), sama dengan narasi; sebelum `mulai` tidak ada bunyi dari efek itu.
+- **Tidak dinormalkan ke kenyaringan ucapan.** Tidak ada penyamaan `ucapanLufs`: efek dicampur pada level berkasnya ditambah `gainDb` eksplisit saja. Efek pendek tidak bermakna di ebur128 (gerbang 400 ms), dan menyamakannya ke -16 LUFS akan membuat klik keras seperti ucapan. Kenyaringan akhir video tetap mengikuti alur yang ada (`render.mjs --kenyaringan`).
+- **Di luar ducking dan pemegang suara.** Efek tidak memicu ducking musik, tidak diredam narasi atau klip, tidak ikut aturan tumpang tindih (boleh bersamaan dengan narasi, klip, musik, dan efek lain), dan tanpa fade.
+- **Dipotong di akhir video.** Efek yang melewati `durasiFrame` dipotong dengan peringatan; `mulai` di luar `0..durasiFrame - 1` ditolak. Efek dicampur linear (`amix normalize=0`), sehingga campuran tanpa dan dengan efek berbeda tepat sebesar sampel efek.
+
+Rencana tanpa kunci `efek` berperilaku persis seperti sebelumnya (perubahan format bersifat aditif).
 
 ### Rencana dari timeline.json
 
@@ -227,6 +241,7 @@ flowchart TD
 | --- | --- |
 | Butir `audio` beraset peran `narasi` | `narasi[]`: `id` = id butir, `berkas` = `berkas` aset di `aset.json`, `mulai` (frame). `gainDb` = `gainDb` track + `gainDb` butir (0 tidak ditulis). |
 | Butir `audio` beraset peran `musik` | `musik`: `levelDb` dan `bebasDb` dari `ducking` (bila tak ditulis, bawaan rencana: -12 dan -6); `gainDb` = track + butir, menggeser seluruh musik (level bebas dan level ducking) setelah penyamaan level. |
+| Butir `audio` beraset peran `efek` | `efek[]`: `id` = id butir, `berkas`, `mulai` (frame), `gainDb` = track + butir (0 tidak ditulis). Kunci `efek` hanya ada bila ada butir efek. Efek tidak dapat dipotong: `dari` 0 dan `durasi` = `ceil(durasi berkas x fps)` (R10). |
 | Butir `video` dengan `audio.mode` `bergantian` atau `campur` | `klip[]`: `id` = id butir, `mulai`, `akhir` = `mulai + durasi`, `mode`, `gainDb` dan `turunDb` dari `audio`, `dariDetik` = `dari` / fps, `berkas` = `audio` klip itu di `klip-props.json` (wajib `--klip-props`). Bila waktu butir bukan identitas (speed konstan atau ramp), `waktu` dan `durasi` (frame butir) ikut ditulis. |
 | Butir `video` tanpa `audio` atau `bisu` | `klip[]` bermode `bisu` (tidak dimasukkan, hanya tampil di tabel). |
 | Track `aktif: false` | Dilewati (tetap divalidasi). |
@@ -238,11 +253,11 @@ Aturan dan pengamannya:
 - **Pemetaan waktu satu sumber.** Pemetaan frame diambil dari `petaWaktuKlip` dan `dariDetik` dari `frameSumber` di `runtime.js`, fungsi yang juga dipakai validator timeline dan render, jadi rumus waktu tidak diduplikasi. Waktu identitas (offset frame ke-i sama dengan i) dirakit tanpa perubahan; speed konstan dan ramp diregangkan dengan `atempo` ([§Audio klip ber-speed](#audio-klip-ber-speed-atempo)). Reverse dan freeze pada butir bersuara ditolak (R09 di validator; A04 sebagai lapis kedua): set `audio.mode` `bisu`.
 - **Transisi.** Audio butir keluar berakhir di awal transisi ke butir berikutnya di track yang sama (aturan yang sama dengan R11, helper `akhirAudioButir` di `timeline.mjs`), sehingga dua klip `bergantian` yang bertransisi tidak bertumpuk.
 - **Kenyaringan.** Penyamaan level ke `audio.ucapanLufs` (bawaan -16) dan fade `audio.fadeMs` diambil dari timeline; kenyaringan akhir video tetap diatur `render.mjs --kenyaringan`.
-- **Batas.** Musik diputar sepanjang video dari awal berkas: butir musik harus `mulai` 0, `dari` 0, dan `durasi` sama dengan `proyek.durasi` (galat A02; siapkan berkas musik yang sudah dipotong). Peran `efek` belum didukung (R10). Olah suara (`bersih`, `suara`) belum ada di timeline; pakai `rencana-audio.json`. `--fps`, bila diberikan, harus sama dengan `proyek.fps`.
+- **Batas.** Musik diputar sepanjang video dari awal berkas: butir musik harus `mulai` 0, `dari` 0, dan `durasi` sama dengan `proyek.durasi` (galat A02; siapkan berkas musik yang sudah dipotong). Butir efek tidak dapat dipotong dan tidak boleh ber-`ducking` (R10); pan per efek dan pembuatan efek otomatis dari transisi belum ada. Olah suara (`bersih`, `suara`) belum ada di timeline; pakai `rencana-audio.json`. `--fps`, bila diberikan, harus sama dengan `proyek.fps`.
 
 Kode galat tambahan: `A01` audio klip tak ditemukan (tanpa `--klip-props`, atau klip tanpa audio), `A02` musik tak sepanjang video atau ber-offset, `A03` jalur berkas audio ditolak (keluar folder manifest), `A04` waktu klip tidak dapat dipetakan ke audio (reverse, freeze, kecepatan di luar 0,5..4x, atau ramp yang tak dapat disinkronkan; pelanggaran yang sama sudah ditolak R09 oleh validator, A04 adalah lapis kedua). Galat dari pemeriksa timeline membawa kodenya (`SKEMA`, `R01`-`R17`).
 
-Bukti: `scripts/uji-audio-timeline.mjs` (`bun run uji:audio-timeline`, bagian dari `bun run uji`) memakai aset sintetis templat `timeline-contoh` (klip 1000 Hz dan 700 Hz, narasi 330 Hz, musik akor 220/277/330 Hz). Pada hasil rakitan: di rentang klip `bergantian` daya narasi dan musik turun lebih dari 50 dB di bawah klip; klip `campur` turun 12 dB (+-1,5) selama narasi; musik turun 6 dB saat narasi (+-1,5); kenyaringan klip dan narasi di dalam +-1,0 dan +-1,5 LU dari -16 LUFS, musik bebas dalam +-1,0 LU dari -22 LUFS; dua rakitan identik byte demi byte. Batas bukti: nada sintetis, bukan ucapan manusia.
+Bukti: `scripts/uji-audio-timeline.mjs` (`bun run uji:audio-timeline`, bagian dari `bun run uji`) memakai aset sintetis templat `timeline-contoh` (klip 1000 Hz dan 700 Hz, narasi 330 Hz, musik akor 220/277/330 Hz, dan efek `efek-pop.wav` buatan `bun run sfx`). Pada hasil rakitan: di rentang klip `bergantian` daya narasi dan musik turun lebih dari 50 dB di bawah klip; klip `campur` turun 12 dB (+-1,5) selama narasi; musik turun 6 dB saat narasi (+-1,5); kenyaringan klip dan narasi di dalam +-1,0 dan +-1,5 LU dari -16 LUFS, musik bebas dalam +-1,0 LU dari -22 LUFS; dua rakitan identik byte demi byte. Efek: rakitan efek sendirian sama dengan sampel berkas sumber pada offset 33 x 1600 sampel (selisih di bawah 1e-4, nol di luar), campuran dengan efek dikurangi campuran tanpa efek sama dengan sampel efek di tengah narasi dan musik yang di-ducking (tidak diredam, tidak dinormalkan; selisih di luar efek di bawah 1e-6), `gainDb` -6 menurunkan puncak 6,00 dB (+-0,05), kenyaringan narasi + musik + efek tetap dalam +-1,5 LU dari -16 LUFS dan bergeser kurang dari 1 LU (terukur 0,1 LU), serta peran aset tak dikenal, efek terpotong, dan `ducking` pada efek ditolak. Batas bukti: nada sintetis, bukan ucapan manusia.
 
 ### Audio klip ber-speed (atempo)
 
@@ -329,6 +344,10 @@ awvd tidak membundel mesin TTS. Antarmuka narasi adalah **berkas WAV beku**: has
 Yang disediakan adalah adaptor opsional `sherpa-onnx` di `bun run narasi` ([TTS lokal](narasi-caption.md#tts-lokal-sherpa-onnx)): pengguna memasang sherpa-onnx dan model sendiri (Supertonic 3 untuk Indonesia, Kokoro untuk Inggris; bobot Supertonic berlisensi OpenRAIL-M dengan syarat label suara sintetis dan larangan nasihat medis, lihat [lisensi-kepatuhan.md](lisensi-kepatuhan.md#model-tts-dan-openrail-m)), adaptor membekukan WAV di cache berhash dan menormalkan kenyaringannya, dan `rencana-audio.json` yang dihasilkan masuk ke `bun run audio` seperti biasa.
 
 ## Changelog
+
+### 2026-12-06 - v1.12.0
+
+- Bagian Efek suara (F8/05, #124): kunci `efek[]` di rencana audio (offset sampel tepat, tanpa penyamaan ke kenyaringan ucapan, di luar ducking dan pemegang suara), pemetaan butir peran `efek` di timeline, batas dan bukti uji. Perubahan format aditif; rencana tanpa `efek` tidak berubah.
 
 ### 2026-11-08 - v1.11.0
 

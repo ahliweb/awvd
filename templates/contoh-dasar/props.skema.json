@@ -1,0 +1,9 @@
+{
+  "skema": 1,
+  "label": "Contoh dasar: judul, subjudul, dan warna aksen",
+  "properti": {
+    "judul": { "jenis": "teks", "label": "Judul utama", "bawaan": "Judul Video", "min": 1, "maks": 60 },
+    "subjudul": { "jenis": "teks", "label": "Subjudul", "bawaan": "Subjudul", "maks": 90 },
+    "warnaAksen": { "jenis": "warna", "label": "Warna aksen (garis, penanda, progres)", "bawaan": "#38bdf8" }
+  }
+}
