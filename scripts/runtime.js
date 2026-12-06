@@ -20,8 +20,28 @@
  *   - Semua aset (font, gambar) harus sudah termuat sebelum frame pertama;
  *     renderer menunggu document.fonts.ready dan semua <img>.
  *
+ * SUB-FRAME (opt-in, motion blur `render.mjs --blur-gerak N`; aditif, tanpa efek bila tidak dipakai)
+ *   Bawaan: renderFrame(frame) membulatkan frame ke bilangan bulat terdekat, jadi render(frame, ctx)
+ *   selalu menerima bilangan bulat. Komposisi yang menyatakan defineVideo({ subFrame: true }) juga
+ *   dapat dipanggil renderFrame(frame, { pecahan: true }): render(frame, ctx) lalu menerima frame
+ *   PECAHAN apa adanya, dan ctx.detik = frame / fps. Tanpa subFrame: true, panggilan itu ditolak (galat
+ *   jelas); window.video.subFrame memberi tahu renderer. Rentang sah sama: Math.round(frame) di
+ *   0..durationInFrames-1, jadi frame pecahan boleh berada di [-0,5; durationInFrames - 0,5).
+ *   Komposisi ber-subFrame harus mengerjakan render() sebagai fungsi kontinu dari waktu; yang
+ *   mengindeks larik atau berkas dengan frame membulatkannya sendiri (Math.floor / Math.round).
+ *   Perilaku helper pada frame pecahan (tidak ada yang dibulatkan diam-diam):
+ *     kontinu : interpolasi, keyframe, kurvaMonoton, pegas, urutan, fade, sampul, berjenjang, ms,
+ *               easing.*, kenBurns, dan Kamera.* (window.Kamera, kamera.js)
+ *     tangga  : tahan, benihDidih, dan indeksFrameKlip tanpa opsi.waktu memakai lantai (floor) dari
+ *               frame, jadi tetap fungsi waktu yang kontinu-ke-kanan: sampel di dalam satu kelompok
+ *               memberi hasil sama, sampel yang melewati batas kelompok memberi dua pose, dua seed,
+ *               atau dua frame klip (pada frame batas, blur mencampur keduanya); bulatkan frame
+ *               sendiri sebelum memanggilnya bila itu tak diinginkan
+ *     bulat   : frameSumber dan indeksFrameKlip dengan opsi.waktu menolak frameLokal pecahan dengan
+ *               galat jelas (aritmetika bilangan bulat; blur klip sumber tidak dipalsukan)
+ *
  * API (semua juga tersedia sebagai global dan di window.VideoTerprogram)
- *   defineVideo({ width, height, fps, durationInFrames, render(frame, ctx) })
+ *   defineVideo({ width, height, fps, durationInFrames, subFrame = false, render(frame, ctx) })
  *   interpolasi(frame, masukan[], keluaran[], { clamp = true, easing })
  *   keyframe(frame, [{ pada, nilai, easing? }], { clamp = true, easing })
  *                                  lintasan nilai (angka atau larik angka) dengan easing per segmen;
@@ -2206,6 +2226,9 @@
     if (config.durationInFrames % 1 !== 0) {
       throw new Error("defineVideo: durationInFrames harus bilangan bulat");
     }
+    if (config.subFrame !== undefined && typeof config.subFrame !== "boolean") {
+      throw new Error("defineVideo: 'subFrame' harus true atau false");
+    }
     injectBaseStyle();
 
     var query = new URLSearchParams(g.location ? g.location.search : "");
@@ -2217,24 +2240,36 @@
     g.videoProps = props;
 
     var antrean = Promise.resolve(); // serialisasi: satu render pada satu waktu
-    function renderFrame(frame) {
-      var n = Math.round(Number(frame));
+    // renderFrame(frame): frame dibulatkan ke bilangan bulat terdekat (perilaku asli, tidak berubah).
+    // renderFrame(frame, { pecahan: true }): frame pecahan dipakai apa adanya (motion blur sub-frame,
+    // --blur-gerak); hanya sah bila komposisi menyatakan defineVideo({ subFrame: true }), selain itu ditolak.
+    // Rentang sah sama untuk keduanya: Math.round(frame) di 0..durationInFrames-1, jadi frame pecahan
+    // boleh berada di [-0,5; durationInFrames - 0,5).
+    function renderFrame(frame, opsi) {
+      var pecahan = opsi != null && opsi.pecahan === true;
+      if (pecahan && config.subFrame !== true) {
+        return Promise.reject(new Error(
+          "renderFrame: frame pecahan hanya untuk komposisi yang menyatakan defineVideo({ subFrame: true })"));
+      }
+      var nilai = Number(frame);
+      var n = Math.round(nilai);
       if (!(n >= 0 && n < config.durationInFrames)) {
         return Promise.reject(new Error(
           "renderFrame: frame " + frame + " di luar 0.." + (config.durationInFrames - 1)));
       }
+      var f = pecahan ? nilai : n;
       var hasil = antrean.then(function () {
-        return config.render(n, {
+        return config.render(f, {
           fps: config.fps,
           durationInFrames: config.durationInFrames,
           width: config.width,
           height: config.height,
           props: props,
-          detik: n / config.fps,
+          detik: f / config.fps,
         });
       }).then(function () {
         return document.fonts && document.fonts.ready;
-      }).then(function () { return n; });
+      }).then(function () { return f; });
       antrean = hasil.catch(function () {});
       return hasil;
     }
@@ -2245,6 +2280,7 @@
       fps: config.fps,
       durationInFrames: config.durationInFrames,
       renderFrame: renderFrame,
+      subFrame: config.subFrame === true,
     };
     g.video = video;
 

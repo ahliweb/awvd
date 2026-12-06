@@ -5,6 +5,7 @@
  *
  *   bun render.mjs <komposisi.html|URL> --out hasil.mp4
         [--format mp4|webm|png|gif]
+ *        [--blur-gerak N [--sudut-rana S]]
  *        [--props '{"judul":"..."}' | --props-file p.json] [--skema-props props.skema.json]
  *        [--dari N] [--sampai M] [--skala 1] [--crf 18]
  *        [--audio musik.mp3] [--kenyaringan web|siaran|mati]
@@ -41,6 +42,14 @@
  *   gif  : palet dua-pass (palettegen/paletteuse), satu segmen serial, tanpa cache; --audio, --subtitle,
  *          --kenyaringan ditolak
  *   Kombinasi tidak sah ditolak SEBELUM Chromium diluncurkan (kode 2). Lihat docs/cli.md §Format keluaran.
+ * Motion blur sub-frame (KP-135, opt-in, bawaan mati = semua di atas persis, termasuk byte MP4 dan kunci cache):
+ *   --blur-gerak N (bilangan bulat 2..16) menangkap tiap frame N kali pada frame PECAHAN di sekitar waktu frame
+ *   (rana terbuka --sudut-rana S derajat, 1..360, bawaan 180 = separuh frame, dipusatkan pada frame) lalu
+ *   merata-ratakan N tangkapan itu (ffmpeg tmix, bobot rata, bilangan bulat) menjadi satu frame sebelum encode.
+ *   Hanya untuk komposisi yang menyatakan defineVideo({ subFrame: true }); selain itu, dan untuk --format selain
+ *   mp4 atau --still, ditolak SEBELUM Chromium (kode 2; pernyataan komposisi dibaca di probe, juga sebelum
+ *   pekerja). Biaya render naik N kali. Keluaran tetap byte-identik untuk --paralel berapa pun dan antar-render;
+ *   N dan S masuk kunci cache segmen. Lihat docs/cli.md §Motion blur sub-frame.
  * Tidak ada file sementara per frame; berkas sementara per render ada di folder unik dan dibersihkan.
  *
  * Jaringan: semua permintaan selain file:, data:, about:, dan blob: (HTTP, HTTPS,
@@ -57,7 +66,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cariBrowser } from "./browser.js";
-import { bukaSesi, buatJaring, filterPerkecil, hostAsal, klasifikasiGalat, urlKomposisi } from "./render-sesi.mjs";
+import { bukaSesi, buatJaring, filterPerkecil, hostAsal, klasifikasiGalat, SAMPEL_BLUR_MAKS, SAMPEL_BLUR_MIN, SUDUT_RANA_BAWAAN, urlKomposisi } from "./render-sesi.mjs";
 import { buatCache, kunciGlobal, lingkunganCache } from "./render-cache.mjs";
 import { terapkanSkema } from "./props-skema.js";
 import { ambilKunci, KODE_KUNCI } from "./kunci-keluaran.mjs";
@@ -74,7 +83,7 @@ function gagal(pesan, kode = 1) {
 
 const PETUNJUK = `Pemakaian:
   bun render.mjs <komposisi.html|URL> --out hasil.mp4 [opsi]
-Opsi: --format mp4|webm|png|gif, --props JSON | --props-file F, --skema-props F, --dari N, --sampai M, --skala X, --crf N,
+Opsi: --format mp4|webm|png|gif, --blur-gerak N [--sudut-rana S], --props JSON | --props-file F, --skema-props F, --dari N, --sampai M, --skala X, --crf N,
       --audio F, --kenyaringan web|siaran|mati, --subtitle F(.vtt|.srt),
       --bahasa KODE, --paralel N, --tangkap png|jpeg, --md5-tangkapan F,
       --still N, --browser PATH, --izinkan-jaringan,
@@ -84,6 +93,10 @@ Opsi: --format mp4|webm|png|gif, --props JSON | --props-file F, --skema-props F,
   (komposisi tanpa background di html/body menghasilkan alfa). webm dan gif dirender serial (--paralel diabaikan);
   png paralel; hanya mp4 yang memakai cache segmen. Kombinasi tidak sah (mis. --subtitle dengan webm/png/gif,
   --audio dengan png/gif, --tangkap jpeg dengan webm/png, --still dengan format selain mp4) keluar dengan kode 2.
+--blur-gerak N: motion blur sub-frame (opt-in, bawaan mati): tiap frame ditangkap N kali (2..16) pada waktu pecahan
+  lalu dirata-ratakan; --sudut-rana S (derajat 1..360, bawaan 180) = lama rana terbuka sebagai bagian frame. Hanya
+  mp4 dan komposisi yang menyatakan defineVideo({ subFrame: true }); selain itu (juga --still) kode 2 sebelum
+  Chromium. Biaya render ~N kali; keluaran tetap byte-identik antar-render dan untuk --paralel berapa pun.
 --skema-props F: skema props bertipe (bawaan: props.skema.json di folder komposisi lokal bila ada). Props divalidasi
   sebelum Chromium diluncurkan (kode keluar 2 dengan jalur kunci) dan nilai bawaan skema diterapkan; tanpa skema
   tidak ada yang berubah. Periksa tanpa render: bun run props periksa <props.json> [--skema F].
@@ -104,6 +117,8 @@ try {
     options: {
       out: { type: "string" },
       format: { type: "string" },
+      "blur-gerak": { type: "string" },
+      "sudut-rana": { type: "string" },
       props: { type: "string" },
       "props-file": { type: "string" },
       "skema-props": { type: "string" },
@@ -186,6 +201,16 @@ if (FORMAT !== "mp4") {
   }
   if (paralelOpt !== undefined && (FORMAT === "webm" || FORMAT === "gif")) console.error(`peringatan: --paralel diabaikan untuk --format ${FORMAT} (dirender serial oleh satu pekerja)`);
   if (o["cache-segmen"]) console.error(`peringatan: --cache-segmen diabaikan untuk --format ${FORMAT} (cache segmen hanya untuk mp4)`);
+}
+// Motion blur sub-frame (KP-135): bawaan mati. Semua penolakan di sini terjadi sebelum kunci keluaran dan Chromium.
+const blurGerak = angka("blur-gerak", o["blur-gerak"], { min: SAMPEL_BLUR_MIN, bulat: true });
+if (blurGerak !== undefined && blurGerak > SAMPEL_BLUR_MAKS) gagal(`--blur-gerak harus ${SAMPEL_BLUR_MIN}..${SAMPEL_BLUR_MAKS}`, 2);
+if (blurGerak === undefined && o["sudut-rana"] !== undefined) gagal("--sudut-rana butuh --blur-gerak", 2);
+const sudutRana = blurGerak === undefined ? undefined : angka("sudut-rana", o["sudut-rana"] ?? String(SUDUT_RANA_BAWAAN), { min: 1 });
+if (sudutRana !== undefined && sudutRana > 360) gagal("--sudut-rana harus 1..360 (derajat)", 2);
+if (blurGerak !== undefined) {
+  if (stillOpt !== undefined) gagal("--blur-gerak tidak bisa dipakai bersama --still (still selalu satu tangkapan)", 2);
+  if (FORMAT !== "mp4") gagal(`--blur-gerak hanya untuk --format mp4 (alfa tidak dirata-ratakan benar, dan webm/gif dirender serial): bukan ${FORMAT}`, 2);
 }
 const cacheMaksMb = angka("cache-maks", o["cache-maks"] ?? "2048", { min: 0.001 });
 if (paralelOpt !== undefined && stillOpt !== undefined) console.error("peringatan: --paralel diabaikan bersama --still");
@@ -502,8 +527,15 @@ try {
     sesi = await bukaSesi({ url, props, exe, jaring, skalaRaster, tangkap: o.tangkap });
     const cfg = sesi.cfg;
     const versiBrowser = sesi.versiBrowser;
+    const komposisiSubFrame = sesi.subFrame;
     await sesi.tutup();
     sesi = null;
+    if (blurGerak !== undefined && !komposisiSubFrame) {
+      throw Object.assign(new Error("--blur-gerak butuh komposisi yang menyatakan defineVideo({ subFrame: true }) (render(frame) harus fungsi kontinu dari waktu); komposisi ini tidak menyatakannya"), { kode: 2 });
+    }
+    if (blurGerak !== undefined) {
+      console.error(`blur gerak: ${blurGerak} sampel per frame, sudut rana ${sudutRana} derajat (rana ${(sudutRana / 360).toFixed(3)} frame); waktu render sekitar ${blurGerak} kali`);
+    }
 
     const dur = cfg.durationInFrames;
     const dari = dariOpt ?? 0;
@@ -564,6 +596,7 @@ try {
           const lingkungan = await lingkunganCache({ versiBrowser });
           kunci = kunciGlobal({
             lingkungan, url, props: JSON.stringify(props), cfg, skala, crf, tangkap: o.tangkap, ukuranSegmen: ukuranSegmen(cfg.fps),
+            ...(blurGerak !== undefined ? { blur: { sampel: blurGerak, sudut: sudutRana } } : {}),
           });
         } catch (e) {
           console.error(`peringatan: cache segmen dimatikan, lingkungan tak bisa dipastikan lengkap: ${e.message}`);
@@ -614,6 +647,7 @@ try {
         "--skala", String(skala), "--crf", String(crf), "--tangkap", o.tangkap,
         "--cfg", JSON.stringify(cfg), "--out", seg.ts];
       if (FORMAT !== "mp4") a.push("--format", FORMAT);
+      if (blurGerak !== undefined) a.push("--blur-gerak", String(blurGerak), "--sudut-rana", String(sudutRana));
       if (FORMAT === "webm" || FORMAT === "png") a.push("--transparan");
       if (FORMAT === "png") a.push("--digit", String(Math.max(6, String(sampai).length)));
       if (o.browser) a.push("--browser", o.browser);
@@ -733,7 +767,7 @@ try {
         ? readdirSync(o.out).reduce((a, n) => a + statSync(join(o.out, n)).size, 0)
         : statSync(o.out).size;
       console.error(
-        `selesai: ${o.out}\n  ${total} frame @ ${cfg.fps} fps = ${(total / cfg.fps).toFixed(2)} s, ${lebar}x${tinggi}${FORMAT === "mp4" ? "" : `, format ${FORMAT}`}, ` +
+        `selesai: ${o.out}\n  ${total} frame @ ${cfg.fps} fps = ${(total / cfg.fps).toFixed(2)} s, ${lebar}x${tinggi}${FORMAT === "mp4" ? "" : `, format ${FORMAT}`}${blurGerak !== undefined ? `, blur gerak ${blurGerak} sampel @ ${sudutRana} derajat` : ""}, ` +
         `${(ukuran / 1024 / 1024).toFixed(2)} MB, waktu render ${((Date.now() - t0) / 1000).toFixed(1)} s ` +
         `(${segmen.length} segmen, ${jumlahPekerja} pekerja${cache ? `, cache segmen: ${statCache.hit} hit, ${segmen.length - statCache.hit} render` : ""})`,
       );
@@ -758,7 +792,8 @@ try {
     }
   }
 } catch (e) {
-  const { kode, pesan } = klasifikasiGalat(jaring, e);
+  // galat penggunaan yang baru terdeteksi setelah probe (kode 2, mis. komposisi tanpa subFrame untuk --blur-gerak)
+  const { kode, pesan } = e.kode === 2 ? { kode: 2, pesan: `render.mjs: ${e.message}` } : klasifikasiGalat(jaring, e);
   console.error(pesan);
   kodeKeluar = kode;
 } finally {

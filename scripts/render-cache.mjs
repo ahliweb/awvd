@@ -10,6 +10,8 @@
  *                  render-segmen.mjs dan render-sesi.mjs, font sistem, platform, TZ/LANG)
  *                  + URL komposisi + props persis seperti yang dilihat halaman
  *                  + width/height/fps/durationInFrames + --skala + --crf + --tangkap + ukuran segmen
+ *                  + (hanya bila `--blur-gerak` dipakai, KP-135) jumlah sampel dan sudut rana; tanpa blur
+ *                    bidang `blur` tidak ada, jadi kunci sama persis dengan sebelum fitur ini
  *
  * Berkas yang dimuat halaman TIDAK dienumerasi di probe (probe tidak melihat berkas yang dimuat
  * malas per frame, mis. frame klip). Setiap pekerja merekam sendiri semua permintaan `file:` yang
@@ -153,8 +155,10 @@ export async function lingkunganCache({ versiBrowser }) {
 }
 
 /** Kunci global: sha256 dari lingkungan + masukan render. `props` adalah teks JSON persis yang dibaca halaman. */
-export function kunciGlobal({ lingkungan, url, props, cfg, skala, crf, tangkap, ukuranSegmen }) {
-  return sha256Teks(JSON.stringify({ lingkungan, url, props, cfg, skala, crf, tangkap, ukuranSegmen }));
+export function kunciGlobal({ lingkungan, url, props, cfg, skala, crf, tangkap, ukuranSegmen, blur }) {
+  // `blur` ({ sampel, sudut }) hanya ada bila --blur-gerak dipakai; undefined dibuang JSON.stringify, jadi
+  // tanpa blur kunci tidak berubah dari sebelum KP-135 (SKEMA_CACHE tetap)
+  return sha256Teks(JSON.stringify({ lingkungan, url, props, cfg, skala, crf, tangkap, ukuranSegmen, blur }));
 }
 
 // ---------------------------------------------------------------------- cache

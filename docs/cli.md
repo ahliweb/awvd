@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.16.0`
+- Version: `v1.17.0`
 - Last updated: `2026-12-06`
-- Changeset: `Flag --format mp4|webm|png|gif: WebM VP9 beralfa (yuva420p) dengan Opus, urutan PNG beralfa di folder, GIF berpalet dua-pass; bagian Format keluaran, kombinasi tidak sah (kode keluar 2 sebelum Chromium), perilaku paralel dan cache per format, syarat latar transparan (F9/07, #156, KP-134). Sebelumnya: Baris perintah bun run render-massal di tabel Perintah lain (#151).`
+- Changeset: `Flag --blur-gerak N dan --sudut-rana S (motion blur sub-frame opt-in, hanya mp4 dan komposisi ber-subFrame) dan bagian Motion blur sub-frame: sudut rana bawaan 180, offset sampel, perata-rataan tmix, biaya N kali, penolakan kode 2, interaksi dengan cache dan paralel (F9/08, #157, KP-135). Sebelumnya: Flag --format mp4|webm|png|gif (F9/07, #156, KP-134).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -18,6 +18,8 @@ bun scripts/render.mjs <komposisi.html|URL> --out hasil.mp4 [opsi]
 | --- | --- | --- |
 | `--out F` | wajib | Berkas keluaran (`.mp4`, `.webm` untuk `--format webm`, `.gif` untuk `--format gif`, atau `.png` bersama `--still`); untuk `--format png` berupa **folder** urutan PNG. Folder tujuan dibuat otomatis bila belum ada. |
 | `--format F` | `mp4` | Format keluaran: `mp4` (H.264 + AAC, perilaku dan byte tidak berubah), `webm` (VP9 beralfa `yuva420p`, Opus bila `--audio`), `png` (folder `frame-<nomor>.png` beralfa), `gif` (palet dua-pass). Kombinasi tidak sah (mis. `--subtitle` dengan `webm`, `png`, atau `gif`) ditolak dengan kode keluar `2` sebelum Chromium diluncurkan. Rincian, syarat latar transparan, dan perilaku paralel/cache per format: [Format keluaran](#format-keluaran). |
+| `--blur-gerak N` | mati | Motion blur sub-frame (opt-in): tiap frame ditangkap `N` kali (bilangan bulat `2..16`) pada waktu pecahan di sekitar waktu frame lalu dirata-ratakan. Hanya `--format mp4` dan komposisi yang menyatakan `defineVideo({ subFrame: true })`; waktu render naik sekitar `N` kali. Tanpa flag ini semuanya (pesan, kunci cache, byte MP4) tidak berubah. Lihat [Motion blur sub-frame](#motion-blur-sub-frame). |
+| `--sudut-rana S` | `180` | Sudut rana (derajat, `1..360`): rana terbuka `S / 360` frame, dipusatkan pada waktu frame. Hanya bersama `--blur-gerak`; tanpa itu kode keluar `2`. |
 | `--props JSON` / `--props-file F` | `{}` | Props komposisi; pakai salah satu, harus objek JSON. Bila komposisi punya skema props (lihat `--skema-props`), props divalidasi dan diberi nilai bawaan sebelum Chromium diluncurkan. |
 | `--skema-props F` | `props.skema.json` di folder komposisi lokal, bila ada | Skema props bertipe ([props-skema.md](props-skema.md)): props divalidasi **sebelum Chromium diluncurkan** (juga `--still`); jenis salah, kunci wajib hilang, dan kunci tak dikenal menghentikan render dengan kode keluar `2` dan jalur kuncinya di pesan; nilai bawaan skema diterapkan ke props yang disuntikkan ke halaman, dipakai pekerja, dan masuk kunci cache segmen. `--skema-props` menggantikan berkas pendamping dan satu-satunya cara untuk komposisi `http(s)`. Tanpa skema, perilaku dan byte MP4 tidak berubah. Periksa tanpa render: `bun run props periksa`. |
 | `--dari N` / `--sampai M` | `0` / frame terakhir | Rentang frame (inklusif). Audio dan subtitle diselaraskan ke frame awal. |
@@ -29,7 +31,7 @@ bun scripts/render.mjs <komposisi.html|URL> --out hasil.mp4 [opsi]
 | `--bahasa KODE` | `ind` | Kode bahasa trek subtitle. |
 | `--paralel N` | `min(4, inti/2)`, minimal 1 | Jumlah pekerja (proses Chromium) yang merender segmen secara bersamaan, bilangan bulat `>= 1`. **Tidak memengaruhi keluaran**: MP4 sama persis untuk N berapa pun; serial adalah `--paralel 1`. Lihat [Render paralel dan segmen](#render-paralel-dan-segmen). Diabaikan (dengan peringatan) bersama `--still`. |
 | `--tangkap png\|jpeg` | `png` | Format tangkapan layar yang dialirkan ke encoder. `png`: lossless (bawaan, untuk rilis). `jpeg`: **draf pratinjau**, lossy (kualitas 95, sekitar 42 dB PSNR terhadap PNG pada contoh terukur), 6-38% lebih cepat; mencetak peringatan, jangan dipakai untuk rilis. Nilai lain atau bersama `--still`: kode keluar `2`. |
-| `--md5-tangkapan F` | - | Diagnostik: tulis ke `F` satu baris `nomor-frame md5` untuk setiap tangkapan frame (tidak termasuk pemanasan). Dipakai uji determinisme (bukti tangkapan sama untuk jumlah pekerja berbeda); tidak diperlukan untuk render biasa. |
+| `--md5-tangkapan F` | - | Diagnostik: tulis ke `F` satu baris `nomor-frame md5` untuk setiap tangkapan frame (tidak termasuk pemanasan; bersama `--blur-gerak N`: satu baris `<frame>.<sampel> md5` per tangkapan, N per frame). Dipakai uji determinisme (bukti tangkapan sama untuk jumlah pekerja berbeda); tidak diperlukan untuk render biasa. |
 | `--cache-segmen` | mati | Hanya `--format mp4` (format lain: diabaikan dengan peringatan). Simpan segmen video-saja (MPEG-TS) di cache berkunci dan pakai ulang hanya bila seluruh kunci sama; render ulang yang identik, atau lanjutan setelah gagal atau terhenti, melewati segmen yang sudah jadi. MP4 hasilnya byte-identik dengan render tanpa cache. Opt-in; dimatikan dengan peringatan bersama `--md5-tangkapan`, `--izinkan-jaringan`, komposisi `http(s)`, atau bila lingkungan tak bisa dibaca lengkap, dan diabaikan bersama `--still`. Lihat [Cache segmen](#cache-segmen). |
 | `--cache-dir DIR` | `.cache/awvd/segmen` | Folder cache segmen (relatif terhadap folder kerja). Diabaikan (dengan peringatan) tanpa `--cache-segmen`. |
 | `--cache-maks MB` | `2048` | Batas ukuran cache; setelah render yang berhasil, entri terlama (LRU) di luar yang dipakai render itu dihapus sampai di bawah batas. Bilangan `> 0`, selain itu kode keluar `2`. Diabaikan tanpa `--cache-segmen`. |
@@ -112,7 +114,7 @@ flowchart TD
 | Kelompok | Isi |
 | --- | --- |
 | Lingkungan | versi Chromium (dari browser yang dipakai probe) dan `playwright-core`; seluruh keluaran `ffmpeg -version` dan string versi libx264 yang dibaca dari keluaran encode uji; hash isi `render-segmen.mjs` dan `render-sesi.mjs` (parameter encode, tangkapan, pemblokiran jaringan); sidik font sistem (nama, ukuran, mtime setiap berkas yang dikenal `fc-list`, dan hasil `fc-match` untuk `sans-serif`, `serif`, `monospace`, `emoji`, `system-ui`); platform dan arsitektur; `TZ`, `LANG`, `LC_ALL`, `LANGUAGE` |
-| Masukan render | URL komposisi (jalur mutlak, termasuk query), props **persis** seperti teks JSON yang dibaca halaman, yaitu setelah nilai bawaan skema props diterapkan (urutan kunci berbeda berarti kunci berbeda; props hasil skema berurutan kanonik, jadi `{}` dan props eksplisit yang setara memakai entri yang sama), `width`/`height`/`fps`/`durationInFrames`, `--skala`, `--crf`, `--tangkap`, ukuran segmen |
+| Masukan render | URL komposisi (jalur mutlak, termasuk query), props **persis** seperti teks JSON yang dibaca halaman, yaitu setelah nilai bawaan skema props diterapkan (urutan kunci berbeda berarti kunci berbeda; props hasil skema berurutan kanonik, jadi `{}` dan props eksplisit yang setara memakai entri yang sama), `width`/`height`/`fps`/`durationInFrames`, `--skala`, `--crf`, `--tangkap`, ukuran segmen, dan, **hanya bila `--blur-gerak` dipakai**, jumlah sampel dan sudut rana (tanpa flag itu bidangnya tidak ada dan kunci sama persis dengan sebelumnya) |
 | Per segmen | rentang `dari`..`sampai` |
 
 **Berkas yang dimuat halaman: manifest per segmen, direkam saat render.** Kunci global tidak dapat memuat daftar berkas yang dibaca halaman, karena probe hanya melihat berkas yang dimuat saat halaman dibuka dan tidak melihat berkas yang dimuat malas per frame (mis. frame klip lewat `klipGambar`, atau `fetch` yang dipicu frame tertentu). Karena itu tiap pekerja merekam setiap permintaan `file:` yang dibuat proses Chromium-nya sepanjang hidupnya (muat halaman, pemanasan, semua frame): dokumen, skrip, CSS, `@import`, font, gambar, media, `fetch`, modul, iframe, dan permintaan worker, termasuk yang gagal atau berkas yang tidak ada. Saat selesai, ia menulis manifest `jalur`, `ada`, dan `sha256` ke `meta.json` entri. Entri sah hanya bila setiap berkas masih berisi hal yang sama dan berkas yang dulu tidak ada masih tidak ada. Karena komposisi deterministik, eksekusi yang membaca isi berkas yang sama membaca berkas yang sama dan menghasilkan piksel yang sama. Akibatnya mengubah berkas yang hanya dimuat dari frame tertentu hanya membatalkan segmen yang memuatnya, sedangkan HTML, `runtime.js`, atau aset yang dimuat di setiap segmen membatalkan semuanya. Pengukuran (Chromium 158): `request` konteks Playwright mencakup semua jenis di atas.
@@ -173,9 +175,30 @@ flowchart LR
 
 Diuji di `scripts/uji-format-keluaran.mjs` (`bun run uji:format-keluaran`): properti tiap format lewat `ffprobe`, piksel alfa terdekode, determinisme per byte per format (termasuk png untuk 1 dan 3 pekerja), kombinasi tidak sah, kunci png, dan `--format mp4` sama dengan bawaan.
 
+## Motion blur sub-frame
+
+`--blur-gerak N` menggabungkan `N` tangkapan pada waktu pecahan menjadi satu frame, sehingga pan kamera cepat (`window.Kamera`) dan gerak elemen besar tidak tampak tersendat. Opt-in sepenuhnya: **tanpa `--blur-gerak`, pesan, kunci cache segmen, dan byte MP4 sama persis dengan sebelum flag ini ada** (dibuktikan dengan membandingkan md5 render yang sama dari `main` dan dari cabang fitur, termasuk kunci cache lewat uji).
+
+```mermaid
+flowchart LR
+    A["Probe: window.video.subFrame?"] -->|tidak| X["Kode 2, sebelum pekerja"]
+    A -->|ya| B["Tiap frame n:<br/>N tangkapan pada n + offset(k)"]
+    B --> C["ffmpeg tmix (rata) -> 1 frame<br/>fps x N masuk, fps keluar"]
+    C --> D["Encode x264 yang sama,<br/>gabung segmen, audio"]
+```
+
+- **Syarat komposisi.** Komposisi harus menyatakan `defineVideo({ subFrame: true })` ([api-runtime.md](api-runtime.md#frame-pecahan-subframe)). Komposisi tanpa itu ditolak dengan kode keluar `2` dan pesan yang menyebut `subFrame: true`, setelah probe dan sebelum pekerja segmen diluncurkan (pernyataan itu hanya terbaca setelah halaman dibuka); tanpa berkas keluaran dan kunci. Templat contoh: `templates/kanvas-kontinu` (keluarannya tanpa flag tidak berubah).
+- **Sudut rana.** Rana terbuka `s = --sudut-rana / 360` frame, **dipusatkan** pada waktu frame; bawaan `180` derajat (`s = 0,5`, setara kamera film) dan batas `1..360`. Interval rana dibagi `N` bagian sama, sampel ke-k (k = 0..N-1) diambil di tengah bagiannya: `offset(k) = ((2k + 1) / (2N) - 1/2) x s` frame. Offset simetris, berbobot rata, dan seluruhnya dalam `[-s/2, s/2]`, jadi frame pecahan tetap dalam `[n - 0,5; n + 0,5]` (rentang yang diterima `renderFrame`). Karena dipusatkan, benda diam tidak bergeser dan benda bergerak lurus tampil dengan jejak `v x s` piksel di sekitar posisinya pada frame n.
+- **Perata-rataan.** N tangkapan PNG dialirkan ke ffmpeg pada laju `fps x N`; `tmix` (bobot 1 semua) merata-ratakan jendela N tangkapan dalam bilangan bulat 8 bit, hanya keluaran ke-N tiap kelompok yang dipertahankan, dan filter dan encode berikutnya sama dengan jalur tanpa blur. Rata-rata dihitung pada nilai sRGB (gamma), bukan cahaya linear, seperti pencampuran frame pada kebanyakan penyunting video: jejak benda terang di atas latar gelap sedikit lebih gelap daripada rana fisik. Benda diam menghasilkan MP4 yang **sama byte** dengan tanpa blur.
+- **Biaya.** N kali tangkapan dan render per frame (waktu render sekitar N kali; lihat [batasan.md](batasan.md)); pemanasan tetap dua frame.
+- **Format dan flag lain.** Hanya `--format mp4`. Ditolak sebelum Chromium (kode `2`): `--blur-gerak` di luar `2..16` atau bukan bilangan bulat, `--sudut-rana` di luar `1..360` atau tanpa `--blur-gerak`, `--still`, dan `--format webm|png|gif` (alfa tidak dirata-ratakan benar tanpa pra-kali, dan webm/gif serial). `--audio`, `--subtitle`, `--kenyaringan`, `--skala`, `--crf`, `--dari`/`--sampai`, dan `--tangkap` bekerja seperti biasa (tangkapan `jpeg` tetap draf lossy).
+- **`--paralel` dan cache.** Segmen tetap berisi frame utuh dan tiap pekerja mengambil seluruh N tangkapan sebuah frame, sehingga MP4 byte-identik untuk `--paralel` berapa pun dan antar-render. Kunci cache segmen memuat `N` dan sudut rana hanya bila `--blur-gerak` dipakai; tanpa flag kuncinya tidak berubah. Segmen blur tidak dipakai render tanpa blur, dengan N lain, atau dengan sudut lain.
+
+Diuji di `scripts/uji-blur-gerak.mjs` (`bun run uji:blur-gerak`): protokol runtime dan perilaku helper pada frame pecahan, panjang jejak untuk tiga pasangan kecepatan x sudut (toleransi 2,5 px), benda diam identik, determinisme dan `--paralel 1` vs `3`, kunci dan hit cache, serta penolakan kode 2.
+
 ## Kode keluar
 
-Kode keluar `0` bila berhasil, `2` untuk argumen tidak valid (termasuk props yang tidak sah menurut skema props atau skema props yang tidak sah atau hilang, selalu sebelum Chromium diluncurkan; `--paralel` bukan bilangan bulat `>= 1`, `--cache-maks` bukan bilangan `> 0`, `--tangkap` selain `png`/`jpeg`, dan `--format` tidak valid atau kombinasi flag yang tidak sah untuk format itu; lihat [Format keluaran](#format-keluaran)), `3` bila ada permintaan jaringan yang diblokir (lihat di bawah), `4` bila `--out` sedang dikunci render lain (lihat [Kunci berkas keluaran](#kunci-berkas-keluaran)), `1` untuk galat saat render lainnya (termasuk halaman tanpa `window.video` setelah 15 detik, `@font-face` yang gagal dimuat, satu pekerja segmen yang gagal, dan gabungan segmen yang gagal verifikasi), `130` bila dihentikan Ctrl+C (SIGINT) dan `143` bila dihentikan SIGTERM.
+Kode keluar `0` bila berhasil, `2` untuk argumen tidak valid (termasuk props yang tidak sah menurut skema props atau skema props yang tidak sah atau hilang, selalu sebelum Chromium diluncurkan; `--paralel` bukan bilangan bulat `>= 1`, `--cache-maks` bukan bilangan `> 0`, `--tangkap` selain `png`/`jpeg`, `--format` tidak valid atau kombinasi flag yang tidak sah untuk format itu; lihat [Format keluaran](#format-keluaran), dan `--blur-gerak` atau `--sudut-rana` tidak sah, atau `--blur-gerak` pada komposisi tanpa `subFrame: true`; lihat [Motion blur sub-frame](#motion-blur-sub-frame)), `3` bila ada permintaan jaringan yang diblokir (lihat di bawah), `4` bila `--out` sedang dikunci render lain (lihat [Kunci berkas keluaran](#kunci-berkas-keluaran)), `1` untuk galat saat render lainnya (termasuk halaman tanpa `window.video` setelah 15 detik, `@font-face` yang gagal dimuat, satu pekerja segmen yang gagal, dan gabungan segmen yang gagal verifikasi), `130` bila dihentikan Ctrl+C (SIGINT) dan `143` bila dihentikan SIGTERM.
 
 ## Kunci berkas keluaran
 
@@ -224,6 +247,10 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run uji` | Seluruh uji otomatis | [README](../README.md#perintah-utama) |
 
 ## Changelog
+
+### 2026-12-06 - v1.17.0
+
+- Flag `--blur-gerak N` dan `--sudut-rana S` serta bagian Motion blur sub-frame (F9/08, #157, KP-135): N tangkapan pecahan per frame dirata-ratakan `tmix`, sudut rana bawaan 180 derajat dipusatkan, hanya mp4 dan komposisi `subFrame: true`, biaya sekitar N kali, penolakan kode 2, N dan sudut masuk kunci cache hanya bila dipakai; `--md5-tangkapan` per tangkapan; kode keluar 2 diperluas. Perilaku tanpa flag tidak berubah.
 
 ### 2026-12-06 - v1.16.0
 

@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.7.0`
+- Version: `v1.8.0`
 - Last updated: `2026-12-06`
-- Changeset: `Alur render: format keluaran --format mp4|webm|png|gif (webm beralfa serial, png paralel, gif dua-pass; hanya mp4 memakai gabung segmen dan cache; tangkapan berlatar transparan untuk webm dan png; F9/07, #156, KP-134). Sebelumnya: kunci berkas keluaran <out>.lock diambil sebelum Chromium; render kedua ke --out yang sama keluar kode 4 (F9/01, #150, KP-128).`
+- Changeset: `Motion blur sub-frame opt-in `--blur-gerak N`: Alur render (diagram dan paragraf), Protokol window.video dan renderFrame (`subFrame`, frame pecahan), dan Aturan determinisme (offset sampel dan perata-rataan tetap; F9/08, #157, KP-135). Sebelumnya: Alur render: format keluaran --format mp4|webm|png|gif (F9/07, #156, KP-134).`
 
 Dokumen ini menjelaskan cara awvd bekerja: dari komposisi web sampai MP4, kontrak antara komposisi dan renderer, aturan yang menjaga hasil tetap deterministik, serta peran awvd sebagai upstream bagi repo proyek video. Referensi rinci ada di [api-runtime.md](api-runtime.md) dan [cli.md](cli.md).
 
@@ -40,6 +40,17 @@ flowchart LR
 ```
 
 `webm` dan `png` meminta sesi browser menjadikan latar bawaan halaman transparan (`bukaSesi({ transparan: true })`, satu panggilan CDP; tanpa itu jalur tangkapan tidak berubah), sehingga komposisi tanpa `background` pada `html`/`body` menghasilkan alfa asli. `webm` dan `gif` dirender serial sebagai satu segmen utuh (tanpa penggabungan wadah, jadi `--paralel` diabaikan); `png` memakai segmen tetap yang sama dengan mp4 dan tiap pekerja menulis berkas `frame-<nomor>.png` ke folder sementara yang dipasang atomik setelah lengkap. Kombinasi flag yang tidak sah ditolak sebelum Chromium (kode keluar 2). Rincian: [cli.md](cli.md#format-keluaran).
+
+**Motion blur sub-frame (`--blur-gerak N`, opt-in, hanya mp4; bawaan mati = seluruh alur di atas tanpa perubahan).** Untuk komposisi yang menyatakan `defineVideo({ subFrame: true })`, tiap frame ditangkap N kali pada waktu pecahan di sekitar waktu frame, lalu N tangkapan dirata-ratakan menjadi satu frame sebelum encode yang sama:
+
+```mermaid
+flowchart LR
+    S["Frame n"] --> K["N tangkapan pada frame<br/>n + offset(k), k = 0..N-1<br/>renderFrame(f, pecahan)"]
+    K --> I["ffmpeg pada fps x N:<br/>tmix bobot rata, ambil tiap N"]
+    I --> E["Filter dan x264 yang sama<br/>satu frame per n"]
+```
+
+`render.mjs` membaca pernyataan `subFrame` di probe (sebelum pekerja; komposisi tanpa itu ditolak dengan kode keluar 2) dan menolak lebih dulu, sebelum Chromium, `--blur-gerak` di luar 2..16, `--sudut-rana` di luar 1..360, `--still`, dan `--format` selain mp4. Pekerja segmen mengirim N tangkapan per frame ke ffmpeg dengan laju masukan `fps x N`; filter `tmix` (bobot 1 semua, pembagi tetap, bilangan bulat 8 bit) merata-ratakan jendela N tangkapan, hanya keluaran ke-N tiap kelompok yang dipertahankan, dan PTS kembali ke kelipatan frame, sehingga segmen tetap (berisi frame utuh) tidak bergantung segmen lain dan penggabungan segmen, verifikasi PTS, audio, dan cache berjalan seperti biasa. N dan sudut rana masuk kunci cache segmen hanya bila dipakai. Rincian flag, sudut rana, dan biaya ada di [cli.md](cli.md#motion-blur-sub-frame) dan [batasan.md](batasan.md).
 
 Dengan `--cache-segmen` (opt-in), `render.mjs` mencari tiap segmen di cache sebelum meluncurkan pekerja: segmen yang kunci globalnya (lingkungan, props, konfigurasi, flag, ukuran segmen) dan rentangnya sama, serta manifest berkas yang dimuat halaman (direkam pekerja saat render, sha256) masih cocok, diambil dari cache tanpa Chromium dan ffmpeg; sisanya dirender pekerja lalu disimpan atomik segera setelah selesai. Hasil akhirnya byte-identik dengan render tanpa cache karena segmen yang sama dikunci oleh semua masukan yang memengaruhi byte-nya dan gabungan tetap diverifikasi. Kunci, fail-safe, dan integritasnya ada di [cli.md](cli.md#cache-segmen).
 
@@ -93,8 +104,9 @@ sequenceDiagram
 | Elemen | Arah | Isi |
 | --- | --- | --- |
 | `window.videoProps` | renderer ke komposisi | Objek props dari `--props`/`--props-file`, disuntik sebelum skrip halaman berjalan; tersedia sebagai `ctx.props` di `render`. Bila komposisi punya skema props (`props.skema.json` atau `--skema-props`), yang disuntik adalah props **setelah** divalidasi dan diberi nilai bawaan oleh `render.mjs`, sebelum Chromium diluncurkan ([props-skema.md](props-skema.md)). Saat pratinjau datang dari `?props=` (tidak divalidasi). |
-| `window.video` | komposisi ke renderer | `{ width, height, fps, durationInFrames, renderFrame(n) }`. Renderer menunggu paling lama 15 detik; tanpa itu render gagal dengan kode keluar `1`. Keempat angka harus positif. |
+| `window.video` | komposisi ke renderer | `{ width, height, fps, durationInFrames, subFrame, renderFrame(n, opsi) }`. Renderer menunggu paling lama 15 detik; tanpa itu render gagal dengan kode keluar `1`. Keempat angka harus positif. `subFrame` (boolean, bawaan `false`) menyatakan komposisi aman menerima frame pecahan; bukan bagian konfigurasi yang masuk kunci cache. |
 | `renderFrame(n)` | renderer memanggil | Membulatkan `n`, menolak di luar `0..durationInFrames-1`, dan berjalan berurutan (satu pada satu waktu). Boleh `async`; renderer menunggu hasilnya. |
+| `renderFrame(f, { pecahan: true })` | renderer memanggil, hanya untuk `--blur-gerak` | Memakai `f` pecahan apa adanya (`ctx.frame` dan `ctx.detik = f / fps`), hanya bila komposisi menyatakan `subFrame: true`; selain itu ditolak dengan galat jelas. Rentang sama dengan `renderFrame(n)` (`Math.round(f)` di `0..durationInFrames-1`). Tanpa opsi itu perilaku lama tidak berubah. Perilaku helper pada frame pecahan: [api-runtime.md](api-runtime.md#frame-pecahan-subframe). |
 
 Langkah renderer sesudah `window.video` siap: viewport diatur ke `width` x `height` komposisi; renderer memuat eksplisit setiap `@font-face` (`FontFace.load()` untuk semua `document.fonts`; render gagal bila ada yang gagal dimuat), menunggu `document.fonts.ready` dan semua `<img>` (render gagal bila ada gambar rusak); tiap frame ditangkap sebagai PNG lewat CDP dengan `clip.scale` = `max(--skala, 1)` (layout tetap, raster dibuat ulang tajam untuk skala di atas 1); untuk `--skala` di bawah 1 `ffmpeg` memperkecil tangkapan skala 1 ke ukuran akhir (lanczos), karena `clip.scale` di bawah 1 menghasilkan raster yang berbeda acak pada batas tile; PNG dialirkan ke stdin ffmpeg tanpa berkas sementara. Chromium diluncurkan dengan `--disable-partial-raster` (raster parsial membuat piksel frame bergantung pada riwayat tangkapan; KP-116). Sebelum frame pertama setiap segmen, dua frame pemanasan dirender dan ditangkap lalu dibuang; sebelum raster penuh, dua tangkapan pertama sebuah proses Chromium bisa berbeda beberapa piksel dari frame yang sama di tengah proses, kini terukur nol dan pemanasan tetap sebagai jaring pengaman. `--tangkap jpeg` mengganti PNG dengan JPEG hanya untuk pratinjau draf. Mode `--still N` menjalankan pemanasan yang sama lalu `renderFrame(N)` satu kali dan menyimpan PNG.
 
@@ -107,6 +119,7 @@ Mode URL untuk pratinjau dan debug (tanpa query, halaman diam menunggu renderer)
 Dua render dari komposisi dan props yang sama harus menghasilkan frame identik (diverifikasi oleh `bun run uji` lewat `framemd5`), untuk jumlah pekerja `--paralel` berapa pun: MP4 byte-identik dan tangkapan PNG per frame sama dengan tangkapan berurutan satu proses (diverifikasi oleh `scripts/uji-render-paralel.mjs`). Syaratnya ada di renderer: segmen berukuran tetap, `-threads` x264 dipatok, raster penuh, dan pemanasan 2 frame ([cli.md](cli.md#render-paralel-dan-segmen)); `scripts/uji-independensi-frame.mjs` menguji bahwa tangkapan sebuah frame sama untuk urutan tangkapan apa pun; komposisi hanya perlu mematuhi aturan di bawah. Pelanggaran yang jelas (waktu nyata, acak tak ber-seed, timer, CSS animation atau transition, URL non-lokal, komposisi tanpa `defineVideo`) dapat ditangkap lebih awal, tanpa browser, oleh `bun run lint-komposisi` ([lint-komposisi.md](lint-komposisi.md)); lint heuristik dan tidak menggantikan uji determinisme.
 
 - Seluruh gerak hanya berasal dari `frame` atau `ctx.detik`.
+- Motion blur sub-frame (`--blur-gerak`) tidak melonggarkan aturan ini: `render(frame)` tetap fungsi murni dari `frame`, yang kini boleh pecahan. Sampel berada pada offset tetap `((2k + 1) / (2N) - 1/2) x sudut / 360` frame (k = 0..N-1; simetris, berbobot rata), dihitung dari N dan sudut saja, dan perata-rataannya bilangan bulat dengan pembagi tetap di ffmpeg (`tmix`); jadi dua render, `--paralel` berapa pun, dan render dari cache menghasilkan MP4 byte-identik (diuji `scripts/uji-blur-gerak.mjs`). Komposisi yang menyatakan `subFrame: true` bertanggung jawab agar `render` benar-benar kontinu dari waktu.
 - Jangan pakai `Date.now()`, `performance.now()`, `setTimeout`/`setInterval`, atau `requestAnimationFrame` untuk menggerakkan animasi.
 - Jangan pakai `Math.random()`; pakai `acak(seed)`.
 - Jangan pakai CSS animation atau transition; runtime menyuntikkan aturan yang mematikannya.
@@ -180,6 +193,10 @@ Prasyarat (Bun, `ffmpeg`, Chromium untuk Playwright) sama dengan [Mulai cepat di
 - Panduan video formal untuk pemerintah dan swasta mengikuti standar dokumen formal internal AhliWeb; awvd menjadi alat render videonya.
 
 ## Changelog
+
+### 2026-12-06 - v1.8.0
+
+- Alur render: diagram dan paragraf Motion blur sub-frame (`--blur-gerak N`, N tangkapan pecahan per frame dirata-ratakan `tmix`, hanya mp4; F9/08, #157, KP-135). Protokol: `window.video.subFrame` dan `renderFrame(f, { pecahan: true })`. Aturan determinisme: offset sampel tetap dan perata-rataan bilangan bulat. Alur bawaan tanpa flag tidak berubah.
 
 ### 2026-12-06 - v1.7.0
 
