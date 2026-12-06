@@ -49,7 +49,7 @@ const MAKS_SAMPEL = 20000;
 // ------------------------------------------------------------------ halaman
 /**
  * Dijalankan di halaman (sesi.evaluasi(kumpulkanKotakTeks, { lebar, tinggi })). Mengembalikan objek JSON-aman:
- *   { kotak: [{ sel, x, y, w, h, fontPx, bobot, warna: [r,g,b,a], opasitas, izin: [teks...], cuplikan,
+ *   { kotak: [{ sel, jejak (tag dan urutan saudara dari body), x, y, w, h, fontPx, bobot, warna: [r,g,b,a], opasitas, izin: [teks...], cuplikan,
  *              isi (teks penuh), caption (di bawah data-caption atau data-cek-caption),
  *              terpotong (dipotong leluhur ber-overflow > 1 px) }],
  *     gambar: jumlah elemen gambar/svg/canvas/video yang tampak,
@@ -79,6 +79,15 @@ export function kumpulkanKotakTeks({ lebar, tinggi }) {
       a = a.parentElement;
     }
     return bagian.join(">");
+  }
+
+  // jejak struktural dari <body>: tag dan urutan di antara semua saudara elemen, identitas blok antar frame
+  function jejak(el) {
+    const bagian = [];
+    for (let a = el; a && a !== document.body && a.parentElement; a = a.parentElement) {
+      bagian.unshift(a.tagName.toLowerCase() + Array.prototype.indexOf.call(a.parentElement.children, a));
+    }
+    return bagian.join("/");
   }
 
   function urai(w) {
@@ -165,7 +174,7 @@ export function kumpulkanKotakTeks({ lebar, tinggi }) {
     } else warna = urai(cs.color);
     const isi = teks.map((n) => n.nodeValue.trim()).join(" ").replace(/\s+/g, " ");
     kotak.push({
-      sel: selektor(el),
+      sel: selektor(el), jejak: jejak(el),
       x: bulat(x0), y: bulat(y0), w: bulat(x1 - x0), h: bulat(y1 - y0),
       fontPx: bulat(parseFloat(cs.fontSize) * skala),
       bobot: parseInt(cs.fontWeight, 10) || 400,
@@ -599,28 +608,52 @@ export function analisisSapuan(p) {
     k.x >= -TOLERANSI_PX && k.y >= -TOLERANSI_PX && k.x + k.w <= lebar + TOLERANSI_PX && k.y + k.h <= tinggi + TOLERANSI_PX;
 
   // ---- pelacakan blok
+  // Kunci blok = jejak struktural elemen (bila ada); sampel lama tanpa jejak memakai selektor + urutan
+  // di antara selektor yang sama. Blok yatim (kuncinya tak lagi dipakai, mis. adegan lain dilepas dari
+  // DOM sehingga urutan saudara bergeser) disambung ke elemen baru dengan selektor dan teks persis sama.
   const aktif = new Map();
   const semuaBlok = [];
   for (const s of sampel) {
-    const hadir = new Set();
     const hitung = new Map();
+    const dipakai = new Set();
+    const baru = [];
     for (const k of s.kotak) {
       if (k.caption || !k.isi || k.warna[3] * k.opasitas < ALFA_TAMPAK) continue;
-      const n = hitung.get(k.sel) || 0;
-      hitung.set(k.sel, n + 1);
-      const kunci = k.sel + "|" + n;
-      hadir.add(kunci);
-      let b = aktif.get(kunci);
-      if (b && !bersambung(b.teksTerakhir, k.isi)) { aktif.delete(kunci); b = undefined; }
+      let kunci;
+      if (k.jejak !== undefined) kunci = "j|" + k.jejak;
+      else {
+        const n = hitung.get(k.sel) || 0;
+        hitung.set(k.sel, n + 1);
+        kunci = k.sel + "|" + n;
+      }
+      const b = aktif.get(kunci);
+      if (b && bersambung(b.teksTerakhir, k.isi)) { dipakai.add(kunci); catat(b, s, k); } else baru.push({ k, kunci });
+    }
+    const yatim = () => [...aktif.entries()].filter(([kn]) => !dipakai.has(kn));
+    const tambah = [];
+    for (const { k, kunci } of baru) {
+      let b;
+      if (k.jejak !== undefined) {
+        const y = yatim().find(([kn, c]) => c.sel === k.sel && c.teksTerakhir === k.isi && !tambah.some((t) => t.asal === kn));
+        if (y) { tambah.push({ asal: y[0], kunci, b: y[1] }); b = y[1]; }
+      }
       if (!b) {
         b = { sel: k.sel, izin: k.izin || [], mulai: s.frame, entri: [] };
-        aktif.set(kunci, b);
         semuaBlok.push(b);
+        tambah.push({ asal: null, kunci, b });
       }
-      b.teksTerakhir = k.isi;
-      b.entri.push({ frame: s.frame, isi: k.isi, utuhPosisi: utuhDi(k), kotak: k });
+      catat(b, s, k);
     }
-    for (const kunci of [...aktif.keys()]) if (!hadir.has(kunci)) aktif.delete(kunci);
+    // tutup yang tak hadir atau diganti; pasang kunci baru
+    const hidup = new Map();
+    for (const kn of dipakai) hidup.set(kn, aktif.get(kn));
+    for (const t of tambah) hidup.set(t.kunci, t.b);
+    aktif.clear();
+    for (const [kn, b] of hidup) aktif.set(kn, b);
+  }
+  function catat(b, s, k) {
+    b.teksTerakhir = k.isi;
+    b.entri.push({ frame: s.frame, isi: k.isi, utuhPosisi: utuhDi(k), kotak: k });
   }
 
   // ---- aturan durasi baca dan tak pernah utuh

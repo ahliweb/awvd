@@ -300,6 +300,32 @@ daftar("sapuan murni: teks ketik satu blok; angka berjalan satu blok; ganti teks
   tegas(ganti.blok.length === 2, `ganti teks: ${ganti.blok.length} blok`);
 });
 
+daftar("sapuan murni: peralihan antar adegan berselektor kembar tidak memecah blok (jejak struktural, #185)", () => {
+  // dua adegan berjudul selektor sama; tumpuk: adegan 1 di jejak "div0/div0/h20", adegan 2 di "div0/div1/h20"
+  const j1 = "div0/div0/h20", j2 = "div0/div1/h20", j2geser = "div0/div0/h20";
+  const sel = "div#k>div.s>h2.t";
+  const A = "Judul adegan pertama", B = "Judul adegan kedua";
+  const kotakPer = [];
+  for (let i = 0; i < 40; i++) {
+    const k = [];
+    if (i < 20) k.push(kt(sel, A, { jejak: j1 })); // adegan 1 tampil, lalu dilepas dari DOM
+    if (i >= 15 && i < 20) k.push(kt(sel, B, { jejak: j2, opasitas: 0.4 })); // pudar masuk saat tumpuk
+    if (i >= 20) k.push(kt(sel, B, { jejak: j2geser })); // adegan 1 lepas: adegan 2 bergeser ke urutan 0
+    kotakPer.push(k);
+  }
+  const h = sapu(kotakPer, { langkah: 6 });
+  tegas(h.blok.length === 2, `dua blok, bukan serpihan: ${JSON.stringify(h.blok)}`);
+  tegas(kodeDari(h).length === 0, `tanpa temuan palsu: ${kodeDari(h)}`);
+  const b = h.blok.find((x) => x.teks === B);
+  tegas(b && b.mulai === 15 * 6 && b.akhir === 39 * 6, `blok kedua utuh sepanjang hidupnya: ${JSON.stringify(b)}`);
+  // kilasan singkat sungguhan tetap ditandai (utuh 4 sampel x 6 frame = 0,8 s < minimum)
+  const kilas = sapu(Array.from({ length: 30 }, (_, i) => (i >= 10 && i < 14 ? [kt("div#kilas", "Kilasan singkat sungguhan", { jejak: "div1" })] : [])), { langkah: 6 });
+  tegas(kodeDari(kilas).join() === "teks-singkat", `kilasan singkat: ${kodeDari(kilas)}`);
+  // sampel lama tanpa jejak: perilaku selektor + urutan tidak berubah
+  const lama = sapu(Array.from({ length: 30 }, () => [kt("div#lama", "Tanpa jejak")]));
+  tegas(lama.blok.length === 1 && !kodeDari(lama).length, "tanpa jejak");
+});
+
 daftar("sapuan murni: tidak pernah utuh (terpotong, keluar kanvas, redup), caption dan teks tak tampak dilewati, izin", () => {
   const per = (extra) => Array.from({ length: 30 }, () => extra());
   const h = sapu(per(() => [
