@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.17.0`
+- Version: `v1.18.0`
 - Last updated: `2026-12-06`
-- Changeset: `Flag --blur-gerak N dan --sudut-rana S (motion blur sub-frame opt-in, hanya mp4 dan komposisi ber-subFrame) dan bagian Motion blur sub-frame: sudut rana bawaan 180, offset sampel, perata-rataan tmix, biaya N kali, penolakan kode 2, interaksi dengan cache dan paralel (F9/08, #157, KP-135). Sebelumnya: Flag --format mp4|webm|png|gif (F9/07, #156, KP-134).`
+- Changeset: `Baris perintah bun run potong-senyap di tabel Perintah lain (#152). Sebelumnya: Flag --blur-gerak N dan --sudut-rana S (motion blur sub-frame opt-in, hanya mp4 dan komposisi ber-subFrame) dan bagian Motion blur sub-frame: sudut rana bawaan 180, offset sampel, perata-rataan tmix, biaya N kali, penolakan kode 2, interaksi dengan cache dan paralel (F9/08, #157, KP-135).`
 
 Referensi CLI `scripts/render.mjs` (`bun run render`). Alur di balik perintah ini ada di [arsitektur.md](arsitektur.md).
 
@@ -237,6 +237,7 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run ketukan <audio> [--fps N] [--out ketukan.json]` | Deteksi onset dan ketukan musik (fluks spektral, tempo autokorelasi) menjadi `ketukan.json` berisi tempo, ketukan, dan onset dalam detik dan frame untuk sinkron potongan | [ketukan.md](ketukan.md) |
 | `bun run ketukan audit <timeline.json> <ketukan.json> [--ambang-ms N] [--json] [--rapatkan --out F]` | Audit awal butir timeline (track video, overlay, teks, awal transisi) terhadap ketukan terdekat: selisih ms bertanda, kode keluar 0, 1 (melebihi ambang), 2 (masukan tidak sah); `--rapatkan` menulis timeline yang digeser ke ketukan dan divalidasi, tanpa menimpa sumber | [ketukan.md](ketukan.md#audit-potongan-terhadap-ketukan) |
 | `bun run analisis-audio <audio> [--fps N] [--out F] [--pita N] [--ambang-db D] [--senyap-min-ms M]` | Analisis audio per frame: level RMS, energi pita logaritmik, dan interval senyap sebagai `analisis-audio.json` berbilangan bulat; helper komposisi `window.AnalisisAudio` (`scripts/analisis-audio.js`). Kode keluar 0, 2 (argumen tidak valid), 1 (galat dekode). Rincian: [analisis-audio.md](analisis-audio.md). |
+| `bun run potong-senyap <analisis-audio.json \| audio> [--timeline F --butir ID --out F]` | Rencana potong jeda senyap deterministik (frame bilangan bulat) dan penerapan ke satu butir klip `timeline.json` yang divalidasi sebelum ditulis | [potong-senyap.md](potong-senyap.md) |
 | `bun run timeline periksa [timeline.json] [--klip-props F] [--ketat] [--json] [--draf]` | Validator `timeline.json` (skema 1) fail-closed: skema, rujukan ke `aset.json` dan `sumber.json` nyata, tumpang tindih dan transisi, waktu klip, audio, atribusi, kutipan; kode keluar 2 untuk timeline tidak valid. Tidak menulis berkas; render menyusul | [timeline.md](timeline.md) |
 | `bun run reframe periksa <reframe.json> [--durasi N]`, `bun run reframe saran <video> [--keluar 1080x1920] [--fps N] [--out reframe.json]` | Reframe 16:9 ke 9:16: validasi `reframe.json` (skema, teks sumber terpotong, teks keluaran di area aman 9:16) dan saran keyframe fokus heuristik tanpa model (opsional, wajib ditinjau) | [reframe.md](reframe.md) |
 | `bun run pelajari <video-lokal> --sumber-sah CARA` | Statistik gaya dari video lokal yang sah dimiliki (ritme potongan, palet, kenyaringan, pola); laporan JSON/Markdown | [pelajari-reaction.md](pelajari-reaction.md) |
@@ -247,6 +248,10 @@ Sebelum frame pertama renderer memuat eksplisit setiap `@font-face` (`FontFace.l
 | `bun run uji` | Seluruh uji otomatis | [README](../README.md#perintah-utama) |
 
 ## Changelog
+
+### 2026-12-06 - v1.18.0
+
+- Tabel Perintah lain memuat `bun run potong-senyap` (rencana potong jeda senyap, #152); `render.mjs` tidak berubah.
 
 ### 2026-12-06 - v1.17.0
 

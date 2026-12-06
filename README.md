@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.58.0`
+- Version: `v2.59.0`
 - Last updated: `2026-12-06`
-- Changeset: `§Perintah utama: `bun run render --blur-gerak N [--sudut-rana S]` (motion blur sub-frame opt-in, #157) dan `bun run uji:blur-gerak`; §Struktur repo: uji blur-gerak dan templat kanvas-kontinu ber-subFrame; indeks arsitektur.md v1.8.0, api-runtime.md v1.9.0, cli.md v1.17.0, batasan.md v1.15.0, log-keputusan.md v1.57.0, docs/README.md v1.45.0. Sebelumnya: §Perintah utama: bun run potong-senyap (#152) dan uji potong-senyap; §Struktur repo: scripts/potong-senyap.mjs; indeks potong-senyap.md v1.0.0, timeline.md v1.6.0, log-keputusan.md v1.56.0, docs/README.md v1.44.0.`
+- Changeset: `Penutupan F9: indeks roadmap.md v1.30.0, cli.md v1.18.0, riset-rujukan-eksternal.md v1.2.1, analisis-audio.md v1.0.1, AGENTS.md v1.12.0, docs/README.md v1.46.0; kalimat efek audio yang tertulis dua kali di baris bun run audio dihapus satu. Sebelumnya: §Perintah utama: `bun run render --blur-gerak N [--sudut-rana S]` (motion blur sub-frame opt-in, #157) dan `bun run uji:blur-gerak`; §Struktur repo: uji blur-gerak dan templat kanvas-kontinu ber-subFrame; indeks arsitektur.md v1.8.0, api-runtime.md v1.9.0, cli.md v1.17.0, batasan.md v1.15.0, log-keputusan.md v1.57.0, docs/README.md v1.45.0.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -78,7 +78,7 @@ Server statis apa pun juga bisa dipakai. Satu frame saja: `?frame=60`. Props pra
 - `bun run timeline periksa [timeline.json]`: validator `timeline.json` (skema 1) fail-closed sebelum Chromium: skema, rujukan ke `aset.json` dan `sumber.json` nyata, tumpang tindih dan transisi, waktu klip, audio, atribusi, dan kebijakan kutipan; kode keluar 2 untuk timeline tidak valid. Render: `bun templates/timeline/siapkan.mjs <timeline.json> --out DIR` (ekstraksi klip, validasi `--ketat`, aset) lalu `bun run render templates/timeline/index.html --props-file DIR/props.json --out ...`; audio lewat `bun run audio -- --timeline` ([docs/timeline.md](docs/timeline.md#templat-render); alur lengkap dari menulis sampai MP4 bersuara: [Alur ujung ke ujung](docs/timeline.md#alur-ujung-ke-ujung)). Uji: `bun run uji:templat-timeline` (ikut `bun run uji`).
 - `bun run penyunting <timeline.json> [--port N] [--buka] [--draf] [--cache DIR] [--timpa]`: penyunting pratinjau lokal untuk `timeline.json`: scrubber, daftar track, panel masalah dari validator, frame yang identik piksel dengan `render.mjs --still`, dan penyuntingan dasar (pindah, potong butir sederhana, ubah durasi, urungkan, ulangi; semua dapat dilakukan tanpa seret, hanya dengan papan ketik). Ekspor menulis `<nama>.sunting.json` di folder sumber (`--timpa` menimpa sumber) **hanya bila validator lolos**, secara atomik; jalur keluaran hanya ditentukan CLI. Tombol **Unduh cadangan** (papan ketik, tanpa pintasan karakter global) mengunduh `<nama>.sunting.json` langsung dari peramban, identik byte demi byte dengan ekspor, untuk dipakai bila server gagal menulis; timeline yang ditolak validator tetap bisa diunduh dengan peringatan yang diumumkan. Server `Bun.serve` hanya mendengarkan `127.0.0.1` dengan token sesi, mencetak URL `http://127.0.0.1:<port>/?token=...` ([docs/penyunting.md](docs/penyunting.md#kondisi-nyata-55), alur: [docs/timeline.md](docs/timeline.md#menyunting-secara-visual)). Uji: `bun run uji:penyunting` (ikut `bun run uji`).
 - `bun run segmentasi periksa [--model ID] [--jalur BERKAS]` dan `bun run segmentasi daftar [--json]`: pemeriksa lingkungan hapus latar lokal (modul `scripts/segmentasi-lib.js`, #88; dipakai efek klip `hapusLatar`, #89). `periksa` memastikan `onnxruntime-node` (dipasang pengguna di luar repo, ditunjuk `AWVD_ORT`; bukan dependensi) termuat dan, dengan `--model selfie|modnet`, bahwa bobot di `AWVD_MODEL_DIR` cocok dengan ukuran dan sha256 registri `data/model-segmentasi.json` (fail-closed) dan sesi dapat dibuat; kode keluar 0 siap, 1 lingkungan belum lengkap, 2 validasi gagal, tanpa keluaran standar bila gagal. Hanya Linux x64 yang diuji ([docs/segmentasi-latar.md](docs/segmentasi-latar.md#modul-segmentasi-libjs), [docs/batasan.md](docs/batasan.md#segmentasi-latar-lokal)). Uji: `bun run uji:segmentasi` dan `bun run uji:klip` (ikut `bun run uji`; uji `hapusLatar` berjalan penuh di CI dengan ORT palsu, inferensi nyata hanya bila `AWVD_ORT` dan `AWVD_MODEL_DIR` diset, selain itu dilewati).
-- `bun run audio -- --timeline timeline.json --klip-props klip-props.json --out campuran.wav [--rencana-keluar rencana-audio.json] [--draf]`: rencana audio diturunkan dari track audio dan `audio.mode` butir video `timeline.json`; timeline diperiksa penuh lebih dulu (fail-closed) ([docs/video-tertanam-audio.md](docs/video-tertanam-audio.md#rencana-dari-timelinejson)). Butir audio peran `efek` (mis. WAV dari `bun run sfx`) diturunkan ke `rencana.efek` dan dicampur pada offset sampel tepat tanpa penyamaan ke kenyaringan ucapan dan di luar ducking ([docs/video-tertanam-audio.md](docs/video-tertanam-audio.md#efek-suara)). Butir audio peran `efek` (mis. WAV dari `bun run sfx`) diturunkan ke `rencana.efek` dan dicampur pada offset sampel tepat tanpa penyamaan ke kenyaringan ucapan dan di luar ducking ([docs/video-tertanam-audio.md](docs/video-tertanam-audio.md#efek-suara)). Uji: `bun run uji:audio-timeline` (ikut `bun run uji`). Klip ber-speed (`waktu.kecepatan` konstan atau ramp) diregangkan dengan `atempo` sinkron dengan frame, jangkauan 0,5 sampai 4x; reverse, freeze, dan kecepatan di luar jangkauan sudah ditolak R09 oleh `timeline periksa` ([docs/video-tertanam-audio.md](docs/video-tertanam-audio.md#audio-klip-ber-speed-atempo)). Uji: `bun run uji:audio-waktu` (ikut `bun run uji`).
+- `bun run audio -- --timeline timeline.json --klip-props klip-props.json --out campuran.wav [--rencana-keluar rencana-audio.json] [--draf]`: rencana audio diturunkan dari track audio dan `audio.mode` butir video `timeline.json`; timeline diperiksa penuh lebih dulu (fail-closed) ([docs/video-tertanam-audio.md](docs/video-tertanam-audio.md#rencana-dari-timelinejson)). Butir audio peran `efek` (mis. WAV dari `bun run sfx`) diturunkan ke `rencana.efek` dan dicampur pada offset sampel tepat tanpa penyamaan ke kenyaringan ucapan dan di luar ducking ([docs/video-tertanam-audio.md](docs/video-tertanam-audio.md#efek-suara)). Uji: `bun run uji:audio-timeline` (ikut `bun run uji`). Klip ber-speed (`waktu.kecepatan` konstan atau ramp) diregangkan dengan `atempo` sinkron dengan frame, jangkauan 0,5 sampai 4x; reverse, freeze, dan kecepatan di luar jangkauan sudah ditolak R09 oleh `timeline periksa` ([docs/video-tertanam-audio.md](docs/video-tertanam-audio.md#audio-klip-ber-speed-atempo)). Uji: `bun run uji:audio-waktu` (ikut `bun run uji`).
 
 ## Dokumentasi
 
@@ -86,10 +86,10 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.45.0` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.46.0` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.8.0` |
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.9.0` |
-| [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.17.0` |
+| [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.18.0` |
 | [docs/aset.md](docs/aset.md) | `bun run aset`: manifest `aset.json`, matriks lisensi, SVG, resolusi, sRGB, atribusi, helper runtime | `v1.1.0` |
 | [docs/lint-komposisi.md](docs/lint-komposisi.md) | `bun run lint-komposisi`: lint statis komposisi, kode temuan, pengecualian | `v1.0.0` |
 | [docs/pemeriksaan-mutu.md](docs/pemeriksaan-mutu.md) | `bun run periksa`: pemeriksaan, ambang, kilatan, hitam, beku, senyap, potongan, kadens | `v1.2.0` |
@@ -106,11 +106,11 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/batasan.md](docs/batasan.md) | Batasan yang diketahui | `v1.15.0` |
 | [docs/lisensi-kepatuhan.md](docs/lisensi-kepatuhan.md) | Lisensi, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga | `v1.10.0` |
 | [docs/pedoman-produksi.md](docs/pedoman-produksi.md) | Pedoman produksi berbasis riset dan checklist | `v1.3.0` |
-| [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F9, paritas fitur, kandidat ditunda, label dan milestone | `v1.29.0` |
+| [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F9, paritas fitur, kandidat ditunda, label dan milestone | `v1.30.0` |
 | [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.57.0` |
 | [docs/narasi-caption.md](docs/narasi-caption.md) | `bun run narasi`: `naskah.json`, estimasi berjangkar jeda, cue VTT/SRT dengan lint cps, rencana audio, mode dan posisi caption | `v1.3.1` |
 | [docs/ketukan.md](docs/ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
-| [docs/analisis-audio.md](docs/analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.0` |
+| [docs/analisis-audio.md](docs/analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.1` |
 | [docs/potong-senyap.md](docs/potong-senyap.md) | `bun run potong-senyap`: rencana potong jeda senyap dari analisis audio dan penerapannya ke satu butir klip video di `timeline.json` | `v1.0.0` |
 | [docs/sfx.md](docs/sfx.md) | `bun run sfx`: efek suara prosedural ke WAV, skema `sfx.json`, jenis efek, determinisme, batas bukti | `v1.0.0` |
 | [docs/reframe.md](docs/reframe.md) | Reframe 16:9 ke 9:16: crop berkeyframe, `reframe.json`, `window.Reframe`, saran fokus opsional | `v1.0.0` |
@@ -122,9 +122,9 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/lottie.md](docs/lottie.md) | Adaptor opsional `scripts/lottie.js` (`window.Lottie`): animasi Lottie lokal per nomor frame lewat lottie-web, pemetaan fps sumber ke komposisi, templat `lottie-contoh` | `v1.0.0` |
 | [docs/render-massal.md](docs/render-massal.md) | `bun run render-massal`: satu MP4 per butir daftar props, validasi semua butir sebelum render, manifest deterministik, `--lanjut`, `--serentak`, kode keluar, batasan | `v1.0.0` |
 | [docs/lembar-kontak.md](docs/lembar-kontak.md) | `bun run lembar`: lembar kontak banyak frame dalam satu PNG dari satu sesi browser, pemilih frame, manifest, sel identik piksel dengan `--still` | `v1.0.0` |
-| [docs/riset-rujukan-eksternal.md](docs/riset-rujukan-eksternal.md) | Riset lima repo rujukan: lisensi dan batas pemakaian, ide yang diadopsi (F7, F8), yang tidak diambil | `v1.2.0` |
+| [docs/riset-rujukan-eksternal.md](docs/riset-rujukan-eksternal.md) | Riset lima repo rujukan: lisensi dan batas pemakaian, ide yang diadopsi (F7, F8), yang tidak diambil | `v1.2.1` |
 | [docs/docker.md](docs/docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
-| [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.11.1` |
+| [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.12.0` |
 | [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan software | - |
 
 ## Struktur repo
@@ -203,6 +203,10 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 **Peringatan hukum: video pihak ketiga.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya); fitur sumber hanya menerima berkas yang sah Anda miliki, dengan manifest dan atribusi. Kutipan untuk video reaction dan ulasan diperiksa terhadap kebijakan internal yang terukur dan gerbang tinjauan hukum, bukan jaminan kutipan sah. Dokumentasi ini bukan nasihat hukum; rincian di [docs/pelajari-reaction.md](docs/pelajari-reaction.md).
 
 ## Changelog
+
+### 2026-12-06 - v2.59.0
+
+- Penutupan F9: indeks dokumentasi memperbarui versi `roadmap.md` v1.30.0, `cli.md` v1.18.0, `riset-rujukan-eksternal.md` v1.2.1, `analisis-audio.md` v1.0.1, `AGENTS.md` v1.12.0, dan `docs/README.md` v1.46.0. §Perintah utama: kalimat peran audio `efek` yang tertulis dua kali di baris `bun run audio` (sejak penggabungan #140) dihapus satu.
 
 ### 2026-12-06 - v2.58.0
 
