@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.22.0`
+- Version: `v1.23.0`
 - Last updated: `2026-12-06`
-- Changeset: `Mendaftarkan sfx.md v1.0.0 (efek suara prosedural, #123); kolom Versi lisensi-kepatuhan.md v1.8.0, log-keputusan.md v1.34.0 (KP-120), dan baris README.md sendiri v1.22.0. Sebelumnya: Kolom Versi api-runtime.md v1.7.0 (tahan, benihDidih, kurvaMonoton, sampul; F8/01, #120), log-keputusan.md v1.33.0 (KP-117), dan baris README.md sendiri v1.21.0.`
+- Changeset: `Kolom Versi video-tertanam-audio.md v1.12.0 dan timeline.md v1.5.0 (trek efek suara, F8/05, #124), log-keputusan.md v1.35.0 (KP-121), dan baris README.md sendiri v1.23.0. Sebelumnya: Mendaftarkan sfx.md v1.0.0 (efek suara prosedural, #123); kolom Versi lisensi-kepatuhan.md v1.8.0, log-keputusan.md v1.34.0 (KP-120), dan baris README.md sendiri v1.22.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -21,7 +21,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [pemeriksaan-mutu.md](pemeriksaan-mutu.md) | `bun run periksa` (termasuk `--konsep`): pemeriksaan, ambang, kilatan fotosensitif, hitam, beku, senyap | `v1.1.0` |
 | [konsep-jenis-alur.md](konsep-jenis-alur.md) | `bun run konsep`, `konsep.json`, 13 jenis video, 5 alur produksi, tingkat bukti, profil audiens | `v1.2.0` |
 | [sop.md](sop.md) | SOP sebagai dokumen cetak (PermenPAN-RB 35/2012) dan bahan video | `v1.1.0` |
-| [video-tertanam-audio.md](video-tertanam-audio.md) | Video di dalam video (lisensi sumber, `klip.mjs`) dan timeline audio (`audio.mjs`) | `v1.11.0` |
+| [video-tertanam-audio.md](video-tertanam-audio.md) | Video di dalam video (lisensi sumber, `klip.mjs`) dan timeline audio (`audio.mjs`), termasuk trek efek suara | `v1.12.0` |
 | [olah-klip.md](olah-klip.md) | Efek klip saat ekstraksi: `klip[].efek` (stabilisasi, chroma key, hapus latar lokal `hapusLatar`, LUT `.cube`, warna, keseimbangan), rantai ffmpeg, kunci cache, LUT identitas, titik perluasan | `v1.3.0` |
 | [pelajari-reaction.md](pelajari-reaction.md) | `bun run pelajari` (statistik gaya), kebijakan kutipan wajar, gerbang hukum GH, templat reaction, dasar hukum ringkas (bukan nasihat hukum) | `v1.0.0` |
 | [visual-audiens.md](visual-audiens.md) | Profil audiens, ukuran teks, buta warna dan jarak warna, ketajaman (garis 2 px, 4:2:0, supersampling), efek dekoratif | `v1.0.0` |
@@ -31,16 +31,16 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.8.0` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.2.0` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F8 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.27.0` |
-| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.34.0` |
+| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.35.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.3.1` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, batas bukti | `v1.0.0` |
 | [sfx.md](sfx.md) | `bun run sfx`: sintesis efek suara prosedural (klik, pop, whoosh, thump, ding, kertas, ketik) ke WAV 48 kHz tanpa sampel pihak ketiga, skema `sfx.json` fail-closed, determinisme byte, batas bukti | `v1.0.0` |
 | [reframe.md](reframe.md) | Reframe 16:9 ke 9:16: crop berkeyframe deterministik, skema `reframe.json`, `window.Reframe`, saran fokus opsional tanpa model, templat `reframe-contoh` | `v1.0.0` |
-| [timeline.md](timeline.md) | `timeline.json` (skema 1): track, butir, transisi tumpang tindih, pemetaan waktu klip; validator `bun run timeline periksa`, aturan R01-R17 dan W01-W09, kebijakan kutipan turunan; templat render generik `templates/timeline/` dan rencana audio turunan | `v1.4.0` |
+| [timeline.md](timeline.md) | `timeline.json` (skema 1): track, butir, transisi tumpang tindih, pemetaan waktu klip; validator `bun run timeline periksa`, aturan R01-R17 dan W01-W09, kebijakan kutipan turunan; templat render generik `templates/timeline/` dan rencana audio turunan (peran audio `efek`) | `v1.5.0` |
 | [penyunting.md](penyunting.md) | Penyunting pratinjau lokal F6: `bun run penyunting` (server `Bun.serve` berpengerasan, scrubber, grid track, frame identik piksel dengan render; penyuntingan dasar pindah, potong, ubah durasi, urungkan; ekspor `<nama>.sunting.json` hanya bila validator lolos; jalur tanpa seret; aksesibilitas yang diterapkan; penyimpangan dari rancangan) | `v2.2.0` |
 | [segmentasi-latar.md](segmentasi-latar.md) | Hapus latar lokal F5: modul segmentasi dan registri model bersha256 (#88), efek klip `hapusLatar` (#89; kondisi nyata, penyimpangan dari rancangan, uji dengan ORT palsu), inventaris model dan lisensi, uji CPU sintetis dan batas bukti, ORT opsional, EMA, keamanan sha256, data pribadi | `v1.2.0` |
 | [riset-rujukan-eksternal.md](riset-rujukan-eksternal.md) | Riset lima repo rujukan (HyperFrames, OneTake, Collage B-roll, Claude Animation Base, Lemo-Opuscar): lisensi dan batas pemakaian, ide yang diadopsi sebagai F7 dan F8, yang sengaja tidak diambil | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.22.0` |
+| [README.md](README.md) | Indeks ini | `v1.23.0` |
 
 ## Peta dokumen
 
@@ -106,6 +106,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-06 - v1.23.0
+
+- Kolom Versi `video-tertanam-audio.md` v1.12.0 dan `timeline.md` v1.5.0 (trek efek suara di rencana audio dan timeline, #124), `log-keputusan.md` v1.35.0 (KP-121), dan baris `README.md` (indeks ini) v1.23.0.
 
 ### 2026-12-06 - v1.22.0
 

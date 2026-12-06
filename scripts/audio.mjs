@@ -28,6 +28,10 @@
  *   - Klip ber-speed: klip[] dengan `waktu` (kecepatan konstan atau ramp; sama dengan waktu butir timeline) dan
  *     `durasi` (frame butir) diregangkan dengan atempo sinkron dengan RT.petaWaktuKlip (rencanaWaktuAudio);
  *     jangkauan 0,5..4x; reverse dan freeze ditolak. Rincian: docs/video-tertanam-audio.md §Audio klip ber-speed.
+ *   - Efek suara (rencana `efek:[{id?,berkas,mulai,gainDb?}]`; peran "efek" di timeline): dicampur pada offset
+ *     sampel tepat (adelay), TIDAK disamakan ke kenyaringan ucapan (hanya gainDb eksplisit), tidak memicu
+ *     dan tidak terkena ducking musik, tidak diredam narasi, tanpa fade; boleh tumpang tindih apa pun.
+ *     Efek yang melewati akhir video dipotong (peringatan). Berkas WAV buatan `bun run sfx` (docs/sfx.md).
  *   - Perakitan ffmpeg deterministik: volume eval=frame, adelay, amix normalize=0.
  *   - Olah suara per trek (narasi dan klip bersuara), diterapkan sebelum penyamaan level:
  *       "bersih": { metode: "afftdn" (bawaan; nr, nf, jenis, lacak) | "arnndn" (model: berkas
@@ -487,6 +491,31 @@ export async function validasiRencana(r, dir, { fps, klipProps, ketatCampur = fa
     klip.push(e);
   }
 
+  // efek suara (peran "efek"): dicampur pada offset sampel tepat, tanpa penyamaan ke kenyaringan ucapan,
+  // di luar pemegang suara (tidak memicu dan tidak terkena ducking, tidak ikut aturan tumpang tindih)
+  const efek = [];
+  if (r.efek !== undefined && !Array.isArray(r.efek)) g("efek harus array");
+  else {
+    for (const [i, e] of (r.efek ?? []).entries()) {
+      if (e === null || typeof e !== "object" || Array.isArray(e)) { g(`efek[${i}] harus objek`); continue; }
+      const id = adaTeks(e.id) ? e.id : adaTeks(e.berkas) ? basename(e.berkas, extname(e.berkas)) : `efek${i}`;
+      const nama = `efek "${id}"`;
+      if (!adaTeks(e.berkas)) { g(`${nama}: berkas wajib`); continue; }
+      const berkas = mutlak(dir, e.berkas);
+      if (!bulat(e.mulai) || e.mulai < 0 || (bulat(total) && e.mulai >= total)) { g(`${nama}: mulai harus bilangan bulat 0..${total - 1}`); continue; }
+      const gainDbE = e.gainDb ?? 0;
+      if (!dalam(gainDbE, BATAS.gainDb)) { g(`${nama}: gainDb harus angka ${BATAS.gainDb[0]}..${BATAS.gainDb[1]} dB (dapat ${JSON.stringify(e.gainDb)})`); continue; }
+      if (!existsSync(berkas)) { g(`${nama}: berkas tidak ditemukan: ${e.berkas}`); continue; }
+      const pa = await probeAudio(berkas);
+      if (pa.galat) { g(`${nama}: ${pa.galat}`); continue; }
+      const akhir = e.mulai + Math.ceil(pa.durasi * fps - 1e-6);
+      if (akhir > total) peringatan.push(`${nama}: berakhir di frame ${akhir - 1}, melewati durasiFrame (${total}); dipotong`);
+      efek.push({ id, berkas, mulai: e.mulai, akhir: Math.min(akhir, total), kanal: pa.kanal, durasi: pa.durasi, gainDb: gainDbE });
+    }
+    const idE = new Set();
+    for (const e of efek) { if (idE.has(e.id)) g(`efek "${e.id}": id ganda`); idE.add(e.id); }
+  }
+
   // olah suara: pastikan filter tersedia di build ffmpeg ini dan tetapkan mesin nada/tempo
   const adaRubberband = rubberband ?? (await filterTersedia("rubberband"));
   for (const [e, nama] of [...narasi.map((n) => [n, `narasi "${n.id}"`]), ...klip.map((c) => [c, `klip "${c.id}"`])]) {
@@ -542,7 +571,7 @@ export async function validasiRencana(r, dir, { fps, klipProps, ketatCampur = fa
       if (ketatCampur) g(`${pesan} (--ketat-campur)`); else peringatan.push(pesan);
     }
   }
-  return { galat, peringatan, rencana: { fps, total, fade, ucapanLufs, narasi, klip, musik } };
+  return { galat, peringatan, rencana: { fps, total, fade, ucapanLufs, narasi, klip, musik, efek } };
 }
 
 /** Pemegang suara per frame: { kode, narasi, klip } untuk tiap frame 0..total-1. */
@@ -612,7 +641,7 @@ const sam = (f, fps) => Math.round((f * SR) / fps);
 
 /** Menyusun argumen input dan filter_complex; level sumber sudah diukur (rencana.*.gainEq dB). */
 export function bangunGrafik(rencana) {
-  const { fps, total, fade, narasi, klip, musik } = rencana;
+  const { fps, total, fade, narasi, klip, musik, efek = [] } = rencana;
   const N = sam(total, fps);
   const fadeDtk = fade / fps;
   const f6 = (x) => x.toFixed(6);
@@ -681,6 +710,13 @@ export function bangunGrafik(rencana) {
     label.push("[musik]");
   }
 
+  // efek: gain eksplisit saja (tanpa gainEq), offset sampel tepat, tanpa envelope ducking dan tanpa fade
+  for (const [i, e] of efek.entries()) {
+    const k = tambah(e.berkas);
+    baris.push(`[${k}:a]${rantaiMasuk(e.kanal)},volume=${(e.gainDb ?? 0).toFixed(4)}dB,adelay=${sam(e.mulai, fps)}S|${sam(e.mulai, fps)}S,apad=whole_len=${N},atrim=end_sample=${N}[e${i}]`);
+    label.push(`[e${i}]`);
+  }
+
   baris.push(`${label.join("")}amix=inputs=${label.length}:normalize=0:duration=first:dropout_transition=0,` +
     `aresample=${SR},aformat=sample_fmts=flt:channel_layouts=stereo,atrim=end_sample=${N}[keluar]`);
   return { inp, filter: baris.join(";"), sampel: N };
@@ -739,6 +775,7 @@ export async function rencanaDariTimeline(t, dir, { klipProps = null, ketat = fa
         if (jb.galat) { G("A03", `${lok}/aset`, `aset "${b.aset}": ${jb.galat}`); return; }
         const gainDb = (tr.gainDb ?? 0) + (b.gainDb ?? 0);
         if (peran === "narasi") rencana.narasi.push({ id: b.id, berkas: jb.jalur, mulai: b.mulai, ...(gainDb !== 0 ? { gainDb } : {}) });
+        else if (peran === "efek") (rencana.efek ??= []).push({ id: b.id, berkas: jb.jalur, mulai: b.mulai, ...(gainDb !== 0 ? { gainDb } : {}) });
         else if (peran === "musik") {
           if ((b.dari ?? 0) !== 0 || b.mulai !== 0 || b.durasi !== total) {
             G("A02", lok, `audio.mjs memutar musik sepanjang video dari awal berkas: mulai 0, dari 0, durasi ${total} (dapat mulai ${b.mulai}, dari ${b.dari ?? 0}, durasi ${b.durasi}); potongan atau offset musik belum didukung, siapkan berkas musik yang sudah dipotong`);
@@ -794,7 +831,8 @@ const PETUNJUK = `Pemakaian:
   bun scripts/audio.mjs --timeline timeline.json --out campuran.wav --klip-props klip-props.json [--ketat-campur] [--draf]
         [--rencana-keluar rencana-audio.json]
 Rencana: { durasiFrame, narasi:[{id?,berkas,mulai,gainDb?,bersih?,suara?}], musik?:{berkas,levelDb?,bebasDb?,gainDb?},
-  klip:[{id,berkas?,mulai,akhir,mode?,gainDb?,turunDb?,dariDetik?,waktu?,durasi?,bersih?,suara?}], fadeMs?, ucapanLufs? }
+  klip:[{id,berkas?,mulai,akhir,mode?,gainDb?,turunDb?,dariDetik?,waktu?,durasi?,bersih?,suara?}],
+  efek?:[{id?,berkas,mulai,gainDb?}] (tanpa penyamaan level, di luar ducking), fadeMs?, ucapanLufs? }
 Olah per trek (narasi, klip bersuara): bersih:{metode:"afftdn",nr?,nf?,jenis?,lacak?} atau {metode:"arnndn",model,campur?};
   suara:{nadaSemiton?,tempo? (narasi),mesin?:"otomatis"|"rubberband"|"sederhana",formant?}
 Klip ber-speed: waktu:{kecepatan: 0.5..4 | [{pada,nilai,easing?}]} dan durasi (frame butir) meregangkan audio dengan atempo;
