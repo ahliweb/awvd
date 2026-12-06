@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.12.0`
+- Version: `v1.13.0`
 - Last updated: `2026-12-06`
-- Changeset: `Batasan di dokumen lain: penunjuk ke batasan gaya prosedural (biaya render filter, bitrate tekstur; #121). Sebelumnya: Batasan renderer disesuaikan dengan raster penuh (--disable-partial-raster, #119): selisih awal-dingin terukur nol pada dua templat; ketergantungan frame pada riwayat tangkapan belum terukur di komposisi lain.`
+- Changeset: `Batasan di dokumen lain: penunjuk ke citra render referensi Docker (MP4 kontainer tidak dijamin identik dengan luar kontainer; #155). Sebelumnya: penunjuk ke batasan gaya prosedural (biaya render filter, bitrate tekstur; #121).`
 
 Batasan lintas fitur. Batasan khusus tiap fitur ada di dokumen fiturnya (lihat bagian akhir).
 
@@ -38,6 +38,7 @@ Batasan lintas fitur. Batasan khusus tiap fitur ada di dokumen fiturnya (lihat b
 | Timeline deklaratif (`timeline.json`, validator; render menyusul) | [timeline.md](timeline.md#batasan) |
 | Mempelajari gaya video dan kutipan wajar | [pelajari-reaction.md](pelajari-reaction.md#batasan) |
 | Segmentasi latar lokal (hanya Linux x64; bukti hanya sintetis; ORT opsional) | [segmentasi-latar.md](segmentasi-latar.md#batas-bukti) dan [bagian ini](#segmentasi-latar-lokal) |
+| Citra render referensi Docker (MP4 kontainer tidak dijamin identik dengan luar kontainer; bukti satu komposisi, linux/amd64) | [docker.md](docker.md#batasan) |
 | Gaya prosedural (biaya render filter `feTurbulence` dan bayangan, bitrate tekstur, gotcha `id` filter) | [gaya-prosedural.md](gaya-prosedural.md#batasan) |
 
 ## Segmentasi latar lokal
@@ -53,6 +54,10 @@ Modul `scripts/segmentasi-lib.js` ([segmentasi-latar.md](segmentasi-latar.md#mod
 - `halus` hanya feather (`boxblur` 0..32 piksel) pada mask; erosi, mode "tahan", dan despill belum ada. Hash bobot yang dikunci adalah hash berkas konversi komunitas, bukan rilis resmi penulis.
 
 ## Changelog
+
+### 2026-12-06 - v1.13.0
+
+- Batasan di dokumen lain: penunjuk ke [docker.md](docker.md#batasan) (citra render referensi, #155).
 
 ### 2026-12-06 - v1.12.0
 

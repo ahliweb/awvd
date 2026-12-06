@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.53.0`
+- Version: `v2.54.0`
 - Last updated: `2026-12-06`
-- Changeset: `§Perintah utama: bun run render-massal (#151) dan uji render-massal; §Struktur repo: scripts/render-massal.mjs; indeks render-massal.md v1.0.0, cli.md v1.15.0, log-keputusan.md v1.52.0, docs/README.md v1.40.0. Sebelumnya: §Perintah utama: bun run render mengambil kunci berkas keluaran <out>.lock, render kedua ke --out yang sama keluar dengan kode 4 (#150); uji kunci-keluaran; indeks arsitektur.md v1.6.0, cli.md v1.14.0, log-keputusan.md v1.51.0, docs/README.md v1.39.0.`
+- Changeset: `§Struktur repo: Dockerfile, .dockerignore, dan workflow Docker (#155); indeks docker.md v1.0.0, batasan.md v1.13.0, log-keputusan.md v1.53.0, docs/README.md v1.41.0. Sebelumnya: §Perintah utama: bun run render-massal (#151) dan uji render-massal; §Struktur repo: scripts/render-massal.mjs; indeks render-massal.md v1.0.0, cli.md v1.15.0, log-keputusan.md v1.52.0, docs/README.md v1.40.0.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -84,7 +84,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.40.0` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.41.0` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.6.0` |
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.8.0` |
 | [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.15.0` |
@@ -101,11 +101,11 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/transisi-animasi.md](docs/transisi-animasi.md) | Modul `scripts/transisi.js`: 21 transisi, 13 animasi elemen, `kurangiGerak`, biaya kompresi | `v1.1.0` |
 | [docs/kamera-kontinu.md](docs/kamera-kontinu.md) | Modul `scripts/kamera.js`: kamera dunia 2D kontinu, `kurangiGerak`, hubungan dengan `kenBurns`/`Transisi.kamera`/`kameraSasaran`, templat `kanvas-kontinu` | `v1.0.0` |
 | [docs/aksesibilitas.md](docs/aksesibilitas.md) | Subtitle, kontras, kilatan, gerak, teks alternatif aset, peta fitur aksesibilitas | `v1.12.0` |
-| [docs/batasan.md](docs/batasan.md) | Batasan yang diketahui | `v1.12.0` |
+| [docs/batasan.md](docs/batasan.md) | Batasan yang diketahui | `v1.13.0` |
 | [docs/lisensi-kepatuhan.md](docs/lisensi-kepatuhan.md) | Lisensi, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga | `v1.8.0` |
 | [docs/pedoman-produksi.md](docs/pedoman-produksi.md) | Pedoman produksi berbasis riset dan checklist | `v1.3.0` |
 | [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F9, paritas fitur, kandidat ditunda, label dan milestone | `v1.29.0` |
-| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.52.0` |
+| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.53.0` |
 | [docs/narasi-caption.md](docs/narasi-caption.md) | `bun run narasi`: `naskah.json`, estimasi berjangkar jeda, cue VTT/SRT dengan lint cps, rencana audio, mode dan posisi caption | `v1.3.1` |
 | [docs/ketukan.md](docs/ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [docs/analisis-audio.md](docs/analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.0` |
@@ -119,6 +119,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/render-massal.md](docs/render-massal.md) | `bun run render-massal`: satu MP4 per butir daftar props, validasi semua butir sebelum render, manifest deterministik, `--lanjut`, `--serentak`, kode keluar, batasan | `v1.0.0` |
 | [docs/lembar-kontak.md](docs/lembar-kontak.md) | `bun run lembar`: lembar kontak banyak frame dalam satu PNG dari satu sesi browser, pemilih frame, manifest, sel identik piksel dengan `--still` | `v1.0.0` |
 | [docs/riset-rujukan-eksternal.md](docs/riset-rujukan-eksternal.md) | Riset lima repo rujukan: lisensi dan batas pemakaian, ide yang diadopsi (F7, F8), yang tidak diambil | `v1.2.0` |
+| [docs/docker.md](docs/docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
 | [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.11.1` |
 | [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan software | - |
 
@@ -171,7 +172,8 @@ templates/<nama>/       komposisi contoh generik + ASET.md (catatan aset pihak k
                         kanvas-kontinu (satu pengambilan: kanvas besar empat panel fiktif, kamera Kamera.jalur antar-ketukan, props kurangiGerak dan getar),
                         panduan-langkah (video panduan langkah demi langkah: index.html, panduan.js, naskah.json, manifest.json, dua layar fiktif PNG, bangun.mjs, pemutar.template.html)
 docs/                   dokumentasi rinci (indeks: docs/README.md)
-.github/                workflow CI uji dan template pull request
+.github/                workflow CI uji (uji.yml), workflow Docker (docker.yml: bangun citra referensi dan bukti dua render md5; bukan check wajib), dan template pull request
+Dockerfile .dockerignore  citra render referensi terpin (docs/docker.md); dibangun dan diuji hanya oleh workflow Docker
 .claude/agents/         subagent pelaksana (kritis, kompleks, sederhana) untuk orchestrator
 AGENTS.md  CLAUDE.md    aturan kerja AI agent (CLAUDE.md hanya merujuk AGENTS.md)
 CHANGELOG.md  LICENSE   riwayat software dan lisensi MIT
@@ -195,6 +197,10 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 **Peringatan hukum: video pihak ketiga.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya); fitur sumber hanya menerima berkas yang sah Anda miliki, dengan manifest dan atribusi. Kutipan untuk video reaction dan ulasan diperiksa terhadap kebijakan internal yang terukur dan gerbang tinjauan hukum, bukan jaminan kutipan sah. Dokumentasi ini bukan nasihat hukum; rincian di [docs/pelajari-reaction.md](docs/pelajari-reaction.md).
 
 ## Changelog
+
+### 2026-12-06 - v2.54.0
+
+- §Struktur repo: `Dockerfile`, `.dockerignore`, dan workflow Docker (#155). Indeks dokumentasi memuat `docs/docker.md` v1.0.0 dan memperbarui versi `batasan.md` v1.13.0, `log-keputusan.md` v1.53.0, dan `docs/README.md` v1.41.0.
 
 ### 2026-12-06 - v2.53.0
 

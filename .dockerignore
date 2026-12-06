@@ -1,0 +1,10 @@
+.git
+.github
+.claude
+.cache
+node_modules
+out
+docs
+*.mp4
+*.webm
+*.mov
