@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.13.0`
+- Version: `v1.13.1`
 - Last updated: `2026-12-07`
-- Changeset: `Peta pemicu memuat alat F10 (potong per kata, rig tokoh, gaya visual sebagai data, perlakuan dan lembar fakta, elemen terbawa); area tak boleh paralel menambah tokoh, gaya visual, konsep-artefak, dan potong-kata. Sebelumnya: §Git dan PR: milestone satu per fase F1..F10.`
+- Changeset: `Papan koordinasi kini issue #195 (tersemat): klaim pekerjaan dan kunci rilis dicatat di sana sebelum membuat branch atau merge rilis.`
 
 awvd adalah renderer video MP4 dari kode web (lihat [README.md](README.md)). Aturan di dokumen ini menurunkan **pedoman internal AhliWeb** (tidak publik): eksekusi terkelola orchestrator (skill `eksekusi-terkelola`), standar dokumen (skill `standar-dokumen-repo`), standar koordinasi kontributor, standar dokumen formal, dan prosedur pemakaian awvd (skill `video-terprogram`). Nomor keputusan `DL-0xx` merujuk decision log internal tersebut. Isi yang dibutuhkan agent sudah dituangkan di sini, jadi agent di repo ini tidak perlu mengakses pedoman internal.
 
@@ -114,7 +114,7 @@ Penyesuaian awvd terhadap butir template di atas (butir lain berlaku apa adanya)
 - Area yang saling bergantung dan **tidak boleh** dikerjakan paralel oleh dua agent: `scripts/runtime.js` bersama `docs/api-runtime.md`; `scripts/render.mjs` bersama `scripts/render-segmen.mjs`, `scripts/render-sesi.mjs`, `scripts/render-cache.mjs`, dan `docs/cli.md`; `scripts/uji.mjs` bersama `.github/workflows/uji.yml`; `scripts/transisi.js` bersama `docs/transisi-animasi.md` dan `scripts/uji-transisi.mjs`; `scripts/aset.mjs` bersama `scripts/aset-lib.js`, `scripts/aset-svg.js`, dan `docs/aset.md`; `scripts/kutipan.mjs` bersama `scripts/klip.mjs`, `scripts/audio.mjs`, dan `docs/pelajari-reaction.md`; `scripts/segmentasi-lib.js` bersama `scripts/segmentasi.mjs`, `data/model-segmentasi.json`, `docs/segmentasi-latar.md`, dan (sejak efek `hapusLatar`) `scripts/klip.mjs`; `scripts/cek.mjs` bersama `scripts/cek-lib.js`, `scripts/uji-cek.mjs`, dan `docs/cek-komposisi.md`; `scripts/periksa.mjs` bersama `scripts/uji-periksa.mjs` dan `docs/pemeriksaan-mutu.md`; `Dockerfile` bersama `.dockerignore`, `.github/workflows/docker.yml`, dan `docs/docker.md`; `scripts/lottie.js` bersama `templates/lottie-contoh/` dan `docs/lottie.md`; `scripts/tokoh.js` bersama `templates/tokoh-contoh/` dan `docs/tokoh.md`; `scripts/gaya-visual.js` bersama `scripts/gaya-visual.mjs`, `data/gaya-visual.json`, `scripts/gaya.js`, dan `docs/gaya-visual.md`; `scripts/konsep.mjs` bersama `scripts/konsep-artefak.mjs` dan `docs/konsep-jenis-alur.md`; `scripts/potong-kata.mjs` bersama `scripts/potong-senyap.mjs` (penerapan `terapkanKeTimeline` dipakai bersama). Perubahan ekspor `bukaSesi` di `scripts/render-sesi.mjs` juga memengaruhi `scripts/cek.mjs` dan `scripts/lembar.mjs` yang mengimpornya, sehingga ketiganya tidak dikerjakan paralel. Template di `templates/<nama>/` yang berbeda boleh paralel, begitu pula dokumen yang berbeda di `docs/`; dua agent tidak boleh mengubah dokumen yang sama, dan indeks (`README.md` akar serta `docs/README.md`) hanya disentuh satu agent pada satu waktu.
 - Perubahan pada determinisme, protokol `window.video`/`renderFrame`, pipa ffmpeg, pemblokiran jaringan atau pemuatan font di `render.mjs`, kunci dan validasi cache segmen (`scripts/render-cache.mjs`), pemeriksa SVG (`scripts/aset-svg.js`), dan validasi skema props sebelum render (`--skema-props` di `render.mjs`) tergolong risiko tinggi: delegasikan ke `pelaksana-kompleks` dengan effort `high`, atau kerjakan langsung oleh Opus.
 - Perintah verifikasi yang wajib ada di setiap brief: `bun run uji`.
-- Papan koordinasi: belum ada (dicek 2026-11-07). Penggantinya `gh pr list --state open`; usulkan papan ke pemilik bila kontributor aktif lebih dari satu.
+- Papan koordinasi: issue [#195](https://github.com/ahliweb/awvd/issues/195) (tersemat, sejak 2026-12-07, keputusan pemilik setelah dua sesi aktif mengerjakan issue yang sama). Sebelum membuat branch, baca komentar terbarunya dan `gh pr list --state open`; klaim issue dengan komentar `klaim #N` dan lepas setelah PR selesai; kunci rilis dicatat di sana dan tidak boleh dilangkahi.
 
 ## Skill
 
@@ -311,6 +311,10 @@ flowchart TD
 Template PR di `.github/pull_request_template.md` memuat checklist ini.
 
 ## Changelog
+
+### 2026-12-07 - v1.13.1
+
+- Papan koordinasi: issue #195 tersemat menggantikan catatan "belum ada"; cara klaim, lepas, dan kunci rilis ada di issue itu.
 
 ### 2026-12-07 - v1.13.0
 
