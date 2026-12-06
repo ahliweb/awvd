@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.10.0`
+- Version: `v1.11.0`
 - Last updated: `2026-12-06`
-- Changeset: `Peta fitur: baris cek komposisi otomatis (bun run cek, #117: teks luber, area aman, ukuran teks, kontras terukur dari piksel). Sebelumnya: Baris antarmuka penyunting: tombol Unduh cadangan (#98) dapat dioperasikan papan ketik tanpa pintasan karakter global.`
+- Changeset: `Peta fitur: baris gerak kamera kanvas kontinu (kurangiGerak potong lalu tahan, periksaLaju; #122, KP-119). Sebelumnya: Peta fitur: baris cek komposisi otomatis (bun run cek, #117: teks luber, area aman, ukuran teks, kontras terukur dari piksel).`
 
 Aksesibilitas video yang dihasilkan awvd dan antarmuka pratinjaunya.
 
@@ -35,6 +35,7 @@ Aksesibilitas video yang dihasilkan awvd dan antarmuka pratinjaunya.
 | Kilatan fotosensitif | Pemeriksa kilatan di `bun run periksa` (penyaringan konservatif, bukan sertifikasi) | [pemeriksaan-mutu.md](pemeriksaan-mutu.md) |
 | Batas subtitle (baris, cps, durasi cue) | Lint subtitle di `bun run periksa --subtitle` | [pemeriksaan-mutu.md](pemeriksaan-mutu.md) |
 | Gerak dan kilatan pada transisi dan animasi | `kurangiGerak` (mengganti jenis gerak besar dan berkilat dengan `pudar`; kamera, paralaks, getar mati), profil `lansia`/`anak`, durasi minimum jenis berkilat, `periksaKilatan` tingkat rencana. `kurangiGerak` adalah praktik terbaik, bukan klaim kepatuhan WCAG 2.3.3. Dipilih lewat props, termasuk dari `konsep.json` (`kurangiGerak: true` atau `audiens.profil`) | [transisi-animasi.md](transisi-animasi.md#aksesibilitas) |
+| Gerak kamera kanvas kontinu (pan, zoom, rotasi, dan getar di kanvas besar; risiko vestibular) | `kurangiGerak` di `Kamera.jalur` dan props `kurangiGerak` templat `kanvas-kontinu` (potong lalu tahan, tanpa pan, zoom, rotasi, atau getar); `periksaLaju` memperingatkan pan, zoom, dan rotasi yang terlalu cepat (ambang selaras `Transisi.kamera`). Praktik terbaik, bukan klaim kepatuhan WCAG 2.3.3 | [kamera-kontinu.md](kamera-kontinu.md#aksesibilitas) |
 | Teks alternatif gambar, logo, dan SVG | Bidang `teksAlternatif` wajib di `aset.json` kecuali `peran: "dekoratif"` (WCAG 1.1.1); teks di dalam gambar hanya untuk logotype (WCAG 1.4.5); `aset-props.json` meneruskannya ke komposisi; helper runtime `asetGambar`, `logo`, dan `ikon` melempar galat untuk aset informatif tanpa teks dan memasang `alt=""` plus `aria-hidden` pada aset dekoratif | [aset.md](aset.md) |
 | Ketajaman aset | Pemeriksa resolusi menolak aset yang akan di-upscale (buram) pada skala render yang dipakai | [aset.md](aset.md) |
 | Antarmuka penyunting pratinjau (kerangka, bukan isi video): scrubber natif berlabel dengan `aria-valuetext`, widget track `role="grid"` dengan roving tabindex dan navigasi panah, status `aria-live`, kontras token >= 4,5:1 (teks) dan >= 3:1 (komponen) tema terang dan gelap, sasaran >= 24 px tanpa tumpang antarbutir (butir 1 frame dipisah ke sublajur sehingga klik di pusat selalu mengenai butirnya; SC 2.5.8), reflow 320 px, tanpa animasi CSS. Penyuntingan (#55): setiap operasi (pindah, ubah durasi, potong, urungkan, ulangi, ekspor, unduh cadangan) tersedia tanpa seret lewat kolom angka, tombol, dan papan ketik (SC 2.5.7; alur E2E diuji hanya dengan papan ketik); pintasan karakter tunggal (`S`, `F2`, panah) hanya aktif di dalam widget track dan pintasan global memakai Ctrl (SC 2.1.4); hasil operasi, urungkan, validasi, dan ekspor diumumkan di region `aria-live`, galat yang memblokir ekspor lewat `role="alert"` (SC 4.1.3); tombol yang tak boleh dipakai `aria-disabled` dengan alasan tertulis yang terhubung (`aria-describedby`); mode sunting ditandai teks, bukan hanya warna. Sasaran WCAG 2.2 AA; hanya yang diuji otomatis yang diklaim (belum diuji dengan pembaca layar; bukan sertifikasi) | `bun run penyunting`, `bun run uji:penyunting` | [penyunting.md](penyunting.md#aksesibilitas-yang-diterapkan-55) |
@@ -45,6 +46,10 @@ Caption yang dibuat ASR tidak boleh dianggap setara caption akurat tanpa tinjaua
 PDF SOP bertag (outline, bahasa `id`, tabel `th scope`) tetapi **tidak** mengklaim PDF/UA; lihat [sop.md](sop.md).
 
 ## Changelog
+
+### 2026-12-06 - v1.11.0
+
+- Peta fitur: baris gerak kamera kanvas kontinu (`Kamera.jalur` dengan `kurangiGerak` potong lalu tahan, `periksaLaju`; #122, KP-119).
 
 ### 2026-12-06 - v1.10.0
 
