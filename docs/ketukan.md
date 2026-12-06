@@ -2,11 +2,11 @@
 
 ## Metadata
 
-- Version: `v1.0.0`
-- Last updated: `2026-11-07`
-- Changeset: `Dokumen baru: bun run ketukan (onset fluks spektral, tempo autokorelasi, ketukan berselaras grid), skema ketukan.json, helper window.Ketukan, parameter, batas bukti, rujukan algoritma.`
+- Version: `v1.1.0`
+- Last updated: `2026-12-06`
+- Changeset: `Bagian Audit potongan terhadap ketukan (subperintah audit: batas, satuan frame dan detik, selisih ms bertanda, ambang efektif, kode keluar, --rapatkan yang divalidasi; #125, KP-122). Sebelumnya: Dokumen baru: bun run ketukan (onset fluks spektral, tempo autokorelasi, ketukan berselaras grid), skema ketukan.json, helper window.Ketukan, parameter, batas bukti, rujukan algoritma.`
 
-`bun run ketukan` membaca satu berkas audio lokal dan menghasilkan daftar ketukan (detik dan frame) serta tempo, supaya potongan, transisi, dan gerak komposisi bisa diselaraskan ke musik. Seluruh analisis berjalan di Bun tanpa dependensi baru; satu-satunya alat luar adalah `ffmpeg` untuk mendekode audio. Tidak ada model, layanan daring, atau aset pihak ketiga. Ringkasan perintah ada di [cli.md](cli.md#perintah-lain); uji dan batas bukti di [bagian Batasan](#batasan).
+`bun run ketukan` membaca satu berkas audio lokal dan menghasilkan daftar ketukan (detik dan frame) serta tempo, supaya potongan, transisi, dan gerak komposisi bisa diselaraskan ke musik. Seluruh analisis berjalan di Bun tanpa dependensi baru; satu-satunya alat luar adalah `ffmpeg` untuk mendekode audio. Tidak ada model, layanan daring, atau aset pihak ketiga. Ringkasan perintah ada di [cli.md](cli.md#perintah-lain); audit potongan timeline terhadap ketukan di [bagian Audit](#audit-potongan-terhadap-ketukan); uji dan batas bukti di [bagian Batasan](#batasan).
 
 ## Alur
 
@@ -120,6 +120,71 @@ Data tanpa larik `ketukan`, atau tanpa `fps` (bila argumen `fps` tidak diberikan
 
 Kebiasaan produksi: ketukan kuat dipakai untuk potongan (`rapatkan`), ketukan lemah untuk gerak halus; hindari kedipan penuh layar pada setiap ketukan: 180 BPM berarti 3 ketukan per detik, tepat di batas kilatan fotosensitif ([pemeriksaan-mutu.md](pemeriksaan-mutu.md#kilatan-fotosensitif)).
 
+## Audit potongan terhadap ketukan
+
+`bun run ketukan audit <timeline.json> <ketukan.json>` memeriksa apakah potongan dan transisi sebuah `timeline.json` jatuh di ketukan, dan bila diminta menulis versi yang dirapatkan. Ia tidak menganalisis audio dan tidak mendeteksi ketukan baru: masukannya `ketukan.json` yang sudah dibuat `bun run ketukan <audio>`. Pemanggilan lama `bun run ketukan <audio>` tidak berubah; `audit` hanya dikenali sebagai kata pertama (berkas audio bernama `audit` ditulis `./audit`). Keputusan desain: KP-122 di [log-keputusan.md](log-keputusan.md).
+
+```mermaid
+flowchart TD
+    TL[timeline.json] --> S{skema<br/>valid?}
+    KT[ketukan.json] --> K{ada ketukan?}
+    S -->|tidak| X2[kode keluar 2]
+    K -->|tidak| X2
+    S --> B[ekstraksi batas:<br/>awal butir track video,<br/>overlay, teks]
+    K --> M
+    B --> M[ketukan terdekat<br/>selisih ms bertanda]
+    M --> L[tabel atau --json]
+    L --> E{semua dalam<br/>ambang efektif?}
+    E -->|ya| X0[kode keluar 0]
+    E -->|tidak| X1[kode keluar 1]
+    M -.--rapatkan.-> R[geser awal butir ke frame ketukan<br/>akhir butir tetap]
+    R --> V{validator timeline<br/>lolos?}
+    V -->|tidak| Z[geseran dilewati;<br/>tanpa hasil sah tidak menulis, exit 2]
+    V -->|ya| W[tulis --out]
+```
+
+```text
+bun run ketukan audit <timeline.json> <ketukan.json> [--ambang-ms N] [--json] [--rapatkan --out F]
+```
+
+| Flag | Bawaan | Keterangan |
+| --- | --- | --- |
+| `--ambang-ms N` | `50` | Ambang selisih dalam milidetik (`0..5000`). Ambang efektif = `max(N, setengah frame)`: batas terbaik yang dapat dicapai berjarak paling jauh setengah frame (16,7 ms pada 30 fps) dari ketukan, jadi ambang di bawah itu tidak mungkin dipenuhi. Ambang efektif tercetak di laporan. |
+| `--json` | mati | Keluaran JSON: `fps`, `ambangMs`, `ambangEfektifMs`, `kuantisasiMs`, `batas[]` (`track`, `butir`, `jenis`, `frame`, `detik`, `ketukan {indeks, detik, frame}`, `selisihMs`, `dalamAmbang`), `melebihi`, `maksMs`, `awalTimeline`, `lolos`, dan `rapatkan` bila diminta. |
+| `--rapatkan` | mati | Tulis timeline yang batasnya digeser ke ketukan terdekat; wajib bersama `--out`. |
+| `--out F` | - | Berkas keluaran `--rapatkan`. Tidak boleh sama dengan `timeline.json` atau `ketukan.json` (juga lewat tautan simbolik); sumber tidak pernah ditimpa. |
+
+Kode keluar: `0` semua batas dalam ambang; `1` ada batas yang melebihi (dengan `--rapatkan`: yang masih melebihi pada hasil rapatkan); `2` masukan tidak sah (berkas hilang atau bukan JSON, skema timeline salah, `ketukan.json` tanpa ketukan atau `detik` bukan angka, `--ambang-ms` di luar rentang, `--rapatkan` tanpa `--out` atau sebaliknya, `--out` sama dengan sumber, timeline sumber yang tidak lolos validator saat `--rapatkan`, hasil rapatkan tidak sah).
+
+### Batas yang diaudit dan satuan waktu
+
+- Batas = **awal** (`mulai`) tiap butir di track `video`, `overlay`, dan `teks` (track `aktif: false` dilewati; track audio tidak). Butir bertransisi dicatat sebagai jenis `transisi` (awal jendela transisi = awal butir), butir lain `butir`. Butir yang mulai di frame 0 bukan potongan dan tidak diaudit (dihitung di `awalTimeline`).
+- Satuan: timeline dalam **frame bilangan bulat** pada `proyek.fps`; `ketukan.json` dalam **detik** (`ketukan[].detik`). Audit membandingkan dalam detik lalu melaporkan milidetik: `selisihMs = (frame / fps - detik) * 1000`. **Positif berarti batas jatuh setelah ketukan**, negatif sebelumnya. Nilai `frame` di `ketukan.json` tidak dipakai (bisa berasal dari fps lain); fps timeline selalu yang dipakai.
+- Kuantisasi satu frame (`1000 / fps` ms, 33,3 ms pada 30 fps): ketukan jarang jatuh tepat di batas frame (120 BPM mulai 0,25 s jatuh di frame 7,5), jadi selisih sisa terbaik ialah setengah frame dan metronom yang dipotong tepat di ketukan tetap dilaporkan dengan selisih sampai 16,7 ms.
+
+### Rapatkan
+
+Untuk tiap batas yang tidak tepat di frame ketukan terdekatnya tetapi dalam ambang efektif, awal butir digeser ke `round(detik * fps)` dengan **akhir butir tetap**, sehingga `proyek.durasi` dan jumlah durasi track tidak berubah:
+
+| Keadaan | Geseran sebesar `d` frame |
+| --- | --- |
+| Butir biasa | `mulai += d`, `durasi -= d`; butir video: `dari += d` agar gambar di titik waktu yang sama tidak berpindah |
+| Potongan bersambung (butir sebelumnya berakhir tepat di `mulai` lama) | `durasi` butir sebelumnya `+= d` agar tetap bersambung |
+| Butir bertransisi | `transisi.durasi -= d` (tumpang tindih dengan butir sebelumnya berubah sebesar `d`; aturan R05 mewajibkan keduanya sama) |
+| Butir video ber-`waktu` (speed, ramp, reverse, freeze) | Tidak digeser: `dari` tidak setara; dilaporkan sebagai "dilewati" |
+| Ketukan terdekat di luar ambang efektif | Tidak digeser; dilaporkan sebagai "dilewati" |
+
+Hasil **wajib lolos `periksaTimeline`** (validator yang sama dengan `bun run timeline periksa`, termasuk manifest nyata) sebelum ditulis; timeline sumber juga harus lolos lebih dulu. Bila gabungan semua geseran ditolak, tiap geseran dicoba sendiri dan yang ditolak dilewati dengan alasan; bila tidak ada hasil yang sah, tidak ada berkas ditulis (fail-closed, kode keluar 2). Setelah menulis, hasil diaudit ulang dan laporan keduanya dicetak. Animasi dan keyframe yang dipasang pada butir mengikuti butir (frame lokal), jadi `properti`, `animasi`, dan `pada` bergeser bersama awal butir. Berkas keluaran di folder lain dari `timeline.json` memerlukan jalur `manifes.*` yang sama di folder itu (relatif ke folder timeline).
+
+Contoh:
+
+```bash
+bun run ketukan musik.wav --fps 30 --out ketukan.json
+bun run ketukan audit timeline.json ketukan.json
+bun run ketukan audit timeline.json ketukan.json --ambang-ms 80 --rapatkan --out timeline-rapat.json
+bun run timeline periksa timeline-rapat.json
+```
+
 ## Uji
 
 `bun run uji:ketukan` (`scripts/uji-ketukan.mjs`, ikut `bun run uji`). Sinyal dibangkitkan `ffmpeg` lavfi, tanpa berkas audio di repo:
@@ -136,6 +201,12 @@ Kebiasaan produksi: ketukan kuat dipakai untuk potongan (`rapatkan`), ketukan le
 | Determinisme | Dua analisis sama; sinyal dibangkitkan ulang memberi JSON identik. |
 | CLI | Skema JSON, `frame = round(detik * fps)`, `--fps`, berkas identik antarjalan, kode keluar 0, 1, 2. |
 | Helper | Seluruh fungsi `window.Ketukan` dan penolakan data buruk; `ketukan.json` hasil CLI dipakai helper. |
+| Audit (m) | Metronom 120 BPM, timeline sintetis dengan potongan di frame ketukan: selisih maksimum dalam satu frame (16,7 ms pada 30 fps), kode keluar 0, tabel dan `--json`. |
+| Audit (n) | Potongan digeser 3 frame (sekitar +100 ms): semua dilaporkan bertanda positif, kode keluar 1; `--ambang-ms 150` lolos; ambang di bawah setengah frame diangkat ke setengah frame. |
+| Audit (o) | `--rapatkan --out`: hasil lolos `periksaTimeline`, selisih dalam satu frame, `proyek.durasi` dan jumlah durasi track tidak berubah, butir tetap bersambung, sumber tidak berubah. |
+| Audit (p) | Kode keluar 2: `ketukan.json` kosong atau `detik` bukan angka, `--rapatkan` tanpa `--out` dan sebaliknya, `--out` sama dengan sumber, ambang buruk, skema salah, berkas hilang; tidak ada berkas ditulis. |
+| Audit (q) | Fail-closed `rapatkanTimeline`: transisi disesuaikan, geseran yang ditolak validator dilewati, tanpa hasil sah tidak ada timeline, butir video ber-`waktu` dilewati. |
+| Audit (r) | Pemanggilan lama `ketukan <audio>` tidak berubah. |
 
 ## Batasan
 
@@ -158,6 +229,10 @@ Hanya konsep yang dirujuk; kode ditulis sendiri dan tidak disalin dari proyek la
 - Resultan lingkaran (statistik sirkular) untuk memusatkan fase onset: konsep umum statistik arah (mis. K. V. Mardia dan P. E. Jupp, "Directional Statistics", 2000).
 
 ## Changelog
+
+### 2026-12-06 - v1.1.0
+
+- Menambahkan bagian Audit potongan terhadap ketukan (`bun run ketukan audit`, #125, KP-122): batas yang diaudit, satuan waktu dan kuantisasi satu frame, ambang bawaan 50 ms, kode keluar, `--rapatkan --out` yang divalidasi dan tidak menimpa sumber, dan uji (m) sampai (r).
 
 ### 2026-11-07 - v1.0.0
 
