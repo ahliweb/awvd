@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.11.0`
+- Version: `v1.11.1`
 - Last updated: `2026-12-06`
-- Changeset: `Peta pemicu memuat alat F7/F8 (lint komposisi, lembar kontak, cek komposisi, efek suara, analisis audio, gaya dan kamera, skema props); area tak boleh paralel menambah cek, periksa, dan pengimpor bukaSesi; skema props tergolong risiko tinggi. Sebelumnya: §Git dan PR: milestone satu per fase menjadi F1..F8 (fase F7 dan F8 baru).`
+- Changeset: `§Git dan PR: milestone satu per fase menjadi F1..F9 (fase F9 Keluaran dan produksi lanjutan). Sebelumnya: Peta pemicu memuat alat F7/F8 (lint komposisi, lembar kontak, cek komposisi, efek suara, analisis audio, gaya dan kamera, skema props); area tak boleh paralel menambah cek, periksa, dan pengimpor bukaSesi; skema props tergolong risiko tinggi.`
 
 awvd adalah renderer video MP4 dari kode web (lihat [README.md](README.md)). Aturan di dokumen ini menurunkan **pedoman internal AhliWeb** (tidak publik): eksekusi terkelola orchestrator (skill `eksekusi-terkelola`), standar dokumen (skill `standar-dokumen-repo`), standar koordinasi kontributor, standar dokumen formal, dan prosedur pemakaian awvd (skill `video-terprogram`). Nomor keputusan `DL-0xx` merujuk decision log internal tersebut. Isi yang dibutuhkan agent sudah dituangkan di sini, jadi agent di repo ini tidak perlu mengakses pedoman internal.
 
@@ -139,7 +139,7 @@ flowchart TD
 
 - **Branch:** satu branch per PR, dibuat dari `main` yang mutakhir, bernama `<jenis>/<ringkas>`. Jenis: `feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor`.
 - **Commit:** `<jenis>: <ringkasan dalam bahasa Indonesia>`, sama dengan riwayat repo. Satu commit, satu tujuan.
-- **Roadmap dan issue:** rencana kerja ada di [docs/roadmap.md](docs/roadmap.md), satu milestone GitHub per fase (`F1`..`F8`). Setiap pekerjaan dimulai dari issue berformat Context, Goal, Scope In/Out, Steps, Acceptance Criteria, Definition of Done, Dependensi, References, Size (S/M; L dipecah lewat epik dan sub-issue GitHub). Judul `[F<n>/<SEQ>] <jenis>: <ringkasan>`. Label wajib tepat satu `jenis:`, `prioritas:`, dan `ukuran:`, ditambah `area:` bila relevan; issue induk berlabel `epik`. Formulir ada di `.github/ISSUE_TEMPLATE/`. PR menulis `Closes #n`. Orchestrator membuat dan memecah issue serta memverifikasi; agent mengerjakan satu issue dan berhenti bila scope melebar. Temuan di luar scope menjadi issue baru di milestone yang sesuai (atau tanpa milestone bila di luar roadmap).
+- **Roadmap dan issue:** rencana kerja ada di [docs/roadmap.md](docs/roadmap.md), satu milestone GitHub per fase (`F1`..`F9`). Setiap pekerjaan dimulai dari issue berformat Context, Goal, Scope In/Out, Steps, Acceptance Criteria, Definition of Done, Dependensi, References, Size (S/M; L dipecah lewat epik dan sub-issue GitHub). Judul `[F<n>/<SEQ>] <jenis>: <ringkasan>`. Label wajib tepat satu `jenis:`, `prioritas:`, dan `ukuran:`, ditambah `area:` bila relevan; issue induk berlabel `epik`. Formulir ada di `.github/ISSUE_TEMPLATE/`. PR menulis `Closes #n`. Orchestrator membuat dan memecah issue serta memverifikasi; agent mengerjakan satu issue dan berhenti bila scope melebar. Temuan di luar scope menjadi issue baru di milestone yang sesuai (atau tanpa milestone bila di luar roadmap).
 - **PR atomik:** satu PR, satu tujuan. Temuan di luar scope masuk PR atau issue lain. PR tidak bergantung pada PR lain yang belum di-merge, kecuali urutannya ditulis eksplisit.
 - **Check wajib:** `uji` (GitHub Actions) dan GitGuardian Security Checks. Temuan GitGuardian diperiksa satu per satu: rahasia nyata dirotasi lebih dulu, false positive diperbaiki kalimatnya dan dilaporkan.
 - **Gerbang merge berbasis status.** Jangan menyalurkan perintah gerbang ke `tail`/`head`, karena pipe menelan status keluar:
@@ -300,6 +300,10 @@ flowchart TD
 Template PR di `.github/pull_request_template.md` memuat checklist ini.
 
 ## Changelog
+
+### 2026-12-06 - v1.11.1
+
+- §Git dan PR: milestone satu per fase `F1`..`F9` (fase F9 Keluaran dan produksi lanjutan ditambahkan di roadmap).
 
 ### 2026-12-06 - v1.11.0
 
