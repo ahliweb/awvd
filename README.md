@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.49.0`
+- Version: `v2.50.0`
 - Last updated: `2026-12-06`
-- Changeset: `Indeks dokumentasi: roadmap.md v1.28.0 (F7 dan F8 selesai), riset-rujukan-eksternal.md v1.1.0, log-keputusan.md v1.48.0, AGENTS.md v1.11.0 (peta pemicu alat F7/F8), docs/README.md v1.36.0. Sebelumnya: §Perintah utama: bun run cek memuat komposisi dari URL aslinya lewat hook sesi.evaluasi (URL file:// dengan query diterima, #142); indeks cek-komposisi.md v1.2.0, log-keputusan.md v1.47.0, docs/README.md v1.35.0.`
+- Changeset: `Struktur repo: Dockerfile, .dockerignore, workflow Docker; indeks dokumentasi memuat docker.md v1.0.0 dan memperbarui batasan.md v1.13.0, log-keputusan.md v1.49.0, docs/README.md v1.37.0 (#155). Sebelumnya: Indeks dokumentasi: roadmap.md v1.28.0 (F7 dan F8 selesai), riset-rujukan-eksternal.md v1.1.0, log-keputusan.md v1.48.0, AGENTS.md v1.11.0 (peta pemicu alat F7/F8), docs/README.md v1.36.0.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -83,7 +83,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.36.0` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.37.0` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.5.0` |
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.8.0` |
 | [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.13.0` |
@@ -117,6 +117,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/gaya-prosedural.md](docs/gaya-prosedural.md) | Modul `scripts/gaya.js` (`window.Gaya`): halftone, tekstur kertas, tepi kertas sobek, pita, guratan mendidih, templat `kolase-kertas`, biaya render filter | `v1.0.0` |
 | [docs/lembar-kontak.md](docs/lembar-kontak.md) | `bun run lembar`: lembar kontak banyak frame dalam satu PNG dari satu sesi browser, pemilih frame, manifest, sel identik piksel dengan `--still` | `v1.0.0` |
 | [docs/riset-rujukan-eksternal.md](docs/riset-rujukan-eksternal.md) | Riset lima repo rujukan: lisensi dan batas pemakaian, ide yang diadopsi (F7, F8), yang tidak diambil | `v1.1.0` |
+| [docs/docker.md](docs/docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
 | [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.11.0` |
 | [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan software | - |
 
@@ -168,7 +169,8 @@ templates/<nama>/       komposisi contoh generik + ASET.md (catatan aset pihak k
                         kanvas-kontinu (satu pengambilan: kanvas besar empat panel fiktif, kamera Kamera.jalur antar-ketukan, props kurangiGerak dan getar),
                         panduan-langkah (video panduan langkah demi langkah: index.html, panduan.js, naskah.json, manifest.json, dua layar fiktif PNG, bangun.mjs, pemutar.template.html)
 docs/                   dokumentasi rinci (indeks: docs/README.md)
-.github/                workflow CI uji dan template pull request
+.github/                workflow CI uji (uji.yml), workflow Docker (docker.yml: bangun citra referensi dan bukti dua render md5; bukan check wajib), dan template pull request
+Dockerfile .dockerignore  citra render referensi terpin (docs/docker.md); dibangun dan diuji hanya oleh workflow Docker
 .claude/agents/         subagent pelaksana (kritis, kompleks, sederhana) untuk orchestrator
 AGENTS.md  CLAUDE.md    aturan kerja AI agent (CLAUDE.md hanya merujuk AGENTS.md)
 CHANGELOG.md  LICENSE   riwayat software dan lisensi MIT
@@ -192,6 +194,10 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 **Peringatan hukum: video pihak ketiga.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya); fitur sumber hanya menerima berkas yang sah Anda miliki, dengan manifest dan atribusi. Kutipan untuk video reaction dan ulasan diperiksa terhadap kebijakan internal yang terukur dan gerbang tinjauan hukum, bukan jaminan kutipan sah. Dokumentasi ini bukan nasihat hukum; rincian di [docs/pelajari-reaction.md](docs/pelajari-reaction.md).
 
 ## Changelog
+
+### 2026-12-06 - v2.50.0
+
+- §Struktur repo: `Dockerfile`, `.dockerignore`, dan workflow Docker (#155). Indeks dokumentasi memuat `docs/docker.md` v1.0.0 dan memperbarui versi `batasan.md` v1.13.0, `log-keputusan.md` v1.49.0, dan `docs/README.md` v1.37.0.
 
 ### 2026-12-06 - v2.49.0
 
