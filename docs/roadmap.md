@@ -88,7 +88,7 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 | Grafik data, tabel, angka, rupiah | ada ([api-runtime.md](api-runtime.md)) | — |
 | SOP dan diagram alir | ada ([sop.md](sop.md)) | — |
 | Gambar, Ken Burns | ada | — |
-| Logo, ikon, aset berlisensi | ada: CLI aset dan helper runtime ([aset.md](aset.md#helper-runtime)); uji-tayang per frame dan Lottie belum | F1/03 (selesai), F1/04 (selesai) |
+| Logo, ikon, aset berlisensi | ada: CLI aset dan helper runtime ([aset.md](aset.md#helper-runtime)); animasi Lottie lewat adaptor opsional ([lottie.md](lottie.md)); uji-tayang per frame belum | F1/03 (selesai), F1/04 (selesai), F9/05 (selesai) |
 | Video di dalam video | ada ([video-tertanam-audio.md](video-tertanam-audio.md)) | — |
 | Reaction dan kutipan wajar | ada ([pelajari-reaction.md](pelajari-reaction.md)) | F1/05 (selesai) |
 | Pemeriksa visual dan profil audiens | ada ([visual-audiens.md](visual-audiens.md)) | F1/01 (selesai) |
@@ -114,7 +114,12 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 | Visual reaktif audio | ada: `bun run analisis-audio` dan `window.AnalisisAudio` ([analisis-audio.md](analisis-audio.md)); hanya sinyal sintetis yang diuji | F8/07 (selesai) |
 | Gaya kolase kertas dan gerak pada dua | ada: `window.Gaya` dan helper runtime `tahan`, `benihDidih`, `kurvaMonoton`, `sampul` ([gaya-prosedural.md](gaya-prosedural.md), [api-runtime.md](api-runtime.md)) | F8/01, F8/02 (selesai) |
 | Kamera kanvas kontinu ("satu pengambilan") | ada: `window.Kamera` dan templat `kanvas-kontinu` ([kamera-kontinu.md](kamera-kontinu.md)) | F8/03 (selesai) |
-| Variabel komposisi bertipe | ada: `props.skema.json` divalidasi sebelum render ([props-skema.md](props-skema.md)); render massal belum | F8/08 (selesai) |
+| Variabel komposisi bertipe dan render massal | ada: `props.skema.json` divalidasi sebelum render ([props-skema.md](props-skema.md)) dan `bun run render-massal` untuk satu MP4 per butir daftar props ([render-massal.md](render-massal.md)) | F8/08, F9/02 (selesai) |
+| Format keluaran tambahan | ada: `--format webm|png|gif` (WebM VP9 beralfa dengan Opus, urutan PNG beralfa, GIF palet dua-pass); MP4 tetap bawaan ([cli.md](cli.md)) | F9/07 (selesai) |
+| Render serentak aman | ada: kunci `<out>.lock` dengan kode keluar 4 untuk render kedua ke `--out` yang sama ([cli.md](cli.md#kunci-berkas-keluaran)) | F9/01 (selesai) |
+| Potong jeda senyap | ada: `bun run potong-senyap` membuat rencana potong deterministik dan menerapkannya ke satu butir klip ([potong-senyap.md](potong-senyap.md)); potong per kata berbasis ASR belum | F9/03 (selesai) |
+| Persetujuan bertahap B-roll ringkas | ada: alur `broll-ringkas` dengan gerbang metafora, still, dan render berhash di `bun run konsep` ([konsep-jenis-alur.md](konsep-jenis-alur.md)) | F9/04 (selesai) |
+| Reproduksibilitas lintas mesin | ada: Dockerfile render referensi terpin dengan workflow bukti dua render identik ([docker.md](docker.md)); citra tidak dipublikasikan | F9/06 (selesai) |
 
 ## Kandidat ditunda
 

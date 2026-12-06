@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.0.0`
+- Version: `v1.0.1`
 - Last updated: `2026-12-06`
-- Changeset: `Dokumen baru (F8/07, #126, KP-123): bun run analisis-audio, level RMS dan energi pita logaritmik per frame, interval senyap, skema analisis-audio.json berbilangan bulat, helper window.AnalisisAudio, contoh pemakaian, batas bukti.`
+- Changeset: `Batasan: penunjuk ke bun run potong-senyap (F9/03) untuk memotong jeda senyap. Sebelumnya: Dokumen baru (F8/07, #126, KP-123): bun run analisis-audio, level RMS dan energi pita logaritmik per frame, interval senyap, skema analisis-audio.json berbilangan bulat, helper window.AnalisisAudio, contoh pemakaian, batas bukti.`
 
 `bun run analisis-audio` membaca satu berkas audio lokal dan menghasilkan, untuk setiap frame video, level RMS, energi pada pita frekuensi logaritmik, dan daftar interval senyap. Dengan data itu komposisi dapat membuat visual yang bereaksi pada suara (batang level, denyut mengikuti amplitudo, penanda senyap) secara deterministik. Berbeda dengan [ketukan.md](ketukan.md) yang hanya mencari onset dan tempo, di sini keluarannya envelope kontinu per frame. Dekode lewat `ffmpeg`, FFT memakai ulang `fft` dan `dekodeAudio` dari `scripts/ketukan.mjs`; tanpa dependensi baru, model, jaringan, atau aset pihak ketiga. Konsepnya ditulis ulang asli ([riset-rujukan-eksternal.md](riset-rujukan-eksternal.md)).
 
@@ -112,10 +112,14 @@ Aturan `kurangiGerak` dan batas kilatan fotosensitif tetap berlaku: jangan memet
 - Pita 40 sampai 10000 Hz saja; energi di luar rentang itu tidak masuk pita (tetap masuk `rms` dan `db`).
 - Resolusi frekuensi 21,5 Hz per bin: pita terendah (40 sampai 80 Hz pada 8 pita) hanya berisi beberapa bin dan kasar. Resolusi waktu pita sekitar 46 ms.
 - Level bukan kenyaringan terukur (tanpa pembobotan K); untuk -16 LUFS lihat [video-tertanam-audio.md](video-tertanam-audio.md).
-- Senyap diukur dari level, bukan dari makna: derau latar di atas ambang bukan senyap. Memotong otomatis berbasis senyap, transkrip, dan pemisahan sumber di luar cakupan.
+- Senyap diukur dari level, bukan dari makna: derau latar di atas ambang bukan senyap. Memotong jeda senyap tersedia sebagai alat terpisah [`bun run potong-senyap`](potong-senyap.md) (F9/03); potong berbasis transkrip dan pemisahan sumber di luar cakupan.
 - Hanya audio saluran pertama (`-map 0:a:0`) yang dicampur ke mono.
 
 ## Changelog
+
+### 2026-12-06 - v1.0.1
+
+- Batasan: memotong jeda senyap kini tersedia lewat [`bun run potong-senyap`](potong-senyap.md) (F9/03); potong berbasis transkrip dan pemisahan sumber tetap di luar cakupan.
 
 ### 2026-12-06 - v1.0.0
 
