@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.2.0`
+- Version: `v1.2.1`
 - Last updated: `2026-12-06`
-- Changeset: `Tindak lanjut: delapan kandidat ditunda dipindah ke fase F9 (KP-127, #149). Sebelumnya: Bagian baru Tindak lanjut: kelima belas issue F7/F8 ter-merge, tindak lanjut #142 dan #143, dan kandidat alur B-roll ringkas yang terlewat (ditunda, KP-126).`
+- Changeset: `Tindak lanjut: fase F9 selesai (#150 sampai #157). Sebelumnya: Tindak lanjut: delapan kandidat ditunda dipindah ke fase F9 (KP-127, #149).`
 
 Dokumen ini mencatat riset lima repo publik yang dipakai sebagai rujukan untuk memperdalam awvd pada 2026-12-06: apa isinya, lisensinya, batas pemakaiannya di awvd, ide yang diadopsi, dan yang sengaja tidak diambil. Tujuannya dua: menjelaskan asal fase [F7 dan F8 di roadmap](roadmap.md#fase), dan menjadi bukti bahwa tidak ada kode atau teks berlisensi membatasi yang disalin. Keputusan terkait: [KP-108 dan KP-109](log-keputusan.md).
 
@@ -73,11 +73,15 @@ Kelima belas issue F7/01 sampai F8/08 ter-merge pada 2026-12-06. Selama pengerja
 | [#142](https://github.com/ahliweb/awvd/issues/142) F7/08: hook evaluasi halaman di sesi render, pengganti salinan sementara di `bun run cek` | Selesai (PR #147) |
 | [#143](https://github.com/ahliweb/awvd/issues/143): uji timeline mencari track contoh menurut `id`, bukan indeks tetap | Selesai (PR #146); di luar roadmap, ditemukan saat F8/05 |
 | Alur persetujuan bertahap untuk B-roll ringkas (usulan dari Collage B-roll) | Terlewat saat sintesis; dicatat di [roadmap §Kandidat ditunda](roadmap.md#kandidat-ditunda) atas keputusan pemilik (KP-126) |
-| Delapan kandidat ditunda (termasuk alur B-roll di atas) | Dipindah ke fase F9 Keluaran dan produksi lanjutan atas keputusan pemilik 2026-12-06 (KP-127, epik [#149](https://github.com/ahliweb/awvd/issues/149)); empat kandidat tetap ditunda di roadmap |
+| Delapan kandidat ditunda (termasuk alur B-roll di atas) | Dipindah ke fase F9 Keluaran dan produksi lanjutan atas keputusan pemilik 2026-12-06 (KP-127, epik [#149](https://github.com/ahliweb/awvd/issues/149)) dan selesai hari itu (#150 sampai #157); empat kandidat tetap ditunda di roadmap |
 
 Pemeriksaan cakupan: 30 kandidat dari tiga laporan riset; 29 menjadi issue atau kandidat ditunda saat sintesis, dan satu sisanya (alur B-roll di atas) ditambahkan kemudian. Dua usulan hanya diambil sebagian: potong (crop) pada alat tinjau tidak ikut di `bun run lembar`, dan pemotongan jeda senyap digabung ke kandidat "potong berbasis transkrip".
 
 ## Changelog
+
+### 2026-12-06 - v1.2.1
+
+- Tindak lanjut: fase F9 selesai pada 2026-12-06 (#150 sampai #157).
 
 ### 2026-12-06 - v1.2.0
 

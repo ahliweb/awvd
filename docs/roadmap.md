@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.29.0`
+- Version: `v1.30.0`
 - Last updated: `2026-12-06`
-- Changeset: `Fase baru F9 Keluaran dan produksi lanjutan (epik #149, KP-127) dari delapan kandidat ditunda; kandidat ditunda tersisa empat; milestone F1 sampai F9. Sebelumnya: F7 dan F8 selesai (F7/01–F7/08, F8/01–F8/08); paritas fitur memuat tinjau komposisi, efek suara, visual reaktif audio, gaya, kamera, dan skema props; alasan kandidat ditunda diperbarui dan kandidat alur B-roll ringkas ditambahkan (KP-126).`
+- Changeset: `F9 selesai (F9/01–F9/08); paritas fitur memuat Lottie, render massal, format keluaran, motion blur, kunci keluaran, potong jeda senyap, alur B-roll ringkas, dan citra Docker. Sebelumnya: Fase baru F9 Keluaran dan produksi lanjutan (epik #149, KP-127) dari delapan kandidat ditunda; kandidat ditunda tersisa empat; milestone F1 sampai F9.`
 
 ## Visi
 
@@ -50,7 +50,7 @@ Status memakai `rencana | berjalan | selesai | ditunda | dibatalkan`.
 | F6 | F6 Penyunting pratinjau | Alat bantu visual penyusun timeline | Halaman pratinjau lokal dengan scrubber dan daftar track yang mengekspor `timeline.json`; uji E2E Playwright lolos | selesai (F6/01 rancangan, F6/02 tampilan, F6/03 penyuntingan dan ekspor, dan F6/04 perbaikan tampilan butir sangat pendek, dan F6/05 tombol unduh cadangan selesai, [penyunting.md](penyunting.md); kriteria keluar terpenuhi) | [#52](https://github.com/ahliweb/awvd/issues/52) |
 | F7 | F7 Tinjau mutu otomatis | Alat tinjau dan pemeriksaan otomatis sebelum dan sesudah render, dari riset rujukan eksternal ([riset-rujukan-eksternal.md](riset-rujukan-eksternal.md)) | Lint statis komposisi, lembar kontak, pemeriksaan kontinuitas di `periksa` (hitam, beku, senyap, potongan keras), audit komposisi di browser (tata letak, kontras, keterbacaan), dan uji independensi frame ter-merge dengan uji dan dokumen | selesai (F7/01–F7/08, 2026-12-06) | [#111](https://github.com/ahliweb/awvd/issues/111) |
 | F8 | F8 Gaya, gerak, dan suara prosedural | Helper dan modul generik yang murni dari nomor frame atau ber-seed, dari riset rujukan eksternal | Helper gerak runtime, modul gaya prosedural dan kamera kanvas kontinu dengan templat generik, efek suara prosedural dan trek efek di rencana audio, audit ketukan, analisis audio per frame, dan skema props bertipe ter-merge dengan uji dan dokumen | selesai (F8/01–F8/08, 2026-12-06) | [#112](https://github.com/ahliweb/awvd/issues/112) |
-| F9 | F9 Keluaran dan produksi lanjutan | Kemampuan keluaran dan produksi yang ditunda dari riset rujukan eksternal, dikerjakan atas keputusan pemilik (KP-127) | Kunci berkas keluaran, render massal dari daftar props, rencana potong jeda senyap, alur persetujuan bertahap B-roll ringkas, adaptor Lottie opsional, Dockerfile render referensi, format keluaran webm beralfa/urutan PNG/gif, dan motion blur sub-frame opt-in ter-merge dengan uji dan dokumen; keluaran bawaan tanpa flag baru tetap byte-identik | berjalan | [#149](https://github.com/ahliweb/awvd/issues/149) |
+| F9 | F9 Keluaran dan produksi lanjutan | Kemampuan keluaran dan produksi yang ditunda dari riset rujukan eksternal, dikerjakan atas keputusan pemilik (KP-127) | Kunci berkas keluaran, render massal dari daftar props, rencana potong jeda senyap, alur persetujuan bertahap B-roll ringkas, adaptor Lottie opsional, Dockerfile render referensi, format keluaran webm beralfa/urutan PNG/gif, dan motion blur sub-frame opt-in ter-merge dengan uji dan dokumen; keluaran bawaan tanpa flag baru tetap byte-identik | selesai (F9/01–F9/08, 2026-12-06) | [#149](https://github.com/ahliweb/awvd/issues/149) |
 
 ```mermaid
 flowchart LR
@@ -116,6 +116,7 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 | Kamera kanvas kontinu ("satu pengambilan") | ada: `window.Kamera` dan templat `kanvas-kontinu` ([kamera-kontinu.md](kamera-kontinu.md)) | F8/03 (selesai) |
 | Variabel komposisi bertipe dan render massal | ada: `props.skema.json` divalidasi sebelum render ([props-skema.md](props-skema.md)) dan `bun run render-massal` untuk satu MP4 per butir daftar props ([render-massal.md](render-massal.md)) | F8/08, F9/02 (selesai) |
 | Format keluaran tambahan | ada: `--format webm|png|gif` (WebM VP9 beralfa dengan Opus, urutan PNG beralfa, GIF palet dua-pass); MP4 tetap bawaan ([cli.md](cli.md)) | F9/07 (selesai) |
+| Motion blur | ada sebagai opt-in: `--blur-gerak N` dan `--sudut-rana S` untuk komposisi yang menyatakan `defineVideo({ subFrame: true })`, hanya MP4; biaya render naik sekitar N kali ([cli.md](cli.md), [api-runtime.md](api-runtime.md)) | F9/08 (selesai) |
 | Render serentak aman | ada: kunci `<out>.lock` dengan kode keluar 4 untuk render kedua ke `--out` yang sama ([cli.md](cli.md#kunci-berkas-keluaran)) | F9/01 (selesai) |
 | Potong jeda senyap | ada: `bun run potong-senyap` membuat rencana potong deterministik dan menerapkannya ke satu butir klip ([potong-senyap.md](potong-senyap.md)); potong per kata berbasis ASR belum | F9/03 (selesai) |
 | Persetujuan bertahap B-roll ringkas | ada: alur `broll-ringkas` dengan gerbang metafora, still, dan render berhash di `bun run konsep` ([konsep-jenis-alur.md](konsep-jenis-alur.md)) | F9/04 (selesai) |
@@ -123,7 +124,7 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 
 ## Kandidat ditunda
 
-Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tetapi belum dijadikan issue karena risiko, biaya, atau perlu keputusan pemilik. F7 dan F8 selesai pada 2026-12-06. Pada hari yang sama pemilik memindahkan delapan kandidat ke fase F9 (KP-127): kunci berkas keluaran, render massal, potong jeda senyap (bagian dari potong berbasis transkrip), alur persetujuan bertahap B-roll ringkas, adaptor Lottie, Dockerfile referensi, format keluaran tambahan, dan motion blur sub-frame. Kandidat di bawah tetap ditunda sampai ada kebutuhan konkret atau keputusan pemilik.
+Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tetapi belum dijadikan issue karena risiko, biaya, atau perlu keputusan pemilik. F7 dan F8 selesai pada 2026-12-06. Pada hari yang sama pemilik memindahkan delapan kandidat ke fase F9 (KP-127, selesai 2026-12-06): kunci berkas keluaran, render massal, potong jeda senyap (bagian dari potong berbasis transkrip), alur persetujuan bertahap B-roll ringkas, adaptor Lottie, Dockerfile referensi, format keluaran tambahan, dan motion blur sub-frame. Kandidat di bawah tetap ditunda sampai ada kebutuhan konkret atau keputusan pemilik.
 
 | Kandidat | Alasan ditunda |
 | --- | --- |
@@ -148,6 +149,10 @@ Ide dari [riset rujukan eksternal](riset-rujukan-eksternal.md) yang bernilai tet
 - **Formulir issue** ada di [`.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/): tugas, bug, riset, dan epik.
 
 ## Changelog
+
+### 2026-12-06 - v1.30.0
+
+- Status F9 menjadi selesai; paritas fitur: baris aset (Lottie), variabel komposisi dan render massal, serta enam baris baru (format keluaran tambahan, motion blur, render serentak aman, potong jeda senyap, persetujuan bertahap B-roll ringkas, reproduksibilitas lintas mesin).
 
 ### 2026-12-06 - v1.29.0
 
