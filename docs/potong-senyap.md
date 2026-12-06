@@ -2,11 +2,11 @@
 
 ## Metadata
 
-- Version: `v1.0.0`
+- Version: `v1.1.0`
 - Last updated: `2026-12-06`
-- Changeset: `Dokumen baru (F9/03, #152, KP-130): bun run potong-senyap, rencana-potong.json berbilangan bulat, parameter bawaan dan alasannya, penerapan ke satu butir klip video di timeline.json (pecah, geser, validasi ketat sebelum tulis, sumber tidak ditimpa), penolakan klip ber-waktu, batas bukti.`
+- Changeset: `Penunjuk ke potong-kata.md (F10/01, #169): potong per kata dan pengisi ucapan dari stempel kata memakai format rencana dan jalur penerapan yang sama; kalimat cakupan dan batasan diperbarui. Sebelumnya: dokumen baru (F9/03, #152, KP-130).`
 
-`bun run potong-senyap` mengubah interval senyap dari [analisis audio per frame](analisis-audio.md) menjadi **rencana potong** yang deterministik (rentang dipertahankan dan dibuang dalam frame bilangan bulat) dan, bila diminta, menerapkannya ke satu butir klip video di [`timeline.json`](timeline.md): butir dipecah menjadi beberapa butir berurutan, butir berikutnya di track yang sama digeser, hasilnya divalidasi dengan validator timeline (`--ketat`) **sebelum** ditulis, dan sumber tidak pernah ditimpa. Cakupannya hanya jeda senyap berbasis level; potong per kata atau pengisi ucapan (butuh ASR yang mutunya belum diukur) ditunda ([roadmap.md](roadmap.md)). Modul analisis dan validator **diimpor** (`analisis-audio.mjs`, `timeline.mjs`), tidak diubah; tanpa dependensi, model, atau jaringan baru.
+`bun run potong-senyap` mengubah interval senyap dari [analisis audio per frame](analisis-audio.md) menjadi **rencana potong** yang deterministik (rentang dipertahankan dan dibuang dalam frame bilangan bulat) dan, bila diminta, menerapkannya ke satu butir klip video di [`timeline.json`](timeline.md): butir dipecah menjadi beberapa butir berurutan, butir berikutnya di track yang sama digeser, hasilnya divalidasi dengan validator timeline (`--ketat`) **sebelum** ditulis, dan sumber tidak pernah ditimpa. Cakupannya hanya jeda senyap berbasis level; potong per kata atau pengisi ucapan dari stempel kata ada di [potong-kata.md](potong-kata.md) (`bun run potong-kata`: rencana berformat sama, dapat digabung dengan rencana senyap, diterapkan lewat `terapkanKeTimeline` di modul ini hanya setelah ditinjau manusia). Modul analisis dan validator **diimpor** (`analisis-audio.mjs`, `timeline.mjs`), tidak diubah; tanpa dependensi, model, atau jaringan baru.
 
 ## Alur
 
@@ -123,10 +123,14 @@ bun run timeline periksa timeline-potong.json --ketat
 - Satu butir per jalan. Menerapkan ke beberapa butir berarti menjalankan ulang dengan timeline hasil sebelumnya dan analisis klip lain.
 - Potongan di bagian dalam butir bersifat potong keras (tanpa crossfade video atau audio); frame sisa jeda mengurangi kesan lompat tetapi tidak menghilangkannya, dan sambungan audio klip bersuara tidak diratakan.
 - Butir di track lain tidak digeser (hanya dilaporkan); audio narasi atau musik terpisah tidak ikut dipotong.
-- Potong per kata, pengisi ucapan, dan pencocokan ke transkrip di luar cakupan.
+- Potong per kata, pengisi ucapan, dan pencocokan ke transkrip di luar cakupan modul ini; lihat [potong-kata.md](potong-kata.md).
 - Alat tidak memverifikasi bahwa analisis berasal dari klip yang dirujuk butir.
 
 ## Changelog
+
+### 2026-12-06 - v1.1.0
+
+- Penunjuk ke [potong-kata.md](potong-kata.md) (F10/01, #169, KP-137) di paragraf pembuka dan Batasan. `jalurNyata` dan `tulisAtomik` di `scripts/potong-senyap.mjs` kini diekspor agar dipakai `potong-kata`; perilaku dan keluaran `potong-senyap` tidak berubah.
 
 ### 2026-12-06 - v1.0.0
 

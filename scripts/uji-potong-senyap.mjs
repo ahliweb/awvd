@@ -295,6 +295,36 @@ try {
     tegas(kosong.timeline.track[0].butir.length === 2 && kosong.dibuang === 0 && kosong.timeline.proyek.durasi === 189, "tanpa potongan harus utuh");
   });
 
+  await uji("(h2) elemen terbawa (KP-142): pecahan berikutnya membawa elemen butir, bawa asli hanya di pecahan pertama, hasil lolos --ketat tanpa W11", async () => {
+    const t = salin(tlAsal);
+    t.track[0].butir[0].elemen = ["logo", "judul-utama"];
+    t.track[0].butir[1].elemen = ["logo"];
+    t.track[0].butir[1].bawa = ["logo"];
+    const pra = await periksaTimeline(t, { dir: dirTl, ketat: true });
+    tegas(pra.lolos, `fixture tak sah: ${JSON.stringify(pra.galat)}`);
+    const x = terapkanKeTimeline(t, "ucapan", rencanaPotong(analisis, {}, { awal: 0, akhir: 159 }));
+    const v = x.timeline.track[0].butir;
+    tegas(v.length === 4 && !Object.hasOwn(v[0], "bawa"), `pecahan pertama tanpa bawa: ${JSON.stringify(v[0])}`);
+    for (const n of [1, 2]) samaIsi(v[n].bawa, ["logo", "judul-utama"], `bawa pecahan ${n}`);
+    samaIsi(v[3].bawa, ["logo"], "bawa butir berikutnya tetap");
+    const hasil = await periksaTimeline(x.timeline, { dir: dirTl, ketat: true });
+    tegas(hasil.lolos, `hasil gagal --ketat: ${JSON.stringify(hasil.galat)}`);
+    // bawa asli pada butir yang dipecah hanya tinggal di pecahan pertama
+    const t2 = salin(t);
+    t2.track[0].butir.unshift({ id: "pembuka", jenis: "warna", warna: "#304050", mulai: 0, durasi: 30, elemen: ["logo"] });
+    t2.track[0].butir[1].mulai = 30; t2.track[0].butir[1].bawa = ["logo"];
+    t2.track[0].butir[2].mulai = 189; t2.proyek.durasi = 219;
+    const y = terapkanKeTimeline(t2, "ucapan", rencanaPotong(analisis, {}, { awal: 0, akhir: 159 }));
+    const w = y.timeline.track[0].butir;
+    samaIsi(w[1].bawa, ["logo"], "bawa asli di pecahan pertama");
+    samaIsi(w[2].bawa, ["logo", "judul-utama"], "pecahan kedua membawa semua elemen");
+    const hasil2 = await periksaTimeline(y.timeline, { dir: dirTl, ketat: true });
+    tegas(hasil2.lolos, `hasil 2 gagal --ketat: ${JSON.stringify(hasil2.galat)}`);
+    // tanpa elemen: tidak ada kunci bawa baru (keluaran lama tidak berubah)
+    const z = terapkanKeTimeline(salin(tlAsal), "ucapan", rencanaPotong(analisis, {}, { awal: 0, akhir: 159 }));
+    tegas(z.timeline.track[0].butir.every((b) => !Object.hasOwn(b, "bawa")), "bawa muncul tanpa elemen");
+  });
+
   await uji("(i) penerapan ditolak (fail-closed): waktu, properti, penekanan, jenis, id, fps, rentang, tumpang tindih, id bentrok", async () => {
     const rn = rencanaPotong(analisis, {}, { awal: 0, akhir: 159 });
     const dengan = (ubah) => { const t = salin(tlAsal); ubah(t); return t; };
