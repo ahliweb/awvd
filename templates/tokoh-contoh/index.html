@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Tokoh contoh awvd</title>
+<meta name="viewport" content="width=1280">
+<style>
+  html, body { margin: 0; background: #0f172a; }
+  #layar { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #0f172a;
+    font-family: system-ui, "Segoe UI", Roboto, "DejaVu Sans", sans-serif; color: #f8fafc; }
+  svg { position: absolute; left: 0; top: 0; }
+  #label { position: absolute; left: 0; width: 1280px; top: 616px; text-align: center; font-size: 40px; font-weight: 700; color: #e2e8f0; }
+</style>
+</head>
+<body>
+<div id="layar">
+  <svg width="1280" height="720" viewBox="0 0 1280 720">
+    <ellipse cx="640" cy="581" rx="125" ry="14" fill="#1e293b"/>
+    <!-- Tokoh "Bidak": kapsul, kepala bulat, lengan dan kaki garis bulat. Digambar pada pose diam dalam
+         koordinat kerangka (origin pinggul, y ke bawah) lalu dipetakan ke sendi Tokoh. Karya asli repo ini. -->
+    <g transform="translate(640 430) scale(1.35)">
+      <g id="tokoh">
+        <g id="kakiKiri" fill="none" stroke="#e2e8f0" stroke-width="14" stroke-linecap="round">
+          <path d="M -18 0 L -18 55"/>
+          <g id="betisKiri"><path d="M -18 55 L -18 100"/><ellipse cx="-24" cy="106" rx="16" ry="8" fill="#e2e8f0" stroke="none"/></g>
+        </g>
+        <g id="kakiKanan" fill="none" stroke="#e2e8f0" stroke-width="14" stroke-linecap="round">
+          <path d="M 18 0 L 18 55"/>
+          <g id="betisKanan"><path d="M 18 55 L 18 100"/><ellipse cx="24" cy="106" rx="16" ry="8" fill="#e2e8f0" stroke="none"/></g>
+        </g>
+        <g id="badan">
+          <rect x="-40" y="-128" width="80" height="150" rx="40" fill="#f59e0b"/>
+          <circle cx="0" cy="-30" r="12" fill="#fbbf24"/>
+          <g id="lenganAtasKiri" fill="none" stroke="#e2e8f0" stroke-width="14" stroke-linecap="round">
+            <path d="M -38 -100 L -44 -45"/>
+            <g id="lenganBawahKiri"><path d="M -44 -45 L -48 5"/><circle cx="-48" cy="10" r="10" fill="#e2e8f0" stroke="none"/></g>
+          </g>
+          <g id="lenganAtasKanan" fill="none" stroke="#e2e8f0" stroke-width="14" stroke-linecap="round">
+            <path d="M 38 -100 L 44 -45"/>
+            <g id="lenganBawahKanan"><path d="M 44 -45 L 48 5"/><circle cx="48" cy="10" r="10" fill="#e2e8f0" stroke="none"/></g>
+          </g>
+          <g id="kepala">
+            <circle cx="0" cy="-160" r="42" fill="#fbbf24"/>
+            <g transform="translate(0 -160)">
+              <g id="wajah" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path id="aL"/><path id="aR"/>
+                <path id="mL" fill="#ffffff" stroke-width="2.1"/><path id="mR" fill="#ffffff" stroke-width="2.1"/>
+                <circle id="pL" cx="0" cy="0" r="0" fill="#0f172a" stroke="none"/><circle id="pR" cx="0" cy="0" r="0" fill="#0f172a" stroke="none"/>
+                <path id="mu" fill="#7c2d12"/>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </svg>
+  <div id="label"></div>
+</div>
+<script src="../../scripts/runtime.js"></script>
+<script src="../../scripts/tokoh.js"></script>
+<script>
+// Video contoh 8 detik (data fiktif): satu tokoh geometris asli memperagakan empat pose dan lima emosi
+// lewat window.Tokoh. Props: kurangiGerak (true: tanpa napas idle, kedip, antisipasi, dan overshoot;
+// pose dan emosi berganti langsung di frame yang sama). Rincian: docs/tokoh.md §Templat contoh.
+(function () {
+  var W = 1280, H = 720, FPS = 30, DURASI = 240;
+  function bacaProps() {
+    if (window.videoProps) return window.videoProps;
+    try { var q = new URLSearchParams(window.location.search); if (q.has("props")) return JSON.parse(q.get("props")); } catch (e) {}
+    return {};
+  }
+  var KURANGI = bacaProps().kurangiGerak === true;
+
+  // Kunci: tiap kunci menulis pose dan/atau emosi. Label mengikuti kunci terakhir yang lewat.
+  var URUTAN = [
+    { pada: 0, pose: "berdiri", emosi: "netral" },
+    { pada: 48, pose: "melambai", emosi: "senang", transisi: { durasi: 14 } },
+    { pada: 98, pose: "berpikir", emosi: "bingung", transisi: { durasi: 16 } },
+    { pada: 148, emosi: "kaget", transisi: { durasi: 10 } },
+    { pada: 196, pose: "bersorak", emosi: "bangga", transisi: { durasi: 14, antisipasi: 3, take: 4 } }
+  ];
+  var LABEL = [[0, "berdiri, netral"], [48, "melambai, senang"], [98, "berpikir, bingung"], [148, "berpikir, kaget"],
+    [196, "bersorak, bangga"]];
+  var siap = Tokoh.siapkan(URUTAN);
+  var h = Tokoh.pasang({
+    akar: "tokoh",
+    sendi: { badan: "badan", kepala: "kepala", lenganAtasKiri: "lenganAtasKiri", lenganBawahKiri: "lenganBawahKiri",
+      lenganAtasKanan: "lenganAtasKanan", lenganBawahKanan: "lenganBawahKanan",
+      kakiKiri: "kakiKiri", betisKiri: "betisKiri", kakiKanan: "kakiKanan", betisKanan: "betisKanan" },
+    wajah: { alisKiri: "aL", alisKanan: "aR", mataKiri: "mL", mataKanan: "mR", mulut: "mu", pupilKiri: "pL", pupilKanan: "pR" }
+  });
+  var label = document.getElementById("label");
+
+  defineVideo({
+    width: W, height: H, fps: FPS, durationInFrames: DURASI,
+    render: function (frame) {
+      Tokoh.terapkan(h, Tokoh.keadaan(frame, siap, { fps: FPS, kunci: "bidak", kurangiGerak: KURANGI }));
+      var t = LABEL[0][1];
+      for (var i = 0; i < LABEL.length; i++) if (frame >= LABEL[i][0]) t = LABEL[i][1];
+      label.textContent = t;
+    },
+  });
+})();
+</script>
+</body>
+</html>
