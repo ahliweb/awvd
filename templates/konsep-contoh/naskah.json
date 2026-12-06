@@ -1,0 +1,21 @@
+{
+  "versi": 1,
+  "catatan": "Naskah pendek berdata fiktif untuk mencoba bun run konsep -- fakta periksa fakta.json --naskah naskah.json. Hanya dibaca; skema lengkapnya di docs/narasi-caption.md.",
+  "adegan": [
+    {
+      "id": "a1",
+      "kalimat": [
+        "Menambah tautan baru hanya butuh sekitar 45 detik.",
+        { "teks": "Sebanyak 90% peserta berhasil sejak percobaan pertama.", "bacaan": "Sebanyak sembilan puluh persen peserta berhasil sejak percobaan pertama." },
+        "Hari ini kita pakai portal latihan."
+      ]
+    },
+    {
+      "id": "a2",
+      "kalimat": [
+        "Ada 12 tautan contoh yang siap dipakai.",
+        "Isi semua bidang wajib dengan teliti."
+      ]
+    }
+  ]
+}
