@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.0.2`
-- Last updated: `2026-11-07`
-- Changeset: `konsep.json memuat kurangiGerak (false) dan brief.md dihasilkan ulang dengan bagian Transisi dan gerak; tetap tanpa aset pihak ketiga.`
+- Version: `v1.1.0`
+- Last updated: `2026-12-06`
+- Changeset: `Menambahkan visual-spec.json (contoh fiktif skema alur broll-ringkas, #153); tetap tanpa aset pihak ketiga. Sebelumnya: konsep.json memuat kurangiGerak (false) dan brief.md dihasilkan ulang dengan bagian Transisi dan gerak.`
 
 Catatan sumber dan lisensi setiap aset pihak ketiga yang dipakai templat ini (AGENTS.md §Lisensi dan Aset).
 
@@ -12,9 +12,13 @@ Catatan sumber dan lisensi setiap aset pihak ketiga yang dipakai templat ini (AG
 | --- | --- | --- | --- |
 | - | - | - | - |
 
-Templat ini hanya berisi `konsep.json` dan `brief.md` berdata fiktif buatan sendiri (peran, tujuan, dan audiens karangan); tidak ada aset pihak ketiga. `brief.md` dihasilkan oleh `bun run konsep -- brief konsep.json --out brief.md` dan diuji agar tidak basi.
+Templat ini hanya berisi `konsep.json`, `brief.md`, dan `visual-spec.json` (contoh skema alur `broll-ringkas`, divalidasi `bun run konsep -- periksa-spec`) berdata fiktif buatan sendiri (peran, tujuan, dan audiens karangan); tidak ada aset pihak ketiga. `brief.md` dihasilkan oleh `bun run konsep -- brief konsep.json --out brief.md` dan diuji agar tidak basi.
 
 ## Changelog
+
+### 2026-12-06 - v1.1.0
+
+- Menambahkan `visual-spec.json` (contoh fiktif untuk alur `broll-ringkas`, #153). Tidak ada aset pihak ketiga.
 
 ### 2026-11-07 - v1.0.2
 

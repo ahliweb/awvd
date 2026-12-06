@@ -1,0 +1,23 @@
+{
+  "versi": 1,
+  "id": "kunci-dan-pintu",
+  "makna": "Akses layanan menjadi mudah ketika langkahnya jelas dan berurutan.",
+  "metafora": {
+    "gagasan": "Sebuah kunci sederhana membuka pintu yang tadinya tampak rumit.",
+    "alasan": "Kunci dan pintu dikenal semua orang sehingga pesan terbaca tanpa narasi."
+  },
+  "durasiDetik": 6,
+  "rasio": "16:9",
+  "elemen": [
+    { "id": "pintu", "jenis": "bentuk", "deskripsi": "Pintu persegi panjang bergaris tebal di tengah bidang, warna netral." },
+    { "id": "kunci", "jenis": "ikon", "deskripsi": "Ikon kunci datar berwarna terang di sisi kiri bawah." },
+    { "id": "judul", "jenis": "teks", "deskripsi": "Satu baris judul pendek di atas pintu: Langkah jelas, akses mudah." }
+  ],
+  "gerak": [
+    { "elemen": "pintu", "aksi": "masuk", "awalDetik": 0, "akhirDetik": 1 },
+    { "elemen": "kunci", "aksi": "geser", "awalDetik": 1, "akhirDetik": 3 },
+    { "elemen": "pintu", "aksi": "skala", "awalDetik": 3, "akhirDetik": 4.5 },
+    { "elemen": "judul", "aksi": "pudar", "awalDetik": 4, "akhirDetik": 5 },
+    { "elemen": "judul", "aksi": "tahan", "awalDetik": 5, "akhirDetik": 6 }
+  ]
+}
