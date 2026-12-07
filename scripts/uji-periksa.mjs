@@ -172,6 +172,27 @@ daftar("(d2) subtitle: cue yang bisa dipecah lebih baik -> PERINGATAN, exit 0", 
   tegas(s.data.peringatan[0].cue === 1, "peringatan harus menyebut cue 1");
 });
 
+daftar("(d2) subtitle: durasi tepat batas dengan stempel dibulatkan ms lolos; 24 frame @30 fps tetap gagal", async () => {
+  const f = await videoBaik();
+  const tulis = (nama, baris) => {
+    const b = join(tmp, nama);
+    writeFileSync(b, `WEBVTT\n\n${baris}\nHalo\n`);
+    return b;
+  };
+  const jenisDurasi = async (baris, jenis) => {
+    const r = await periksaJson(f, "--subtitle", tulis("bulat.vtt", baris), "--cps", "30");
+    return r.cari("subtitle").data.masalah.some((m) => m.jenis === jenis);
+  };
+  // 25 frame @30 fps = 5/6 s = 0,8333 s -> ditulis 0,833 s (gagal sebelum toleransi 1 ms)
+  tegas(!(await jenisDurasi("00:00:00.000 --> 00:00:00.833", "durasi-terlalu-pendek")), "25 frame (0,833 s) harus lolos");
+  tegas(!(await jenisDurasi("00:00:01.000 --> 00:00:01.833", "durasi-terlalu-pendek")), "25 frame dengan awal 1,000 harus lolos");
+  tegas(await jenisDurasi("00:00:00.000 --> 00:00:00.832", "durasi-terlalu-pendek"), "0,832 s di luar toleransi harus gagal");
+  tegas(await jenisDurasi("00:00:00.000 --> 00:00:00.800", "durasi-terlalu-pendek"), "24 frame (0,800 s) harus gagal");
+  // batas maksimum 7 s: toleransi 1 ms yang sama
+  tegas(!(await jenisDurasi("00:00:00.000 --> 00:00:07.001", "durasi-terlalu-panjang")), "7,001 s harus lolos");
+  tegas(await jenisDurasi("00:00:00.000 --> 00:00:07.002", "durasi-terlalu-panjang"), "7,002 s harus gagal");
+});
+
 daftar("(e) argumen salah -> exit 2", async () => {
   const f = await videoBaik();
   const kasus = [
