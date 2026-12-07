@@ -6,6 +6,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ### Diperbaiki
 
+- `periksa --subtitle` tidak lagi menolak cue berdurasi tepat batas minimum (5/6 s, 25 frame pada 30 fps) akibat pembulatan milidetik stempel VTT/SRT (#198, KP-148; **memengaruhi repo proyek: perilaku `scripts/periksa.mjs` saja, tanpa flag baru, tanpa perubahan protokol runtime**): durasi minimum dan maksimum cue dinilai dengan toleransi 1 ms; 24 frame (0,800 s) tetap gagal.
 - `cek --sapu` tidak lagi menilai teks di lapisan adegan yang sedang keluar atau overlay yang memudar selama jendela peralihan sebagai `teks-singkat` atau `teks-tak-utuh` (#199, KP-149; **memengaruhi repo proyek secara aditif: atribut `data-cek-peralihan` baru, dipasang otomatis oleh `Transisi.terapkan` pada lapisan keluar (bila `hasil.aktif`) dan overlay, bidang `adegan[i].keluar` baru di `susunAdegan.pada`, bidang `dilewati` baru di JSON `cek --sapu`; tanpa perubahan protokol runtime, `render*.mjs`, atau tampilan dan byte render**): kotak teks di bawah atribut itu tidak memulai blok baru; kilasan sungguhan tetap ditandai. Komposisi yang memakai `terapkan({ keluar: a.gaya }, ...)` perlu meneruskan `aktif: a.keluar === true` agar lapisan keluar ditandai.
 
 ## [0.1.0] - 2026-12-07
