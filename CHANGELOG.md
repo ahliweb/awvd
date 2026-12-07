@@ -4,6 +4,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ## [Unreleased]
 
+### Diperbaiki
+
+- `lint-komposisi <folder>` tidak lagi melaporkan DET001/DET003 pada salinan `runtime.js` (atau modul awvd lain) yang disalin ke samping `index.html` (#200, KP-150; **memengaruhi repo proyek: perilaku `scripts/lint-komposisi-lib.js` dan `lint-komposisi.mjs`, bidang `dilewati` baru di JSON dan opsi `tervendor` di `lintKomposisi`, tanpa flag baru atau perubahan protokol runtime**): berkas JS tertaut yang byte-identik dengan modul di `scripts/` terpasang dilewati dengan catatan; salinan yang diubah tetap dilaporkan.
+
 ## [0.1.0] - 2026-12-07
 
 Rilis bertag pertama: seluruh pekerjaan fase F1 sampai F10 ([docs/roadmap.md](docs/roadmap.md)) beserta perbaikan sesudahnya. Repo proyek dapat mengunci tag ini (`bun add "github:ahliweb/awvd#v0.1.0"`) atau tetap mengunci SHA commit.

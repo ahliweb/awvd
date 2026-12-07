@@ -17,6 +17,8 @@ import { KODE, lintKomposisi } from "./lint-komposisi-lib.js";
 const PETUNJUK = `Pemakaian:
   bun scripts/lint-komposisi.mjs <komposisi.html|folder> [...] [opsi]
 Opsi: --json (keluaran JSON), --ketat (peringatan ikut menggagalkan), -h/--help
+Salinan modul awvd (runtime.js dan lain-lain) di samping komposisi yang byte-identik dengan
+  scripts/ yang terpasang dilewati dengan catatan; salinan yang berubah tetap diperiksa.
 Folder: semua index.html di dalamnya (rekursif). Pengecualian per baris:
   komentar "awvd-lint-izin <KODE> <alasan>" (alasan wajib).
 Exit: 0 tanpa galat, 2 ada galat (atau peringatan dengan --ketat), 1 pemakaian salah atau berkas tak terbaca.`;
@@ -72,6 +74,7 @@ const rel = (p) => relative(awal, p).split(sep).join("/") || p;
 const dipindai = new Set();
 const temuan = [];
 const dilihat = new Set();
+const dilewati = new Map(); // jalur relatif -> modul awvd identik (salinan tervendor)
 for (const berkas of [...new Set(daftar)]) {
   let hasil;
   try {
@@ -80,6 +83,7 @@ for (const berkas of [...new Set(daftar)]) {
     keluarSalah(e.message);
   }
   for (const d of hasil.dipindai) dipindai.add(rel(d));
+  for (const d of hasil.dilewati) dilewati.set(rel(d.berkas), d.modul);
   for (const t of hasil.temuan) {
     const kunci = `${t.berkas}|${t.baris}|${t.kode}|${t.pesan}`;
     if (dilihat.has(kunci)) continue; // berkas tertaut yang dipakai beberapa komposisi
@@ -96,7 +100,7 @@ const gagal = galat > 0 || (args.values.ketat && peringatan > 0);
 if (args.values.json) {
   console.log(
     JSON.stringify(
-      { versi: 1, ketat: args.values.ketat, berkas: [...dipindai].sort(), temuan, ringkasan: { galat, peringatan }, lolos: !gagal },
+      { versi: 1, ketat: args.values.ketat, berkas: [...dipindai].sort(), dilewati: [...dilewati].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([berkas, modul]) => ({ berkas, modul })), temuan, ringkasan: { galat, peringatan }, lolos: !gagal },
       null,
       2,
     ),
@@ -109,6 +113,9 @@ if (args.values.json) {
     for (const t of temuan) {
       console.log(`${t.berkas.padEnd(wb)}  ${String(t.baris).padStart(wl)}  ${t.kode.padEnd(9)} ${t.tingkat.padEnd(10)} ${t.pesan}`);
     }
+  }
+  for (const [berkas, modul] of [...dilewati].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    console.log(`${berkas}  dilewati: salinan modul awvd tervendor (identik dengan scripts/${modul})`);
   }
   console.log(
     `${dipindai.size} berkas dipindai: ${galat} galat, ${peringatan} peringatan${gagal ? "" : " (lolos)"}` +

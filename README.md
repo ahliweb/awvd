@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.72.0`
+- Version: `v2.73.0`
 - Last updated: `2026-12-07`
-- Changeset: `§Rilis: rilis bertag pertama v0.1.0 dan kebijakan Semantic Versioning; indeks AGENTS.md v1.14.0, arsitektur.md v1.10.0, log-keputusan.md v1.69.0, docs/README.md v1.59.0. Sebelumnya: Indeks dokumentasi: AGENTS.md v1.13.1 (papan koordinasi issue #195).`
+- Changeset: `Indeks dokumentasi: lint-komposisi.md v1.1.0 (salinan modul tervendor, #200), log-keputusan.md v1.70.0 (KP-150), docs/README.md v1.60.0. Sebelumnya: §Rilis: rilis bertag pertama v0.1.0 dan kebijakan Semantic Versioning; indeks AGENTS.md v1.14.0, arsitektur.md v1.10.0, log-keputusan.md v1.69.0, docs/README.md v1.59.0. Sebelumnya: Indeks dokumentasi: AGENTS.md v1.13.1 (papan koordinasi issue #195).`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -94,7 +94,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.9.0` |
 | [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.20.0` |
 | [docs/aset.md](docs/aset.md) | `bun run aset`: manifest `aset.json`, matriks lisensi, SVG, resolusi, sRGB, atribusi, helper runtime | `v1.1.0` |
-| [docs/lint-komposisi.md](docs/lint-komposisi.md) | `bun run lint-komposisi`: lint statis komposisi, kode temuan, pengecualian | `v1.0.0` |
+| [docs/lint-komposisi.md](docs/lint-komposisi.md) | `bun run lint-komposisi`: lint statis komposisi, kode temuan, pengecualian | `v1.1.0` |
 | [docs/pemeriksaan-mutu.md](docs/pemeriksaan-mutu.md) | `bun run periksa`: pemeriksaan, ambang, kilatan, hitam, beku, senyap, potongan, kadens | `v1.2.0` |
 | [docs/cek-komposisi.md](docs/cek-komposisi.md) | `bun run cek`: cek komposisi di browser (teks luber, area aman, ukuran teks, kontras dari piksel), `data-cek-izin`, mode sapuan `--sapu` | `v1.2.1` |
 | [docs/konsep-jenis-alur.md](docs/konsep-jenis-alur.md) | `bun run konsep`: 13 jenis video, 6 alur (termasuk B-roll ringkas berhash), tingkat bukti, profil audiens, perlakuan dan lembar fakta opsional | `v1.4.0` |
@@ -111,7 +111,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/lisensi-kepatuhan.md](docs/lisensi-kepatuhan.md) | Lisensi, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga | `v1.10.0` |
 | [docs/pedoman-produksi.md](docs/pedoman-produksi.md) | Pedoman produksi berbasis riset dan checklist | `v1.3.1` |
 | [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F10, paritas fitur, kandidat ditunda, label dan milestone | `v1.32.0` |
-| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.69.0` |
+| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.70.0` |
 | [docs/narasi-caption.md](docs/narasi-caption.md) | `bun run narasi`: `naskah.json`, estimasi berjangkar jeda, cue VTT/SRT dengan lint cps, rencana audio, mode dan posisi caption | `v1.4.0` |
 | [docs/ketukan.md](docs/ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [docs/analisis-audio.md](docs/analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.1` |
@@ -214,6 +214,10 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 **Peringatan hukum: video pihak ketiga.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya); fitur sumber hanya menerima berkas yang sah Anda miliki, dengan manifest dan atribusi. Kutipan untuk video reaction dan ulasan diperiksa terhadap kebijakan internal yang terukur dan gerbang tinjauan hukum, bukan jaminan kutipan sah. Dokumentasi ini bukan nasihat hukum; rincian di [docs/pelajari-reaction.md](docs/pelajari-reaction.md).
 
 ## Changelog
+
+### 2026-12-07 - v2.73.0
+
+- Indeks dokumentasi: `lint-komposisi.md` v1.1.0 (salinan modul awvd tervendor, #200), `log-keputusan.md` v1.70.0 (KP-150), dan `docs/README.md` v1.60.0.
 
 ### 2026-12-07 - v2.72.0
 
