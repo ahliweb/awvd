@@ -138,6 +138,11 @@ const POTONGAN = {
   toleransiFrame: 1, // potongan dianggap sesuai bila dalam 1 frame dari batas yang dideklarasikan
 };
 const BATAS_CUE = { barisMaks: 42, barisPerCue: 2, durasiMin: 5 / 6, durasiMaks: 7 };
+// Toleransi pembulatan stempel waktu pada batas durasi cue: 1 ms. Stempel VTT/SRT berpresisi milidetik,
+// jadi durasi (akhir - mulai) yang sebenarnya tepat di batas bisa terbaca meleset sampai 1 ms (dua
+// pembulatan masing-masing setengah milidetik). Bukan satu frame: 1 frame pada 30 fps (33 ms) akan
+// meloloskan cue 24 frame (0,8 s) yang memang di bawah batas. Berlaku untuk batas minimum dan maksimum.
+const TOLERANSI_STEMPEL_MS = 1;
 
 // ------------------------------------------------------------------ utilitas proses
 async function jalankan(cmd, { binerStdout = false } = {}) {
@@ -495,8 +500,9 @@ async function periksaSubtitle(berkasSub) {
     const gabung = baris.join(" ").replace(/\s+/g, " ").trim();
     const laju = panjang(gabung) / dur;
     if (laju > cps + 1e-9) tambah(no, "cps-terlalu-tinggi", `cue ${no}: ${fmt(laju)} cps (maks ${cps})`);
-    if (dur < BATAS_CUE.durasiMin - 1e-6) tambah(no, "durasi-terlalu-pendek", `cue ${no}: durasi ${fmt(dur, 2)} s (min ${fmt(BATAS_CUE.durasiMin, 2)} s)`);
-    if (dur > BATAS_CUE.durasiMaks + 1e-6) tambah(no, "durasi-terlalu-panjang", `cue ${no}: durasi ${fmt(dur, 2)} s (maks ${BATAS_CUE.durasiMaks} s)`);
+    const durMs = ms(c.akhir) - ms(c.mulai);
+    if (durMs < BATAS_CUE.durasiMin * 1000 - TOLERANSI_STEMPEL_MS - 1e-6) tambah(no, "durasi-terlalu-pendek", `cue ${no}: durasi ${fmt(dur, 2)} s (min ${fmt(BATAS_CUE.durasiMin, 2)} s)`);
+    if (durMs > BATAS_CUE.durasiMaks * 1000 + TOLERANSI_STEMPEL_MS + 1e-6) tambah(no, "durasi-terlalu-panjang", `cue ${no}: durasi ${fmt(dur, 2)} s (maks ${BATAS_CUE.durasiMaks} s)`);
     // saran pemecahan baris: hanya untuk cue yang lolos batas baris
     if (panjangMaks <= BATAS_CUE.barisMaks && baris.length <= BATAS_CUE.barisPerCue) {
       const saran = rt.pecahBaris(gabung, { maks: BATAS_CUE.barisMaks, baris: BATAS_CUE.barisPerCue });

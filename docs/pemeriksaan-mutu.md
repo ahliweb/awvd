@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.2.0`
+- Version: `v1.2.1`
 - Last updated: `2026-12-06`
-- Changeset: `Pemeriksaan baru potongan keras dan kadens shot serta flag --timeline (F7/04, #116, KP-113): rumus deteksi, ambang, pencocokan batas timeline. Sebelumnya: pemeriksaan bingkai hitam, frame beku, dan senyap (KP-112).`
+- Changeset: `Toleransi pembulatan stempel 1 ms pada durasi minimum dan maksimum cue subtitle (#198, KP-148). Sebelumnya: Pemeriksaan baru potongan keras dan kadens shot serta flag --timeline (F7/04, #116, KP-113): rumus deteksi, ambang, pencocokan batas timeline. Sebelumnya: pemeriksaan bingkai hitam, frame beku, dan senyap (KP-112).`
 
 Alat QC pasca-render `scripts/periksa.mjs`. Dasar riset ambang ada di [pedoman-produksi.md](pedoman-produksi.md); flag `--konsep` memakai `konsep.json` dari [konsep-jenis-alur.md](konsep-jenis-alur.md).
 
@@ -42,7 +42,7 @@ Alat QC pasca-render: memeriksa berkas MP4 hasil render dengan `ffprobe`/`ffmpeg
 | Senyap (`senyap`) | tidak (hanya peringatan) | `PERINGATAN` bila ada rentang senyap >= 3 detik (`silencedetect`, ambang -50 dB) yang tidak menyentuh awal atau akhir; `LEWATI` bila video tanpa audio. | Keputusan desain awvd (KP-112) |
 | Potongan keras (`potongan`) | tidak | `INFO`: daftar potongan (frame, detik, skor). Dengan `--timeline`: `PERINGATAN` "potongan tak terduga" bila ada potongan yang tidak jatuh dalam 1 frame dari batas butir atau dalam rentang transisi yang dideklarasikan. Crossfade tidak dihitung. | Keputusan desain awvd (KP-113) |
 | Kadens shot (`kadens`) | tidak | `PERINGATAN` bila paling sedikit 4 shot dan koefisien variasi panjang shot < 0,15 (ritme seragam); `LEWATI` bila kurang dari 4 shot; selain itu `LOLOS`. | Keputusan desain awvd (KP-113) |
-| Subtitle | ya bila `--subtitle` | Gagal bila baris > 42 karakter, > 2 baris per cue, cps > `--cps`, durasi cue < 5/6 detik atau > 7 detik, atau cue tumpang tindih. `PERINGATAN` bila `pecahBaris` menghasilkan pemecahan baris yang berbeda dari yang ada. Nomor cue = urutan cue yang terurai (mulai 1; cue yang tidak sah dibuang parser). | Netflix Timed Text Style Guide |
+| Subtitle | ya bila `--subtitle` | Gagal bila baris > 42 karakter, > 2 baris per cue, cps > `--cps`, durasi cue < 5/6 detik atau > 7 detik (dengan toleransi pembulatan stempel 1 ms, lihat §Toleransi pembulatan stempel subtitle), atau cue tumpang tindih. `PERINGATAN` bila `pecahBaris` menghasilkan pemecahan baris yang berbeda dari yang ada. Nomor cue = urutan cue yang terurai (mulai 1; cue yang tidak sah dibuang parser). | Netflix Timed Text Style Guide |
 | Durasi | tidak (hanya peringatan) | `--jenis penjelasan`: `PERINGATAN` bila > 6 menit. `promo`: hanya `INFO` (tidak ada ambang berbasis bukti). Tanpa `--jenis`: `INFO`. Dengan `--konsep`: `PERINGATAN` bila melebihi durasi maks preset jenis (mis. 360 s untuk `edukasi`, 60 s untuk `promo`); target konsep dicantumkan. | Guo, Kim & Rubin (2014), keterlibatan penonton video pembelajaran; tingkat bukti ambang preset lain tertera di `data/jenis-video.json` |
 | Rasio (hanya `--konsep`) | ya | Lebar:tinggi video sama dengan `rasio` konsep (toleransi 1%). | konsep.json |
 | Burn-in (hanya `--konsep`) | tidak (`INFO`) | Mencatat apakah konsep mengharapkan caption burn-in atau sidecar. | konsep.json |
@@ -81,11 +81,21 @@ Syarat 3 membedakan potongan dari transisi bertahap: crossfade 15 frame antara d
 
 Angka di atas adalah keputusan desain awvd, bukan klaim bukti, dan ditulis sendiri. Ide "kontinuitas diukur, bukan diharapkan" berasal dari satu proyek rujukan (hanya gagasan umum, tanpa kode atau ambang; lihat [riset-rujukan-eksternal.md](riset-rujukan-eksternal.md)). Keterbatasan: potongan antar-shot yang berwarna dan berpola mirip (selisih < 0,10) tidak terdeteksi; kisi 48x48 meratakan detail halus; tidak menilai isi shot, motion blur, atau lompatan posisi objek.
 
+## Toleransi pembulatan stempel subtitle
+
+Stempel `.vtt` dan `.srt` berpresisi milidetik, sehingga durasi cue (`akhir - mulai`) yang secara tepat berada di batas bisa terbaca meleset sampai 1 ms: dua stempel masing-masing dibulatkan paling jauh setengah milidetik. Contoh nyata: cue 25 frame pada 30 fps adalah 5/6 s (0,8333 s) dan tertulis `0,833 s`, yang sebelumnya ditolak sebagai `durasi-terlalu-pendek` padahal penyusun cue `narasi` justru menyusunnya tepat di batas minimum.
+
+`periksa` kini membandingkan durasi dalam milidetik bulat dengan toleransi **1 ms** pada kedua batas: cue lolos bila durasinya >= 832,33 ms (jadi 833 ms lolos, 832 ms gagal) dan <= 7001 ms. Toleransi sengaja **bukan satu frame** walau `periksa` tahu fps videonya: satu frame pada 30 fps (33 ms) akan meloloskan cue 24 frame (0,800 s), yang memang di bawah batas dan tetap harus gagal. Penyusun cue `narasi` tidak berubah: ia bekerja dalam detik pecahan tanpa pembulatan stempel, jadi cue yang ia susun tepat 25 frame kini lolos di `periksa` setelah ditulis ke VTT. Batas cps tidak diberi toleransi.
+
 ## Batasan
 
 Batasan lain: `periksa` belum memeriksa palet buta warna, ukuran teks, kepadatan elemen, atau efek dekoratif (helper `periksaPalet` dan `ukuranTeks` ada di runtime, lihat [visual-audiens.md](visual-audiens.md#pemeriksaan-yang-ada-dan-yang-belum)); encoding hanya memeriksa trek video pertama; subtitle dinilai dari berkas `.vtt`/`.srt`, bukan trek `mov_text` di dalam MP4; waktu kilatan mengasumsikan fps konstan. Contoh waktu: video 6 detik 1280x720 selesai dalam sekitar 0,3 detik sebelum pemeriksaan hitam, beku, dan senyap; pass filter tambahan itu menambah satu dekode video penuh (tanpa penulisan berkas) yang berjalan paralel dengan pemeriksaan lain.
 
 ## Changelog
+
+### 2026-12-07 - v1.2.1
+
+- Koreksi (#198, KP-148): durasi minimum (5/6 detik) dan maksimum (7 detik) cue subtitle dinilai dengan toleransi pembulatan stempel 1 ms; cue 25 frame pada 30 fps yang ditulis ke VTT (0,833 s) tidak lagi ditolak.
 
 ### 2026-12-06 - v1.2.0
 
