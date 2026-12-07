@@ -9,7 +9,7 @@
  *
  *   bun scripts/uji-lint-komposisi.mjs
  */
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -195,6 +195,17 @@ daftar("(g2) salinan modul awvd tervendor yang byte-identik dilewati dengan cata
   writeFileSync(join(dirname(nama), "vendor", "rt.js"), asli);
   tegas(lintKomposisi(nama).dilewati.length === 1 && lintKomposisi(nama).temuan.length === 0, "nama berbeda, isi identik");
   tegas(lintKomposisi(identik, { tervendor: false }).temuan.length > 0, "tervendor:false memindai salinan identik");
+  // modul asli (realpath di scripts/ awvd) bukan salinan: tidak dilewati sebagai tervendor, tetap dipindai
+  // bila `lewati` dimatikan (adaptor lottie.js), baik lewat jalur relatif maupun tautan simbolik
+  const dirAsli = komposisi({ kepala: "", berkas: {} });
+  const rel = (p) => p.split("\\").join("/");
+  writeFileSync(dirAsli, `<!doctype html><html><head><script src="${rel(join(akar, "scripts", "lottie.js"))}"></script></head><body><script>defineVideo({});</script></body></html>`);
+  const asliTanpaLewati = lintKomposisi(dirAsli, { lewati: () => false });
+  tegas(asliTanpaLewati.dilewati.length === 0 && asliTanpaLewati.dipindai.some((p) => p.endsWith("lottie.js")), `modul asli: ${JSON.stringify(asliTanpaLewati.dilewati)}`);
+  const tautanSim = komposisi({ kepala: '<script src="tautan-rt.js"></script>', berkas: {} });
+  symlinkSync(join(akar, "scripts", "runtime.js"), join(dirname(tautanSim), "tautan-rt.js"));
+  const viaTautan = lintKomposisi(tautanSim, { lewati: () => false });
+  tegas(viaTautan.dilewati.length === 0 && viaTautan.dipindai.some((p) => p.endsWith("tautan-rt.js")), `tautanSim ke modul asli: ${JSON.stringify(viaTautan.dilewati)}`);
   // CLI: folder dengan salinan identik keluar 0 dan mencatat; salinan diubah keluar 2
   const ok = await jalankan(["bun", cli, dirname(identik)]);
   tegas(ok.kode === 0 && /dilewati: salinan modul awvd tervendor \(identik dengan scripts\/runtime\.js\)/.test(ok.out), `CLI identik: ${ok.kode} ${ok.out}`);

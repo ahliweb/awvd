@@ -16,7 +16,7 @@
  * rancangan dan kode temuan ditulis sendiri.
  */
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -69,11 +69,17 @@ function modulAwvd() {
 /**
  * Nama modul awvd bila berkas di `jalur` byte-identik dengan salah satu modul di scripts/ awvd yang
  * terpasang (salinan tervendor); null bila berbeda satu byte pun, tak terbaca, atau bukan JS.
+ * Berkas yang realpath-nya ada di folder scripts/ awvd itu sendiri (templat di repo, atau tautan
+ * node_modules/awvd/scripts/X.js) bukan salinan: ia diperlakukan seperti sebelum #200 (tidak dilewati
+ * di sini; pelewatan modul asli tetap urusan `lewati`).
  */
 function modulTervendor(jalur) {
   if (!/\.m?js$/i.test(jalur)) return null;
   try {
-    return modulAwvd().get(hashBerkas(readFileSync(jalur))) ?? null;
+    const nyata = realpathSync(jalur);
+    const dirNyata = realpathSync(DIR_AWVD);
+    if (nyata === dirNyata || nyata.startsWith(dirNyata + sep)) return null;
+    return modulAwvd().get(hashBerkas(readFileSync(nyata))) ?? null;
   } catch {
     return null;
   }
