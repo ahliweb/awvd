@@ -4,6 +4,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ## [Unreleased]
 
+### Diperbaiki
+
+- `periksa --subtitle` tidak lagi menolak cue berdurasi tepat batas minimum (5/6 s, 25 frame pada 30 fps) akibat pembulatan milidetik stempel VTT/SRT (#198, KP-148; **memengaruhi repo proyek: perilaku `scripts/periksa.mjs` saja, tanpa flag baru, tanpa perubahan protokol runtime**): durasi minimum dan maksimum cue dinilai dengan toleransi 1 ms; 24 frame (0,800 s) tetap gagal.
+
 ## [0.1.0] - 2026-12-07
 
 Rilis bertag pertama: seluruh pekerjaan fase F1 sampai F10 ([docs/roadmap.md](docs/roadmap.md)) beserta perbaikan sesudahnya. Repo proyek dapat mengunci tag ini (`bun add "github:ahliweb/awvd#v0.1.0"`) atau tetap mengunci SHA commit.
