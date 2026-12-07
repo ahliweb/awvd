@@ -533,6 +533,37 @@ daftar("templat: tanpa galat (peringatan diperbolehkan)", async () => {
   tegas(masalah.length === 0, masalah.join(" | "));
 });
 
+daftar("sapuan murni: lapisan peralihan (data-cek-peralihan) tidak memulai blok; kilasan sungguhan tetap ditandai (#199)", () => {
+  const J = "Judul bersama dua adegan";
+  // adegan 1 (jejak j1) tampil 0-19 sampel; peralihan 15-19: lapisan keluar memudar, adegan 2 (jejak j2) masuk dengan teks identik
+  // dan catatan "Selipan" hanya muncul di dalam jendela peralihan pada lapisan keluar yang memudar
+  const per = (peralihan) => {
+    const kotakPer = [];
+    for (let i = 0; i < 40; i++) {
+      const k = [];
+      if (i < 20) k.push(kt("h2.t", J, { jejak: "div0/h20", opasitas: i >= 15 ? 0.5 : 1, peralihan: peralihan && i >= 15 }));
+      if (i >= 15 && i < 20) k.push(kt("p.s", "Selipan hanya saat peralihan", { jejak: "div0/p1", y: 300, opasitas: 0.5, peralihan }));
+      if (i >= 15) k.push(kt("h2.t", J, { jejak: "div1/h20", opasitas: i < 18 ? 0.4 : 1 }));
+      kotakPer.push(k);
+    }
+    return kotakPer;
+  };
+  const tanda = sapu(per(true), { langkah: 6 });
+  tegas(kodeDari(tanda).length === 0, `lapisan bertanda tanpa temuan palsu: ${kodeDari(tanda)}`);
+  tegas(tanda.dilewati.length === 1 && tanda.dilewati[0].teks === "Selipan hanya saat peralihan", `dilewati: ${JSON.stringify(tanda.dilewati)}`);
+  tegas(tanda.blok.length === 2 && tanda.blok.every((b) => b.teks === J), `blok judul tetap dinilai: ${JSON.stringify(tanda.blok)}`);
+  // tanpa penanda perilaku lama: teks yang hanya terlihat memudar dilaporkan tak utuh
+  const tanpa = sapu(per(false), { langkah: 6 });
+  tegas(kodeDari(tanpa).includes("teks-tak-utuh") && tanpa.dilewati.length === 0, `tanpa penanda: ${kodeDari(tanpa)}`);
+  // kilasan 0,5 detik sungguhan di adegannya sendiri tetap ditandai walau kemudian memudar di lapisan peralihan
+  const kilas = sapu(Array.from({ length: 30 }, (_, i) => (i >= 10 && i < 14 ? [kt("div#kilas", "Kilasan singkat sungguhan", { jejak: "div1" })]
+    : i >= 14 && i < 17 ? [kt("div#kilas", "Kilasan singkat sungguhan", { jejak: "div1", opasitas: 0.5, peralihan: true })] : [])), { langkah: 6 });
+  tegas(kodeDari(kilas).join() === "teks-singkat", `kilasan sebelum peralihan: ${kodeDari(kilas)}`);
+  // kilasan 0,5 detik di lapisan peralihan saja tidak dinilai (bukan teks adegan)
+  const hanyaPeralihan = sapu(Array.from({ length: 30 }, (_, i) => (i >= 10 && i < 14 ? [kt("div#kilas", "Kilasan singkat sungguhan", { jejak: "div1", peralihan: true })] : [])), { langkah: 6 });
+  tegas(kodeDari(hanyaPeralihan).length === 0 && hanyaPeralihan.dilewati.length === 1, `hanya di peralihan: ${kodeDari(hanyaPeralihan)}`);
+});
+
 // ------------------------------------------------------------ uji CLI: sapuan
 // Halaman 1280x720, 30 fps. Elemen diatur per frame lewat tampil(id, dari, sampai). Kotak merah bergerak
 // terus supaya tangkapan selalu berubah (tanpa itu seluruh sisa video dihitung jeda mati).
@@ -579,6 +610,45 @@ const berkasStatis = join(tmp, "statis.html");
 writeFileSync(berkasStatis, halamanSapu({ durasi: 120, gerak: false, isi: `<div id="judul" class="t" style="left:100px;top:100px">Layar diam empat detik</div>`, render: 'tampil("judul", 0, 120, frame);' }));
 const berkasStatisIzin = join(tmp, "statis-izin.html");
 writeFileSync(berkasStatisIzin, halamanSapu({ durasi: 120, gerak: false, bodyAttr: 'data-cek-izin="jeda-mati kartu statis disengaja"', isi: `<div id="judul" class="t" style="left:100px;top:100px">Layar diam empat detik</div>`, render: 'tampil("judul", 0, 120, frame);' }));
+
+const transisiUrl = pathToFileURL(join(akar, "scripts", "transisi.js")).href;
+// dua adegan dengan judul identik dan transisi pudar 10 frame (frame 80..89); catatan hanya muncul di lapisan keluar
+// selama peralihan. `Transisi.terapkan` memberi data-cek-peralihan pada lapisan keluar; berkas "tanpa" tidak memakai terapkan.
+const halamanPeralihan = (pakaiTerapkan) => `<!doctype html><html><head><meta charset="utf-8"><title>fixture peralihan</title><style>
+html, body { margin: 0; background: #fff; }
+#k { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #fff; font-family: "DejaVu Sans", "Liberation Sans", sans-serif; }
+.a { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: #fff; }
+.t { position: absolute; margin: 0; white-space: nowrap; color: #111; font-size: 48px; left: 100px; }
+#g { position: absolute; top: 640px; width: 40px; height: 40px; background: #c33; }
+</style></head><body><div id="k"><div id="g"></div>
+<div class="a" id="a0"><h2 class="t" style="top:100px">Judul bersama kedua adegan</h2><p class="t" id="cat" style="top:300px;display:none">Catatan peralihan</p></div>
+<div class="a" id="a1"><h2 class="t" style="top:100px">Judul bersama kedua adegan</h2></div></div>
+<script src="${runtimeUrl}"></script><script src="${transisiUrl}"></script>
+<script>
+var Tr = window.Transisi, susun = Tr.susunAdegan([{ durasi: 90 }, { durasi: 90, transisi: { jenis: "pudar", durasi: 10 } }], { fps: 30 });
+var el = [document.getElementById("a0"), document.getElementById("a1")];
+defineVideo({ width: 1280, height: 720, fps: 30, durationInFrames: susun.total, render: function (frame) {
+  document.getElementById("g").style.left = ((frame * 8) % 1200) + "px";
+  var s = susun.pada(frame);
+  s.adegan.forEach(function (a, i) { ${pakaiTerapkan ? "Tr.terapkan({ keluar: a.gaya, aktif: a.keluar === true }, { keluar: el[i] });" : "Tr.terapkan({ keluar: a.gaya }, { keluar: el[i] });"} });
+  document.getElementById("cat").style.display = frame >= 82 && frame < 90 ? "block" : "none";
+} });
+</script></body></html>`;
+const berkasPeralihan = join(tmp, "peralihan.html");
+writeFileSync(berkasPeralihan, halamanPeralihan(true));
+const berkasTanpaPenanda = join(tmp, "peralihan-tanpa.html");
+writeFileSync(berkasTanpaPenanda, halamanPeralihan(false));
+
+daftar("CLI --sapu: teks di lapisan keluar selama peralihan (Transisi.terapkan) tidak dinilai; tanpa penanda tetap ditandai", async () => {
+  const r = await cekJson(berkasPeralihan, "--sapu");
+  tegas(r.json, `JSON: ${r.err}`);
+  tegas(!r.json.temuan.some((t) => t.kode === "teks-singkat" || t.kode === "teks-tak-utuh"), `tanpa temuan palsu: ${JSON.stringify(r.json.temuan)}`);
+  tegas(r.json.dilewati.length === 1 && r.json.dilewati[0].teks === "Catatan peralihan", `dilewati: ${JSON.stringify(r.json.dilewati)}`);
+  const t = await cekJson(berkasTanpaPenanda, "--sapu");
+  tegas(t.json && t.json.temuan.some((x) => (x.kode === "teks-tak-utuh" || x.kode === "teks-singkat") && /Catatan/.test(x.pesan)), `tanpa penanda: ${JSON.stringify(t.json?.temuan)}`);
+  const teks = await jalankan(["bun", cek, berkasPeralihan, "--sapu"]);
+  tegas(/tidak dinilai/.test(teks.out), `tabel teks: ${teks.out}`);
+});
 
 daftar("CLI --sapu: judul 0,5 detik ditandai singkat, 3 detik tidak; ketik satu blok; berjalan dan terpotong tak utuh; caption dilewati", async () => {
   const r = await cekJson(berkasSapu, "--sapu");

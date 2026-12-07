@@ -4,6 +4,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ## [Unreleased]
 
+### Diperbaiki
+
+- `cek --sapu` tidak lagi menilai teks di lapisan adegan yang sedang keluar atau overlay yang memudar selama jendela peralihan sebagai `teks-singkat` atau `teks-tak-utuh` (#199, KP-149; **memengaruhi repo proyek secara aditif: atribut `data-cek-peralihan` baru, dipasang otomatis oleh `Transisi.terapkan` pada lapisan keluar (bila `hasil.aktif`) dan overlay, bidang `adegan[i].keluar` baru di `susunAdegan.pada`, bidang `dilewati` baru di JSON `cek --sapu`; tanpa perubahan protokol runtime, `render*.mjs`, atau tampilan dan byte render**): kotak teks di bawah atribut itu tidak memulai blok baru; kilasan sungguhan tetap ditandai. Komposisi yang memakai `terapkan({ keluar: a.gaya }, ...)` perlu meneruskan `aktif: a.keluar === true` agar lapisan keluar ditandai.
+
 ## [0.1.0] - 2026-12-07
 
 Rilis bertag pertama: seluruh pekerjaan fase F1 sampai F10 ([docs/roadmap.md](docs/roadmap.md)) beserta perbaikan sesudahnya. Repo proyek dapat mengunci tag ini (`bun add "github:ahliweb/awvd#v0.1.0"`) atau tetap mengunci SHA commit.

@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.1.0`
+- Version: `v1.2.0`
 - Last updated: `2026-11-07`
-- Changeset: `Preset jenis video dan profil gerak kini terhubung ke konsep.json (brief, keluaran preset, kurangiGerak lewat props); susunAdegan menerapkan pengali durasi profil sekali (isu #63, #28).`
+- Changeset: `terapkan memasang data-cek-peralihan pada lapisan keluar dan overlay selama jendela transisi, susunAdegan.pada menandai adegan keluar (#199, KP-149). Sebelumnya: Preset jenis video dan profil gerak kini terhubung ke konsep.json (brief, keluaran preset, kurangiGerak lewat props); susunAdegan menerapkan pengali durasi profil sekali (isu #63, #28).`
 
 Referensi modul `scripts/transisi.js`, yang menyediakan `window.Transisi`: transisi antar adegan, animasi masuk/keluar/penekanan elemen, dan helper gerak. Modul ini mandiri dan terpisah dari `scripts/runtime.js` ([api-runtime.md](api-runtime.md)); runtime tetap kecil dan komposisi memuat modul ini hanya bila perlu. Galeri semua jenis ada di `templates/transisi-galeri/`. Aturan determinisme yang mendasarinya ada di [arsitektur.md](arsitektur.md#aturan-determinisme).
 
@@ -37,7 +37,7 @@ Contoh dua adegan dengan transisi `pudarMelalui` (jenis video `formal`, jadi efe
       const s = susun.pada(frame);
       Tr.terapkan({ wadah: s.wadah, overlay: s.overlay, svg: s.svg },
         { wadah: document.getElementById("layar"), overlay: document.getElementById("ov") });
-      s.adegan.forEach((a, i) => Tr.terapkan({ keluar: a.gaya }, { keluar: el[i] }));
+      s.adegan.forEach((a, i) => Tr.terapkan({ keluar: a.gaya, aktif: a.keluar === true }, { keluar: el[i] }));
     },
   });
 </script>
@@ -72,8 +72,8 @@ Konvensi lapisan: adegan masuk di atas (`zIndex` 2), keluar di bawah (1), overla
 | `kamera(frame, { dari, ke, ... })` | Zoom/pan/Ken Burns; memberi `peringatan[]` bila laju zoom > 15 %/detik atau pan > 25 % lebar/detik (ambang keputusan desain). |
 | `paralaks(frame, { lapisan, gerak, ... })` | Lapisan berkedalaman 0..1; hanya aktif bila profil mengizinkan. |
 | `bersama(frame, { dari, ke, mode, busur, ... })` | Elemen bersama (container transform): kotak `{ x, y, w, h, r }` berubah via properti layout (teks tidak terdistorsi); isi lama memudar keluar, isi baru masuk (`mode` `melalui` atau `silang`). |
-| `susunAdegan(daftar, { fps, lebar, tinggi, profil, jenisVideo })` | `daftar = [{ durasi, transisi? }]`. Mengembalikan `{ total, peta[], pada(frame) }`; `peta[i]` memuat `mulai`, `durasi`, `overlap`, `tunggal` (frame adegan tampil sendirian). Pengali durasi profil diterapkan sekali, saat menghitung `overlap`; `pada(frame).transisi.durasi` selalu sama dengan `peta[i].overlap`, sehingga `progres` frame terakhir tumpang-tindih bernilai `(overlap - 1) / overlap` dan adegan masuk tuntas (progres 1) di frame berikutnya, sama untuk semua profil. |
-| `terapkan(hasil, { keluar, masuk, wadah, overlay })` | Menulis gaya ke DOM, memasang atau menghapus node `<filter>` SVG per frame, dan mengelola `div` overlay. |
+| `susunAdegan(daftar, { fps, lebar, tinggi, profil, jenisVideo })` | `daftar = [{ durasi, transisi? }]`. Mengembalikan `{ total, peta[], pada(frame) }`; `peta[i]` memuat `mulai`, `durasi`, `overlap`, `tunggal` (frame adegan tampil sendirian). `pada(frame).adegan[i]` memuat `indeks`, `lokal`, `tampil`, `gaya`, dan `keluar: true` pada adegan yang sedang keluar di jendela transisi. Pengali durasi profil diterapkan sekali, saat menghitung `overlap`; `pada(frame).transisi.durasi` selalu sama dengan `peta[i].overlap`, sehingga `progres` frame terakhir tumpang-tindih bernilai `(overlap - 1) / overlap` dan adegan masuk tuntas (progres 1) di frame berikutnya, sama untuk semua profil. |
+| `terapkan(hasil, { keluar, masuk, wadah, overlay })` | Menulis gaya ke DOM, memasang atau menghapus node `<filter>` SVG per frame, dan mengelola `div` overlay. Juga memasang atribut `data-cek-peralihan` pada elemen `keluar` bila `hasil.aktif === true` dan pada elemen `overlay` bila `hasil.overlay` tidak kosong, lalu mencabutnya di luar jendela ([lihat di bawah](#penanda-peralihan-untuk-cek---sapu)). |
 | `grain(kanvas, frame, { seed, hidup, tahan, kekuatan, jenisVideo })` | Butiran film di `<canvas>` kecil (mis. 320x180, `image-rendering: pixelated`). Bawaan `hidup: 0` (diam). |
 | `periksaKilatan(daftarTransisi, fps)` | Pemeriksa kilatan tingkat rencana: `{ ok, galat[], peringatan[], kilatan }`. |
 | `daftarTransisi(nama, fn, meta)`, `daftarAnimasi(nama, fn, meta)` | Registri jenis kustom (lihat Kustomisasi). |
@@ -219,7 +219,15 @@ Tingkat bukti: [standar], [pedoman industri], [riset empiris], [buku teks], [pra
 - [pedoman industri, hanya dari ringkasan] Head (2015), Designing safer web animation for motion sensitivity, A List Apart; Head (2020), Designing with reduced motion for motion sensitivities, Smashing Magazine.
 - [praktik], [keputusan desain] Jenis tanpa rujukan di katalog, seluruh angka profil dan preset, ambang kamera, dan durasi minimum jenis berkilat.
 
+## Penanda peralihan untuk `cek --sapu`
+
+Selama jendela transisi, lapisan adegan yang keluar masih memuat teks dengan opasitas turun. `bun run cek --sapu` ([cek-komposisi.md](cek-komposisi.md)) tidak boleh menilai teks yang hanya terlihat di sana sebagai blok pendek, jadi lapisan itu diberi atribut `data-cek-peralihan`. `terapkan` memasangnya otomatis: pada elemen `keluar` bila `hasil.aktif === true` (keluaran `transisi()` langsung memuat `aktif`; pola `susunAdegan` meneruskan `aktif: a.keluar === true` seperti contoh di atas) dan pada elemen `overlay` selama overlay tampil. Atribut dicabut di luar jendela dan tidak memengaruhi tampilan atau byte render. Komposisi yang tidak memakai `terapkan` memasangnya sendiri: `el.toggleAttribute("data-cek-peralihan", a.keluar === true)`. Adegan masuk tidak ditandai.
+
 ## Changelog
+
+### 2026-12-07 - v1.2.0
+
+- `terapkan` memasang atau mencabut `data-cek-peralihan` pada lapisan keluar dan overlay; `susunAdegan.pada(frame).adegan[i].keluar`; contoh `terapkan` meneruskan `aktif`; bagian Penanda peralihan untuk `cek --sapu` (#199, KP-149). API lama tidak berubah, hanya aditif.
 
 ### 2026-11-07 - v1.1.0
 

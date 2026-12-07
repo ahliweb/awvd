@@ -246,10 +246,12 @@ try {
 if (galatFatal) gagal(galatFatal);
 
 let blok = null;
+let dilewati = [];
 if (o.sapu !== undefined) {
   const hasil = analisisSapuan({ fps: cfg.fps, lebar: cfg.width, tinggi: cfg.height, sampel: sapuanData, aturan });
   temuan.push(...hasil.temuan);
   blok = hasil.blok;
+  dilewati = hasil.dilewati;
 }
 const semua = rapikanTemuan([...temuanHalaman, ...temuan]);
 const galat = semua.filter((t) => t.tingkat === "galat").length;
@@ -265,7 +267,7 @@ if (o.json) {
     konteks: aturan.konteks ?? (cfg.height > cfg.width ? "ponselVertikalPenuh" : "ponselLanskap"),
   };
   const badan = blok
-    ? { mode: "sapu", sapuan: { langkah, jumlahSampel: sapuanData.length, cps: aturan.cps }, blok }
+    ? { mode: "sapu", sapuan: { langkah, jumlahSampel: sapuanData.length, cps: aturan.cps }, blok, dilewati }
     : { sampel };
   console.log(JSON.stringify({ ...kepala, ...badan, temuan: semua, ringkasan }, null, 2));
 } else {
@@ -273,6 +275,7 @@ if (o.json) {
     ? `${args.positionals[0]}: ${cfg.width}x${cfg.height}, sapuan ${sapuanData.length} frame (langkah ${langkah} frame, ${blok.length} blok teks), audiens ${aturan.profil.join("+")}`
     : `${args.positionals[0]}: ${cfg.width}x${cfg.height}, ${sampel.length} frame sampel (${sampel.join(", ")}), audiens ${aturan.profil.join("+")}`);
   console.log(formatTabel(semua));
+  if (dilewati.length) console.log(`${dilewati.length} teks hanya terlihat di lapisan peralihan (data-cek-peralihan), tidak dinilai: ${dilewati.map((d) => `"${d.teks}"`).join(", ")}`);
   console.log(`${galat} galat, ${peringatan} peringatan`);
 }
 process.exit(galat > 0 || (o.ketat && peringatan > 0) ? 2 : 0);

@@ -26,7 +26,8 @@
  *   bersama(frame, {dari, ke, ...})   transformasi kontainer / elemen bersama ("magic move")
  *   susunAdegan(daftarAdegan, {fps}) -> {total, peta, pada(frame)}   penyusun adegan + transisi
  *       (durasi transisi di pada() = peta[i].overlap; pengali profil diterapkan sekali)
- *   terapkan(hasil, {keluar, masuk, wadah, overlay})            tempel ke DOM
+ *   terapkan(hasil, {keluar, masuk, wadah, overlay})            tempel ke DOM; memasang data-cek-peralihan
+ *       pada lapisan keluar (hasil.aktif) dan overlay selama jendela transisi (untuk `cek --sapu`)
  *   grain(kanvas, frame, {seed, hidup, tahan, kekuatan, jenisVideo})   butiran film (kanvas)
  *   periksaKilatan(daftarTransisi, fps) -> {ok, galat[], peringatan[], kilatan}
  *   daftarTransisi(nama, fungsi, meta) / daftarAnimasi(nama, fungsi, meta)  registri kustom
@@ -997,7 +998,7 @@
           if (oo.jenisVideo == null) oo.jenisVideo = jv;
           var h = transisi(frame, oo);
           out.transisi = h;
-          out.adegan[j - 1].gaya = h.keluar; out.adegan[j - 1].tampil = h.tampil.keluar;
+          out.adegan[j - 1].gaya = h.keluar; out.adegan[j - 1].tampil = h.tampil.keluar; out.adegan[j - 1].keluar = true; // adegan sedang keluar: beri data-cek-peralihan bila DOM diatur sendiri
           out.adegan[j].gaya = h.masuk; out.adegan[j].tampil = h.tampil.masuk;
           out.wadah = h.wadah; out.overlay = h.overlay; out.svg = h.svg; out.peringatan = h.peringatan;
         }
@@ -1055,8 +1056,19 @@
       elemen.style[k] = typeof v === "number" ? String(v) : v;
     }
   }
+  // Penanda untuk `bun run cek --sapu`: lapisan adegan yang sedang keluar dan overlay peralihan selama
+  // jendela transisi diberi atribut data-cek-peralihan (dicabut di luar jendela), supaya teks yang hanya
+  // terlihat di sana tidak dinilai sebagai blok pendek (docs/cek-komposisi.md). Tanpa efek pada tampilan.
+  function tandaPeralihan(elemen, aktif) {
+    if (!elemen || typeof elemen.setAttribute !== "function") return;
+    if (aktif) elemen.setAttribute("data-cek-peralihan", ""); else if (elemen.removeAttribute) elemen.removeAttribute("data-cek-peralihan");
+  }
   function terapkan(hasil, e) {
     e = e || {};
+    // lapisan keluar: hasil.aktif === true (keluaran transisi() atau pemanggil yang meneruskan adegan[i].keluar);
+    // overlay hanya tidak kosong di dalam jendela transisi (aturan di transisi()).
+    tandaPeralihan(e.keluar, hasil.aktif === true && !(hasil.tampil && hasil.tampil.keluar === false));
+    tandaPeralihan(e.overlay, !!(hasil.overlay && hasil.overlay.length));
     pasangFilter("keluar", hasil.svg && hasil.svg.keluar);
     pasangFilter("masuk", hasil.svg && hasil.svg.masuk);
     tulis(e.wadah, hasil.wadah);

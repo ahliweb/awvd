@@ -51,7 +51,8 @@ const MAKS_SAMPEL = 20000;
  * Dijalankan di halaman (sesi.evaluasi(kumpulkanKotakTeks, { lebar, tinggi })). Mengembalikan objek JSON-aman:
  *   { kotak: [{ sel, jejak (tag dan urutan saudara dari body), x, y, w, h, fontPx, bobot, warna: [r,g,b,a], opasitas, izin: [teks...], cuplikan,
  *              isi (teks penuh), caption (di bawah data-caption atau data-cek-caption),
- *              terpotong (dipotong leluhur ber-overflow > 1 px) }],
+ *              terpotong (dipotong leluhur ber-overflow > 1 px),
+ *              peralihan (di bawah leluhur ber-atribut data-cek-peralihan: lapisan adegan keluar atau overlay peralihan) }],
  *     gambar: jumlah elemen gambar/svg/canvas/video yang tampak,
  *     izinDok: nilai data-cek-izin pada <html> dan <body> }
  * Kotak = gabungan persegi panjang teks (Range) dipotong oleh leluhur ber-overflow yang lebih kecil
@@ -118,12 +119,13 @@ export function kumpulkanKotakTeks({ lebar, tinggi }) {
     if (cs.display === "none" || cs.visibility !== "visible") continue;
 
     // opasitas efektif, skala transform, dan pemotongan oleh leluhur
-    let opasitas = 1, skala = 1, tersembunyi = false, caption = false;
+    let opasitas = 1, skala = 1, tersembunyi = false, caption = false, peralihan = false;
     const klip = [];
     for (let a = el; a; a = a.parentElement) {
       const sa = getComputedStyle(a);
       if (sa.display === "none") { tersembunyi = true; break; }
       if (a.hasAttribute("data-caption") || a.hasAttribute("data-cek-caption")) caption = true;
+      if (a.hasAttribute("data-cek-peralihan")) peralihan = true;
       opasitas *= parseFloat(sa.opacity);
       skala *= skalaTransform(sa);
       if (a !== el && (sa.overflowX !== "visible" || sa.overflowY !== "visible")) {
@@ -182,7 +184,7 @@ export function kumpulkanKotakTeks({ lebar, tinggi }) {
       opasitas: bulat(opasitas),
       izin,
       cuplikan: isi.length > 24 ? isi.slice(0, 24) + "..." : isi,
-      isi, caption, terpotong,
+      isi, caption, terpotong, peralihan,
     });
   }
   return { kotak, gambar, izinDok };
@@ -584,6 +586,13 @@ const detikTeks = (n) => String(bulat2(n)).replace(".", ",");
  * < 5%), atau teksnya berganti tak bersambung. Elemen caption (data-caption, data-cek-caption)
  * dilewati karena diatur oleh lint subtitle (`periksa --subtitle`).
  *
+ * Lapisan peralihan (#199): kotak bertanda `peralihan` (leluhur ber-data-cek-peralihan: lapisan adegan
+ * yang sedang keluar atau overlay peralihan yang memudar) tetap menyambung dan memperpanjang blok yang
+ * sudah ada, tetapi **tidak pernah memulai blok baru**. Teks yang hanya terlihat di dalam jendela
+ * peralihan, tanpa pernah tampil sebelumnya di luar lapisan itu, tidak dinilai (dilaporkan di `dilewati`).
+ * Blok yang sudah ada tetap dinilai dari sampel di luar peralihan, jadi teks yang sungguh terlalu singkat
+ * di adegannya sendiri tetap ditandai.
+ *
  * Sampel utuh = teks sama dengan teks akhir, di dalam kanvas (toleransi 1 px), tidak terpotong
  * leluhur, opasitas efektif >= 0,9. Durasi utuh = deret sampel utuh berurutan terpanjang, dihitung
  * batas bawahnya: (frame akhir - frame awal + 1) / fps. Minimum = durasiBaca(teks akhir, { cps profil
@@ -599,7 +608,7 @@ const detikTeks = (n) => String(bulat2(n)).replace(".", ",");
  * @param {number} p.tinggi
  * @param {{frame:number,kotak:object[],grid:object,izinDok?:string[]}[]} p.sampel urut menurut frame
  * @param {ReturnType<typeof aturanDariAudiens>} p.aturan
- * @returns {{temuan: object[], blok: object[]}}
+ * @returns {{temuan: object[], blok: object[], dilewati: {frame:number,selektor:string,teks:string}[]}}
  */
 export function analisisSapuan(p) {
   const { fps, lebar, tinggi, sampel } = p;
@@ -613,6 +622,7 @@ export function analisisSapuan(p) {
   // DOM sehingga urutan saudara bergeser) disambung ke elemen baru dengan selektor dan teks persis sama.
   const aktif = new Map();
   const semuaBlok = [];
+  const dilewati = [];
   for (const s of sampel) {
     const hitung = new Map();
     const dipakai = new Set();
@@ -636,6 +646,11 @@ export function analisisSapuan(p) {
       if (k.jejak !== undefined) {
         const y = yatim().find(([kn, c]) => c.sel === k.sel && c.teksTerakhir === k.isi && !tambah.some((t) => t.asal === kn));
         if (y) { tambah.push({ asal: y[0], kunci, b: y[1] }); b = y[1]; }
+      }
+      if (!b && k.peralihan) {
+        // hanya terlihat di lapisan peralihan: tidak memulai blok (tidak dinilai)
+        if (!dilewati.some((d) => d.selektor === k.sel && d.teks === k.cuplikan)) dilewati.push({ frame: s.frame, selektor: k.sel, teks: k.cuplikan });
+        continue;
       }
       if (!b) {
         b = { sel: k.sel, izin: k.izin || [], mulai: s.frame, entri: [] };
@@ -711,5 +726,5 @@ export function analisisSapuan(p) {
     }
     tutup(jangkar, sampel.length - 1);
   }
-  return { temuan, blok };
+  return { temuan, blok, dilewati };
 }
