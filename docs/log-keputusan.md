@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.70.0`
+- Version: `v1.71.0`
 - Last updated: `2026-12-07`
-- Changeset: `Menambahkan KP-148 (toleransi pembulatan stempel 1 ms pada durasi cue subtitle di periksa, #198). Sebelumnya: Menambahkan KP-147 (rilis bertag pertama v0.1.0 dan kebijakan Semantic Versioning 0.y.z). Sebelumnya: Menambahkan KP-145 (renderer menunggu img baru atau berganti src setelah renderFrame sebelum tangkapan, batas 15 detik lalu gagal, #189).`
+- Changeset: `Menambahkan KP-149 (penanda lapisan peralihan data-cek-peralihan untuk cek --sapu, #199). Sebelumnya: Menambahkan KP-148 (toleransi pembulatan stempel 1 ms pada durasi cue subtitle di periksa, #198).`
 
 Log ini mencatat keputusan awvd yang sudah berlaku beserta alasannya, supaya kontributor dan agent tidak perlu menebak mengapa sesuatu dibuat begitu. Ini log keputusan awvd sendiri; nomor `DL-0xx` di AGENTS.md merujuk ke pedoman internal AhliWeb dan bukan bagian log ini. Keputusan ditulis ulang bila berubah: ubah kolom Status, tambahkan keputusan pengganti, dan jangan hapus baris lama.
 
@@ -193,8 +193,13 @@ flowchart TD
 | KP-146 | Peminjaman waktu terbatas antar-cue sekalimat (#190): cue hasil pemotongan koma yang gagal cps hanya karena cue berikutnya menempel boleh "meminjam" waktu; cue berikutnya yang **sekalimat, seadegan, dan sepenutur** mulai paling lama `caption.pinjamMaks` (bawaan 0,1 s = 3 frame pada 30 fps, rentang 0..0,3, 0 mematikan) sesudah kata pertamanya, dan hanya bila **kedua** cue lolos cps sesudahnya; dilaporkan sebagai peringatan `mulai-bergeser`. Dipilih opsi (b') di antara (a) cps per kalimat (menyembunyikan cue yang sungguh terlalu cepat; pedoman takarir menilai per peristiwa), (b) redistribusi bebas (sinkron ucapan rusak, keluaran yang lolos ikut berubah), dan (c) tanpa perubahan (build gagal oleh selisih 1 sampai 3 frame). Pemeriksa cps tetap per cue; yang butuh lebih dari batas pinjam tetap `gagal` (fail-closed); keluaran yang sebelumnya lolos byte-identik (bidang baru hanya muncul saat terjadi peminjaman). `narasi-asr.mjs` memakai nilai bawaan. | 2026-12-07 | Berlaku | #190 |
 | KP-147 | Rilis bertag pertama **`v0.1.0`** (2026-12-07): versi sama dengan `package.json`; isi `[Unreleased]` di `CHANGELOG.md` (fase F1 sampai F10 dan perbaikannya) dipindah ke `[0.1.0]`; GitHub Release tanpa aset MP4. Kebijakan versi software: **Semantic Versioning**. Selama `0.y.z`, API publik (protokol `window.video`/`renderFrame`, flag CLI, skema `timeline.json`, props, `sfx.json`, dan sejenisnya) belum stabil: perubahan tak kompatibel menaikkan minor, perbaikan tanpa perubahan perilaku publik menaikkan patch, dan `1.0.0` hanya atas keputusan pemilik. Tag tidak dipindah atau dihapus; repo proyek boleh mengunci tag atau SHA commit. Pada hari yang sama deskripsi repo GitHub diganti dan 10 topik ditambahkan. | 2026-12-07 | Berlaku | Keputusan pemilik lewat dialog pilihan (opsi disarankan). `1.0.0` berarti komitmen kompatibilitas mundur yang belum siap karena protokol dan skema masih bertambah tiap fase; `0.y.z` memberi titik rujukan bertag bagi repo proyek tanpa komitmen itu. Kunci rilis diambil di papan koordinasi #195. | #195 |
 | KP-148 | `periksa --subtitle` menilai durasi minimum (5/6 s) dan maksimum (7 s) cue dalam milidetik bulat dengan **toleransi pembulatan stempel 1 ms** (dua pembulatan setengah milidetik): cue tepat 25 frame pada 30 fps (tertulis 0,833 s) lolos, 0,832 s dan 24 frame (0,800 s) tetap gagal. Batas cps tidak diberi toleransi. | 2026-12-07 | Berlaku | Stempel VTT/SRT berpresisi milidetik, jadi durasi yang tepat di batas bisa terbaca meleset sampai 1 ms; sebelum ini cue yang disusun `narasi` tepat di batas ditolak `periksa` dan memaksa render ulang. Toleransi satu frame ditolak karena pada 30 fps (33 ms) meloloskan cue 24 frame; setengah milidetik tidak cukup menutup dua pembulatan. | #198 |
+| KP-149 | `cek --sapu` tidak menilai teks yang hanya terlihat di **lapisan peralihan**: elemen ber-atribut `data-cek-peralihan` (dipasang otomatis oleh `Transisi.terapkan` pada lapisan keluar dan overlay selama jendela transisi, atau manual) tidak boleh memulai blok teks; kotak bertanda tetap menyambung dan memperpanjang blok yang sudah ada. Teks yang dilewati dicantumkan di `dilewati` (JSON) dan satu baris tabel. Adegan masuk tidak ditandai. | 2026-12-07 | Berlaku | Dari tiga opsi di #199: (1) penanda lapisan dipilih karena eksplisit, generik (nama kelas, struktur, dan jenis transisi komposisi tidak ditebak), dan tidak mengaburkan kilasan sungguhan, yang dinilai dari sampel di luar peralihan; (2) menggabung dengan blok identik yang baru tampil penuh ditolak karena akan membungkam pengulangan teks yang sungguh terlalu singkat dan bergantung pada kecocokan teks persis. Kelemahan opsi 1: komposisi yang mengatur DOM sendiri tanpa `terapkan` harus memasang atribut sendiri. | #199 |
 
 ## Changelog
+
+### 2026-12-07 - v1.71.0
+
+- Menambahkan KP-149 (atribut `data-cek-peralihan` pada lapisan keluar dan overlay: tidak memulai blok di `cek --sapu`, #199).
 
 ### 2026-12-07 - v1.70.0
 
