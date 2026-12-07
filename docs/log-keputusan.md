@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.71.0`
+- Version: `v1.72.0`
 - Last updated: `2026-12-07`
-- Changeset: `Menambahkan KP-149 (penanda lapisan peralihan data-cek-peralihan untuk cek --sapu, #199). Sebelumnya: Menambahkan KP-148 (toleransi pembulatan stempel 1 ms pada durasi cue subtitle di periksa, #198).`
+- Changeset: `Menambahkan KP-150 (lint-komposisi melewati salinan modul awvd tervendor yang byte-identik, #200). Sebelumnya: Menambahkan KP-149 (penanda lapisan peralihan data-cek-peralihan untuk cek --sapu, #199).`
 
 Log ini mencatat keputusan awvd yang sudah berlaku beserta alasannya, supaya kontributor dan agent tidak perlu menebak mengapa sesuatu dibuat begitu. Ini log keputusan awvd sendiri; nomor `DL-0xx` di AGENTS.md merujuk ke pedoman internal AhliWeb dan bukan bagian log ini. Keputusan ditulis ulang bila berubah: ubah kolom Status, tambahkan keputusan pengganti, dan jangan hapus baris lama.
 
@@ -194,8 +194,13 @@ flowchart TD
 | KP-147 | Rilis bertag pertama **`v0.1.0`** (2026-12-07): versi sama dengan `package.json`; isi `[Unreleased]` di `CHANGELOG.md` (fase F1 sampai F10 dan perbaikannya) dipindah ke `[0.1.0]`; GitHub Release tanpa aset MP4. Kebijakan versi software: **Semantic Versioning**. Selama `0.y.z`, API publik (protokol `window.video`/`renderFrame`, flag CLI, skema `timeline.json`, props, `sfx.json`, dan sejenisnya) belum stabil: perubahan tak kompatibel menaikkan minor, perbaikan tanpa perubahan perilaku publik menaikkan patch, dan `1.0.0` hanya atas keputusan pemilik. Tag tidak dipindah atau dihapus; repo proyek boleh mengunci tag atau SHA commit. Pada hari yang sama deskripsi repo GitHub diganti dan 10 topik ditambahkan. | 2026-12-07 | Berlaku | Keputusan pemilik lewat dialog pilihan (opsi disarankan). `1.0.0` berarti komitmen kompatibilitas mundur yang belum siap karena protokol dan skema masih bertambah tiap fase; `0.y.z` memberi titik rujukan bertag bagi repo proyek tanpa komitmen itu. Kunci rilis diambil di papan koordinasi #195. | #195 |
 | KP-148 | `periksa --subtitle` menilai durasi minimum (5/6 s) dan maksimum (7 s) cue dalam milidetik bulat dengan **toleransi pembulatan stempel 1 ms** (dua pembulatan setengah milidetik): cue tepat 25 frame pada 30 fps (tertulis 0,833 s) lolos, 0,832 s dan 24 frame (0,800 s) tetap gagal. Batas cps tidak diberi toleransi. | 2026-12-07 | Berlaku | Stempel VTT/SRT berpresisi milidetik, jadi durasi yang tepat di batas bisa terbaca meleset sampai 1 ms; sebelum ini cue yang disusun `narasi` tepat di batas ditolak `periksa` dan memaksa render ulang. Toleransi satu frame ditolak karena pada 30 fps (33 ms) meloloskan cue 24 frame; setengah milidetik tidak cukup menutup dua pembulatan. | #198 |
 | KP-149 | `cek --sapu` tidak menilai teks yang hanya terlihat di **lapisan peralihan**: elemen ber-atribut `data-cek-peralihan` (dipasang otomatis oleh `Transisi.terapkan` pada lapisan keluar dan overlay selama jendela transisi, atau manual) tidak boleh memulai blok teks; kotak bertanda tetap menyambung dan memperpanjang blok yang sudah ada. Teks yang dilewati dicantumkan di `dilewati` (JSON) dan satu baris tabel. Adegan masuk tidak ditandai. | 2026-12-07 | Berlaku | Dari tiga opsi di #199: (1) penanda lapisan dipilih karena eksplisit, generik (nama kelas, struktur, dan jenis transisi komposisi tidak ditebak), dan tidak mengaburkan kilasan sungguhan, yang dinilai dari sampel di luar peralihan; (2) menggabung dengan blok identik yang baru tampil penuh ditolak karena akan membungkam pengulangan teks yang sungguh terlalu singkat dan bergantung pada kecocokan teks persis. Kelemahan opsi 1: komposisi yang mengatur DOM sendiri tanpa `terapkan` harus memasang atribut sendiri. | #199 |
+| KP-150 | `lint-komposisi` melewati berkas JS tertaut yang **byte-identik** (SHA-256) dengan salah satu `.js`/`.mjs` di `scripts/` awvd yang terpasang (salinan tervendor di samping `index.html`), dengan catatan di tabel dan larik `dilewati` di `--json`; berkas yang diubah satu byte pun tetap dipindai. Opsi `--abaikan <pola>` tidak ditambahkan. | 2026-12-07 | Berlaku | Pembungkus proyek yang menyalin `runtime.js` ke samping komposisi tidak pernah keluar 0 karena `requestAnimationFrame` di runtime (DET001/DET003). Pelewatan berbasis hash aman dan tanpa konfigurasi: tidak menyembunyikan perubahan, dan salinan versi lain dilaporkan sampai diperbarui. `--abaikan` ditolak karena pola nama berkas akan membungkam berkas komposisi yang kebetulan cocok atau modul yang sudah diubah. | #200 |
 
 ## Changelog
+
+### 2026-12-07 - v1.72.0
+
+- Menambahkan KP-150 (`lint-komposisi` melewati salinan modul awvd tervendor yang byte-identik dengan `scripts/` terpasang, dengan catatan; tanpa `--abaikan`, #200).
 
 ### 2026-12-07 - v1.71.0
 

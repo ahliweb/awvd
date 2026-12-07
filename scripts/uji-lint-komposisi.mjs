@@ -9,7 +9,7 @@
  *
  *   bun scripts/uji-lint-komposisi.mjs
  */
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -172,6 +172,47 @@ daftar("(g) berkas JS/CSS lokal tertaut dipindai (dengan nama berkas), modul awv
   const r = lintKomposisi(dgRuntime);
   tegas(!r.dipindai.some((p) => p.includes(`${join(akar, "scripts")}`)), "modul awvd tidak boleh dipindai");
   tegas(r.temuan.length === 0, `contoh-dasar: ${JSON.stringify(r.temuan)}`);
+});
+
+daftar("(g2) salinan modul awvd tervendor yang byte-identik dilewati dengan catatan; salinan yang diubah tetap dipindai (#200)", async () => {
+  const asli = readFileSync(join(akar, "scripts", "runtime.js"), "utf8");
+  const tautan = '<script src="runtime.js"></script>';
+  // salinan identik: tidak ada temuan, dicatat di dilewati, tidak ada di dipindai
+  const identik = komposisi({ kepala: tautan, berkas: { "runtime.js": asli } });
+  const r = lintKomposisi(identik);
+  tegas(r.temuan.length === 0, `salinan identik: ${JSON.stringify(r.temuan.map((t) => [t.kode, t.berkas, t.baris]))}`);
+  tegas(r.dilewati.length === 1 && r.dilewati[0].modul === "runtime.js" && r.dilewati[0].berkas.endsWith("runtime.js"), `dilewati: ${JSON.stringify(r.dilewati)}`);
+  tegas(!r.dipindai.some((x) => x.endsWith("runtime.js")), "salinan identik tidak dihitung dipindai");
+  // salinan diubah (satu baris tambahan, juga perubahan satu byte): tetap dipindai dan dilaporkan
+  const diubah = komposisi({ kepala: tautan, berkas: { "runtime.js": asli + "\nconst acak = Math.random();\n" } });
+  const d = lintKomposisi(diubah);
+  tegas(d.dilewati.length === 0 && d.temuan.some((t) => t.kode === "DET002" && t.berkas.endsWith("runtime.js")), `salinan diubah: ${JSON.stringify(d.temuan.map((t) => t.kode))}`);
+  const satuByte = komposisi({ kepala: tautan, berkas: { "runtime.js": asli + " " } });
+  tegas(lintKomposisi(satuByte).dilewati.length === 0, "perubahan satu byte tidak boleh dilewati");
+  // salinan identik dengan nama lain tetap dikenali; tervendor: false mematikan pelewatan
+  const nama = komposisi({ kepala: '<script src="vendor/rt.js"></script>', berkas: {} });
+  mkdirSync(join(dirname(nama), "vendor"));
+  writeFileSync(join(dirname(nama), "vendor", "rt.js"), asli);
+  tegas(lintKomposisi(nama).dilewati.length === 1 && lintKomposisi(nama).temuan.length === 0, "nama berbeda, isi identik");
+  tegas(lintKomposisi(identik, { tervendor: false }).temuan.length > 0, "tervendor:false memindai salinan identik");
+  // modul asli (realpath di scripts/ awvd) bukan salinan: tidak dilewati sebagai tervendor, tetap dipindai
+  // bila `lewati` dimatikan (adaptor lottie.js), baik lewat jalur relatif maupun tautan simbolik
+  const dirAsli = komposisi({ kepala: "", berkas: {} });
+  const rel = (p) => p.split("\\").join("/");
+  writeFileSync(dirAsli, `<!doctype html><html><head><script src="${rel(join(akar, "scripts", "lottie.js"))}"></script></head><body><script>defineVideo({});</script></body></html>`);
+  const asliTanpaLewati = lintKomposisi(dirAsli, { lewati: () => false });
+  tegas(asliTanpaLewati.dilewati.length === 0 && asliTanpaLewati.dipindai.some((p) => p.endsWith("lottie.js")), `modul asli: ${JSON.stringify(asliTanpaLewati.dilewati)}`);
+  const tautanSim = komposisi({ kepala: '<script src="tautan-rt.js"></script>', berkas: {} });
+  symlinkSync(join(akar, "scripts", "runtime.js"), join(dirname(tautanSim), "tautan-rt.js"));
+  const viaTautan = lintKomposisi(tautanSim, { lewati: () => false });
+  tegas(viaTautan.dilewati.length === 0 && viaTautan.dipindai.some((p) => p.endsWith("tautan-rt.js")), `tautanSim ke modul asli: ${JSON.stringify(viaTautan.dilewati)}`);
+  // CLI: folder dengan salinan identik keluar 0 dan mencatat; salinan diubah keluar 2
+  const ok = await jalankan(["bun", cli, dirname(identik)]);
+  tegas(ok.kode === 0 && /dilewati: salinan modul awvd tervendor \(identik dengan scripts\/runtime\.js\)/.test(ok.out), `CLI identik: ${ok.kode} ${ok.out}`);
+  const oj = JSON.parse((await jalankan(["bun", cli, dirname(identik), "--json"])).out);
+  tegas(oj.lolos === true && oj.dilewati.length === 1 && oj.dilewati[0].modul === "runtime.js" && !oj.berkas.some((x) => x.endsWith("runtime.js")), `JSON identik: ${JSON.stringify(oj)}`);
+  const buruk = await jalankan(["bun", cli, dirname(diubah)]);
+  tegas(buruk.kode === 2 && /runtime\.js/.test(buruk.out) && !/dilewati/.test(buruk.out), `CLI diubah: ${buruk.kode} ${buruk.out}`);
 });
 
 daftar("(h) CLI: kode keluar 0/1/2, --ketat, --json, folder", async () => {

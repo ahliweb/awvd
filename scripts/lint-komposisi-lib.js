@@ -3,7 +3,8 @@
  * dan kelak `bun run cek`). Aturan murni: tanpa browser, tanpa jaringan.
  *
  * Memindai HTML komposisi, `<script>` inline, `<style>`, atribut `style`, dan berkas JS/CSS lokal
- * yang ditautkan. Modul awvd sendiri (folder tempat berkas ini berada) tidak dipindai. Aturan JS
+ * yang ditautkan. Modul awvd sendiri (folder tempat berkas ini berada) tidak dipindai, dan salinan
+ * yang byte-identik dengan salah satunya (tervendor di samping komposisi, #200) dilewati dengan catatan. Aturan JS
  * dijalankan pada kode setelah komentar, isi string, dan isi regex dibuang (tokenizer ringan:
  * string, template literal bersarang, regex literal sederhana, komentar), sehingga teks di komentar
  * atau string tidak menjadi positif palsu. Kode temuan stabil; lihat KODE di bawah dan
@@ -14,8 +15,9 @@
  * lebih awal. Karya asli repo ini; konsepnya terinspirasi linter statis proyek lain (Apache-2.0),
  * rancangan dan kode temuan ditulis sendiri.
  */
-import { readFileSync } from "node:fs";
-import { dirname, resolve, sep } from "node:path";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Kode temuan: [tingkat, ringkasan]. Kode tidak dipakai ulang. */
@@ -40,6 +42,44 @@ const DIR_AWVD = dirname(fileURLToPath(import.meta.url));
 function bacaBerkas(jalur) {
   try {
     return readFileSync(jalur, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+const hashBerkas = (buf) => createHash("sha256").update(buf).digest("hex");
+let petaModulAwvd = null;
+/** sha256 isi berkas .js/.mjs di folder scripts/ awvd yang terpasang -> jalur relatif modul ("runtime.js"). */
+function modulAwvd() {
+  if (petaModulAwvd) return petaModulAwvd;
+  petaModulAwvd = new Map();
+  const jelajah = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) jelajah(p);
+      else if (e.isFile() && /\.m?js$/.test(e.name)) {
+        const h = hashBerkas(readFileSync(p));
+        if (!petaModulAwvd.has(h)) petaModulAwvd.set(h, relative(DIR_AWVD, p).split(sep).join("/"));
+      }
+    }
+  };
+  jelajah(DIR_AWVD);
+  return petaModulAwvd;
+}
+/**
+ * Nama modul awvd bila berkas di `jalur` byte-identik dengan salah satu modul di scripts/ awvd yang
+ * terpasang (salinan tervendor); null bila berbeda satu byte pun, tak terbaca, atau bukan JS.
+ * Berkas yang realpath-nya ada di folder scripts/ awvd itu sendiri (templat di repo, atau tautan
+ * node_modules/awvd/scripts/X.js) bukan salinan: ia diperlakukan seperti sebelum #200 (tidak dilewati
+ * di sini; pelewatan modul asli tetap urusan `lewati`).
+ */
+function modulTervendor(jalur) {
+  if (!/\.m?js$/i.test(jalur)) return null;
+  try {
+    const nyata = realpathSync(jalur);
+    const dirNyata = realpathSync(DIR_AWVD);
+    if (nyata === dirNyata || nyata.startsWith(dirNyata + sep)) return null;
+    return modulAwvd().get(hashBerkas(readFileSync(nyata))) ?? null;
   } catch {
     return null;
   }
@@ -280,9 +320,11 @@ function cocokSemua(re, teks, fn) {
 }
 
 class Konteks {
-  constructor({ baca, lewati }) {
+  constructor({ baca, lewati, tervendor }) {
     this.baca = baca;
     this.lewati = lewati;
+    this.tervendor = tervendor;
+    this.dilewati = new Map(); // jalur -> nama modul awvd yang identik
     this.temuan = [];
     this.kunci = new Set();
     this.izin = new Map(); // berkas -> Set("KODE@baris")
@@ -454,6 +496,11 @@ class Konteks {
         jalur = resolve(dir, nilai);
       }
       if (this.lewati(jalur) || this.dipindai.has(jalur)) continue;
+      const modul = t.jenis === "js" && this.tervendor ? this.tervendor(jalur) : null;
+      if (modul) {
+        this.dilewati.set(jalur, modul);
+        continue;
+      }
       const isi = this.baca(jalur);
       if (isi == null) {
         this.tambah(berkas, t.baris, "BERKAS001", `Berkas tertaut tidak terbaca: ${ringkasUrl(t.nilai)}`);
@@ -468,15 +515,16 @@ class Konteks {
 /**
  * Memindai satu komposisi HTML beserta JS/CSS lokal yang ditautkan.
  * @param {string} jalur berkas HTML komposisi
- * @param {{baca?:(jalur:string)=>string|null, lewati?:(jalur:string)=>boolean}} [opsi]
- * @returns {{berkas:string, dipindai:string[], temuan:{berkas:string,baris:number,kode:string,tingkat:string,pesan:string}[]}}
+ * @param {{baca?:(jalur:string)=>string|null, lewati?:(jalur:string)=>boolean, tervendor?:((jalur:string)=>string|null)|false}} [opsi]
+ *   tervendor: nama modul awvd bila berkas byte-identik dengannya (dilewati); false mematikan pelewatan.
+ * @returns {{berkas:string, dipindai:string[], dilewati:{berkas:string,modul:string}[], temuan:{berkas:string,baris:number,kode:string,tingkat:string,pesan:string}[]}}
  *   berkas dalam jalur mutlak; temuan terurut (berkas, baris, kode) dan sudah disaring pengecualian.
  */
-export function lintKomposisi(jalur, { baca = bacaBerkas, lewati = lewatiAwvd } = {}) {
+export function lintKomposisi(jalur, { baca = bacaBerkas, lewati = lewatiAwvd, tervendor = modulTervendor } = {}) {
   const berkas = resolve(jalur);
   const teks = baca(berkas);
   if (teks == null) throw new Error(`berkas tidak terbaca: ${jalur}`);
-  const k = new Konteks({ baca, lewati });
+  const k = new Konteks({ baca, lewati, tervendor: tervendor || null });
   k.periksaHtml(berkas, teks);
   if (!k.adaDefine && !k.izinBerkas.has(`${berkas}|STR001`)) {
     k.tambah(berkas, 1, "STR001", "Tidak ada pemanggilan defineVideo(...) di komposisi (inline atau berkas lokal tertaut)");
@@ -484,5 +532,6 @@ export function lintKomposisi(jalur, { baca = bacaBerkas, lewati = lewatiAwvd } 
   const temuan = k.temuan
     .filter((t) => t.kode.startsWith("LINT") || !k.izin.get(t.berkas)?.has(`${t.kode}@${t.baris}`))
     .sort((a, b) => (a.berkas < b.berkas ? -1 : a.berkas > b.berkas ? 1 : a.baris - b.baris || (a.kode < b.kode ? -1 : a.kode > b.kode ? 1 : 0)));
-  return { berkas, dipindai: [...k.dipindai].sort(), temuan };
+  const dilewati = [...k.dilewati].map(([b, modul]) => ({ berkas: b, modul })).sort((a, b) => (a.berkas < b.berkas ? -1 : a.berkas > b.berkas ? 1 : 0));
+  return { berkas, dipindai: [...k.dipindai].sort(), dilewati, temuan };
 }
