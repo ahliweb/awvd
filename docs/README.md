@@ -55,7 +55,8 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [lottie.md](lottie.md) | Adaptor opsional `scripts/lottie.js` (`window.Lottie`): animasi Lottie lokal digambar per nomor frame lewat lottie-web, pemetaan fps sumber ke komposisi, templat `lottie-contoh` | `v1.0.0` |
 | [docker.md](docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian `docker build`/`docker run`, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
 | [ai-quality-adoption.md](ai-quality-adoption.md) | Usulan panduan kualitas keluaran AI berbasis bukti per jenis tugas dan adopsi konsep eksternal (hanya konsep, tanpa impor kode); melengkapi riset-rujukan-eksternal.md | `v1.0.0` |
-| [standar-validasi-sanitasi-masukan.md](standar-validasi-sanitasi-masukan.md) | Standar validasi dan sanitasi masukan tidak tepercaya: validasi sisi server dengan daftar putih, normalisasi Unicode, penyandian per konteks keluaran, kueri berparameter, uji negatif, checklist review | `v1.0.0` || [README.md](README.md) | Indeks ini | `v1.64.0` |
+| [standar-validasi-sanitasi-masukan.md](standar-validasi-sanitasi-masukan.md) | Standar validasi dan sanitasi masukan tidak tepercaya: validasi sisi server dengan daftar putih, normalisasi Unicode, penyandian per konteks keluaran, kueri berparameter, uji negatif, checklist review | `v1.0.0` |
+| [README.md](README.md) | Indeks ini | `v1.64.0` |
 
 ## Peta dokumen
 
