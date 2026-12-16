@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.77.0`
+- Version: `v2.78.0`
 - Last updated: `2026-12-16`
-- Changeset: `Indeks dokumentasi: dokumen baru ai-quality-adoption.md v1.0.0 (usulan), docs/README.md v1.63.0. Sebelumnya: Indeks dokumentasi: AGENTS.md v1.15.0 (Pedoman Eksekusi Wajib disamakan dengan template v1.11.0). Sebelumnya: Indeks dokumentasi: lint-komposisi.md v1.1.0 (salinan modul tervendor, #200), log-keputusan.md v1.72.0 (KP-150), docs/README.md v1.62.0. Sebelumnya: Indeks dokumentasi: cek-komposisi.md v1.3.0, transisi-animasi.md v1.2.0 (penanda peralihan cek --sapu, #199), log-keputusan.md v1.71.0 (KP-149), docs/README.md v1.61.0.`
+- Changeset: `Indeks dokumentasi: dokumen baru standar-validasi-sanitasi-masukan.md v1.0.0, AGENTS.md v1.16.0, docs/README.md v1.64.0. Sebelumnya: Indeks dokumentasi: dokumen baru ai-quality-adoption.md v1.0.0 (usulan), docs/README.md v1.63.0. Sebelumnya: Indeks dokumentasi: AGENTS.md v1.15.0 (Pedoman Eksekusi Wajib disamakan dengan template v1.11.0). Sebelumnya: Indeks dokumentasi: lint-komposisi.md v1.1.0 (salinan modul tervendor, #200), log-keputusan.md v1.72.0 (KP-150), docs/README.md v1.62.0. Sebelumnya: Indeks dokumentasi: cek-komposisi.md v1.3.0, transisi-animasi.md v1.2.0 (penanda peralihan cek --sapu, #199), log-keputusan.md v1.71.0 (KP-149), docs/README.md v1.61.0.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -131,7 +131,8 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/riset-rujukan-eksternal.md](docs/riset-rujukan-eksternal.md) | Riset lima repo rujukan: lisensi dan batas pemakaian, ide yang diadopsi (F7 sampai F10), yang tidak diambil | `v1.3.1` |
 | [docs/docker.md](docs/docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
 | [docs/ai-quality-adoption.md](docs/ai-quality-adoption.md) | Usulan panduan kualitas keluaran AI berbasis bukti per jenis tugas dan adopsi konsep eksternal (hanya konsep, tanpa impor kode) | `v1.0.0` |
-| [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.15.0` |
+| [docs/standar-validasi-sanitasi-masukan.md](docs/standar-validasi-sanitasi-masukan.md) | Standar validasi dan sanitasi masukan tidak tepercaya: validasi sisi server dengan daftar putih, penyandian per konteks keluaran, kueri berparameter, uji negatif | `v1.0.0` |
+| [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.16.0` |
 | [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan software | - |
 
 ## Struktur repo
@@ -215,6 +216,10 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 **Peringatan hukum: video pihak ketiga.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya); fitur sumber hanya menerima berkas yang sah Anda miliki, dengan manifest dan atribusi. Kutipan untuk video reaction dan ulasan diperiksa terhadap kebijakan internal yang terukur dan gerbang tinjauan hukum, bukan jaminan kutipan sah. Dokumentasi ini bukan nasihat hukum; rincian di [docs/pelajari-reaction.md](docs/pelajari-reaction.md).
 
 ## Changelog
+
+### 2026-12-16 - v2.78.0
+
+- Indeks dokumentasi: dokumen baru `standar-validasi-sanitasi-masukan.md` v1.0.0, `AGENTS.md` v1.16.0, dan `docs/README.md` v1.64.0.
 
 ### 2026-12-16 - v2.77.0
 

@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.15.0`
-- Last updated: `2026-12-08`
-- Changeset: `Pedoman Eksekusi Wajib disamakan dengan template v1.11.0: aturan 11 (setelan hapus head branch otomatis dan pembersihan worktree), EKS-24(d), EKS-25, penyempurnaan EKS-20 dan EKS-24(b), dan tiga subagent pelaksana disamakan dengan template. Sebelumnya: §Rilis dan Deployment: rilis bertag pertama v0.1.0, kebijakan Semantic Versioning untuk 0.y.z, tag tidak dipindah, repo proyek boleh mengunci tag (KP-147). Sebelumnya: Papan koordinasi kini issue #195 (tersemat): klaim pekerjaan dan kunci rilis dicatat di sana sebelum membuat branch atau merge rilis.`
+- Version: `v1.16.0`
+- Last updated: `2026-12-16`
+- Changeset: `Aturan 12 baru: validasi dan sanitasi masukan mengikuti docs/standar-validasi-sanitasi-masukan.md. Sebelumnya: Pedoman Eksekusi Wajib disamakan dengan template v1.11.0: aturan 11 (setelan hapus head branch otomatis dan pembersihan worktree), EKS-24(d), EKS-25, penyempurnaan EKS-20 dan EKS-24(b), dan tiga subagent pelaksana disamakan dengan template. Sebelumnya: §Rilis dan Deployment: rilis bertag pertama v0.1.0, kebijakan Semantic Versioning untuk 0.y.z, tag tidak dipindah, repo proyek boleh mengunci tag (KP-147). Sebelumnya: Papan koordinasi kini issue #195 (tersemat): klaim pekerjaan dan kunci rilis dicatat di sana sebelum membuat branch atau merge rilis.`
 
 awvd adalah renderer video MP4 dari kode web (lihat [README.md](README.md)). Aturan di dokumen ini menurunkan **pedoman internal AhliWeb** (tidak publik): eksekusi terkelola orchestrator (skill `eksekusi-terkelola`), standar dokumen (skill `standar-dokumen-repo`), standar koordinasi kontributor, standar dokumen formal, dan prosedur pemakaian awvd (skill `video-terprogram`). Nomor keputusan `DL-0xx` merujuk decision log internal tersebut. Isi yang dibutuhkan agent sudah dituangkan di sini, jadi agent di repo ini tidak perlu mengakses pedoman internal.
 
@@ -36,6 +36,7 @@ flowchart LR
 9. **Dokumentasi ikut setiap perubahan konsep atau fitur**, dalam PR yang sama. Dokumen yang basi adalah cacat. Rinciannya di §Dokumentasi.
 10. Jangan menyatakan rilis atau tag yang belum ada. Lihat §Rilis dan Deployment.
 11. **awvd hanya upstream** (keputusan pemilik, lihat [docs/arsitektur.md](docs/arsitektur.md) §Peran repo: upstream). Jangan menambahkan komposisi proyek, aset klien atau merek, naskah atau narasi, maupun hasil render proyek ke repo ini. Template di `templates/` hanya contoh generik berdata fiktif untuk dokumentasi dan uji; karya yang dikutip di template (mis. `templates/reaction`) harus buatan sendiri, bukan karya pihak ketiga. Permintaan membuat video diarahkan ke repo proyek video yang memakai awvd sebagai dependensi; perbaikan generik dari repo proyek masuk lewat PR ke repo ini.
+12. **Validasi dan sanitasi masukan (standar lintas-portofolio internal, DL-190).** Setiap masukan tidak tepercaya (formulir, JSON, kueri, header, nama berkas, unggahan) WAJIB divalidasi di batas kepercayaan sisi server dengan skema daftar putih yang menolak kunci tak dikenal; validasi klien hanya kenyamanan. Nilai disimpan dalam bentuk aslinya dan disandikan sesuai konteks keluaran (HTML, atribut, URL, JavaScript, CSS, log, CSV); SQL WAJIB berparameter dan perintah OS tanpa shell. `set:html`, `innerHTML`, `dangerouslySetInnerHTML`, dan SQL mentah tak terparameter TIDAK BOLEH dipakai dengan masukan pengguna tanpa pembenaran tertulis di PR. Setiap field baru WAJIB punya uji negatif. Aturan lengkap dan checklist review: [docs/standar-validasi-sanitasi-masukan.md](docs/standar-validasi-sanitasi-masukan.md) (salinan lokal standar itu).
 
 <!-- template-versi: v1.11.0 (2026-12-08; DL-034, DL-036, DL-039, DL-043, DL-065, DL-079, DL-092, DL-098, DL-099, DL-100, DL-101, DL-105, DL-124, DL-127, DL-144, DL-145). Template ini sengaja tanpa metadata Version/Changeset karena disalin ke AGENTS.md repo lain; penanda ini dasar cek drift. -->
 
@@ -312,6 +313,10 @@ flowchart TD
 Template PR di `.github/pull_request_template.md` memuat checklist ini.
 
 ## Changelog
+
+### 2026-12-16 - v1.16.0
+
+- Menambahkan aturan 12: validasi dan sanitasi masukan mengikuti `docs/standar-validasi-sanitasi-masukan.md`.
 
 ### 2026-12-08 - v1.15.0
 
