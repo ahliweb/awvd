@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.62.0`
-- Last updated: `2026-12-07`
-- Changeset: `Kolom Versi lint-komposisi.md v1.1.0 (salinan modul tervendor, #200), log-keputusan.md v1.72.0 (KP-150), dan baris README.md (indeks ini) v1.62.0. Sebelumnya: Kolom Versi cek-komposisi.md v1.3.0 dan transisi-animasi.md v1.2.0 (penanda peralihan cek --sapu, #199), log-keputusan.md v1.71.0 (KP-149), dan baris README.md (indeks ini) v1.61.0.`
+- Version: `v1.63.0`
+- Last updated: `2026-12-16`
+- Changeset: `Mendaftarkan ai-quality-adoption.md v1.0.0 (panduan kualitas keluaran AI, usulan) dan menambahkannya ke peta dokumen; baris README.md (indeks ini) v1.63.0. Sebelumnya: Kolom Versi lint-komposisi.md v1.1.0 (salinan modul tervendor, #200), log-keputusan.md v1.72.0 (KP-150), dan baris README.md (indeks ini) v1.62.0. Sebelumnya: Kolom Versi cek-komposisi.md v1.3.0 dan transisi-animasi.md v1.2.0 (penanda peralihan cek --sapu, #199), log-keputusan.md v1.71.0 (KP-149), dan baris README.md (indeks ini) v1.61.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -54,7 +54,8 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [gaya-visual.md](gaya-visual.md) | Gaya visual sebagai data tervalidasi (`scripts/gaya-visual.js`, `data/gaya-visual.json`): skema palet, tipografi, gerak, kamera, tekstur, suara; validasi kontras dan buta warna; CLI `bun run gaya-visual`; `Gaya.dariData` dan `Gaya.variabelCss`; templat `gaya-galeri` | `v1.0.0` |
 | [lottie.md](lottie.md) | Adaptor opsional `scripts/lottie.js` (`window.Lottie`): animasi Lottie lokal digambar per nomor frame lewat lottie-web, pemetaan fps sumber ke komposisi, templat `lottie-contoh` | `v1.0.0` |
 | [docker.md](docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian `docker build`/`docker run`, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.62.0` |
+| [ai-quality-adoption.md](ai-quality-adoption.md) | Usulan panduan kualitas keluaran AI berbasis bukti per jenis tugas dan adopsi konsep eksternal (hanya konsep, tanpa impor kode); melengkapi riset-rujukan-eksternal.md | `v1.0.0` |
+| [README.md](README.md) | Indeks ini | `v1.63.0` |
 
 ## Peta dokumen
 
@@ -107,6 +108,7 @@ flowchart TD
     I --> RM[roadmap]
     RM --> RIS[riset-rujukan-eksternal<br/>asal F7 sampai F10]
     RIS --> LIS
+    RIS --> AIQ[ai-quality-adoption<br/>usulan mutu keluaran AI]
     API --> GAY[gaya-prosedural<br/>F8]
     GAY --> GV[gaya-visual<br/>F10]
     API --> LOT[lottie<br/>F9]
@@ -136,6 +138,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-16 - v1.63.0
+
+- Mendaftarkan dokumen baru `ai-quality-adoption.md` v1.0.0 (usulan panduan kualitas keluaran AI) di tabel indeks dan peta dokumen.
 
 ### 2026-12-07 - v1.62.0
 
