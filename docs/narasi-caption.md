@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.4.0`
-- Last updated: `2026-12-07`
-- Changeset: `Opsi caption.pinjamMaks: peminjaman waktu terbatas antar-cue sekalimat menutup kegagalan cps marginal (peringatan mulai-bergeser, KP-146). Sebelumnya: perpanjangan cue demi batas cps dibulatkan ke atas ke frame utuh.`
+- Version: `v1.5.0`
+- Last updated: `2026-12-18`
+- Changeset: `Karakter suara bawaan: Nusa (Supertonic 3, speaker 0, kecepatan 1,0) menjadi narator bawaan bahasa Indonesia lewat kunci karakterBawaan di suara.json; penutur tanpa karakter memakainya, karakter eksplisit tetap menang (keputusan pemilik 2026-12-18, #209). Sebelumnya: Opsi caption.pinjamMaks: peminjaman waktu terbatas antar-cue sekalimat menutup kegagalan cps marginal (peringatan mulai-bergeser, KP-146). Sebelumnya: perpanjangan cue demi batas cps dibulatkan ke atas ke frame utuh.`
 
 `bun run narasi` mengubah naskah narasi (`naskah.json`) dan berkas WAV narasinya menjadi caption yang sinkron dengan ucapan: cue WebVTT dan SRT, stempel waktu tiap kata, dan rencana audio untuk [`bun run audio`](video-tertanam-audio.md#timeline-audio). Keputusannya tercatat di [log-keputusan.md](log-keputusan.md) (KP-036 sampai KP-039 sementara; nomor tetap diberikan saat merge).
 
@@ -67,7 +67,7 @@ Contoh lengkap ada di `templates/narasi-contoh/naskah.json`. Kunci tak dikenal d
 | `suara.jedaAwal` | Senyap di awal tiap adegan sebelum narasi | 0..5 detik; bawaan 0,3 |
 | `suara.jedaKalimat` | Senyap antar-segmen di dalam adegan | 0..5 detik; bawaan 0,4 |
 | `suara.jedaAdegan` | Senyap di akhir tiap adegan sesudah narasi | 0..5 detik; bawaan 0,5 |
-| `penutur` | `{ id: { nama, italik, label, karakter } }` | Bawaan satu penutur `narator`. `label: true` menulis `[Nama]` di cue pertama giliran penutur itu (dihitung dalam batas karakter); `italik: true` membungkus cue dengan `<i>`; `karakter` = id karakter di `suara.json`, wajib untuk `sherpa-onnx` |
+| `penutur` | `{ id: { nama, italik, label, karakter } }` | Bawaan satu penutur `narator`. `label: true` menulis `[Nama]` di cue pertama giliran penutur itu (dihitung dalam batas karakter); `italik: true` membungkus cue dengan `<i>`; `karakter` = id karakter di `suara.json`; untuk `sherpa-onnx` boleh dihilangkan bila `suara.json` punya `karakterBawaan` untuk bahasa naskah (bawaan awvd: Nusa untuk `id`), selain itu wajib |
 | `adegan[]` | Daftar adegan | Wajib, tak kosong |
 | `adegan[].id` | Id unik | Huruf, angka, `_`, `-` |
 | `adegan[].berkas` | WAV untuk seluruh adegan | Relatif terhadap folder naskah |
@@ -197,7 +197,12 @@ bun run narasi naskah.json --out out/narasi
 | `mesin.<id>.daring`, `deterministik` | `daring: true` ditolak untuk klasifikasi `internal`; `deterministik: true` memasukkan `thread` ke kunci cache |
 | `mesin.<id>.leksikon`, `oov` | Berkas leksikon untuk pemeriksaan kata di luar leksikon; `oov` = `gagal` (bawaan) atau `peringatan` |
 | `mesin.<id>.bahasa`, `langkah`, `thread`, `biner`, `model` | Bahasa yang didukung, langkah difusi (bawaan 5), jumlah thread (bawaan 4), dan lokasi |
+| `karakterBawaan` | `{ bahasa: id karakter }`: karakter yang dipakai penutur tanpa `karakter` menurut `bahasa` naskah. Bawaan awvd `{ "id": "nusa" }`. Harus menunjuk karakter yang ada dan berbahasa sama; bahasa tanpa entri tetap menolak penutur tanpa `karakter` |
 | `karakter.<id>` | `nama`, `bahasa`, `mesin`, `speaker`, `kecepatan` (0,5 sampai 2; bawaan 1), `gaya`, `cocokUntuk`, `jeda.antarKalimatMs` (bawaan 400), `sumberSuara`, `orangNyata` |
+
+### Narator bawaan: Nusa
+
+Keputusan pemilik 2026-12-18: suara narator video bawaan awvd adalah **Nusa** (preset Supertonic 3 speaker 0, kecepatan 1,0, bahasa `id`; suara sintetis fiktif, bukan suara orang tertentu). `data/suara.json` menyatakannya lewat `karakterBawaan: { "id": "nusa" }`. Penutur `sherpa-onnx` yang tidak menulis `karakter` memakai bawaan menurut `bahasa` naskah (bawaan `id`); `karakter` eksplisit selalu menang; bila katalog tidak punya bawaan untuk bahasa itu (mis. naskah `en`), pesan galat lama tetap: karakter wajib. Karakter lain tidak berubah. Kunci cache tidak memuat nama karakter, jadi memakai bawaan tidak menggandakan cache bagi suara yang sama.
 
 `orangNyata` wajib diisi. `true` (suara meniru atau dilatih dari orang nyata) mewajibkan `izinBerkas` (rujukan izin tertulis pemilik suara) dan menghasilkan peringatan; karakter bawaan semuanya `false`. Mesin kustom (CLI lain yang menulis WAV) cukup didaftarkan dengan `perintah` baru.
 
@@ -470,6 +475,10 @@ Uji: `bun run uji:caption` ([scripts/uji-caption.mjs](../scripts/uji-caption.mjs
 - Penanda mesin, whisper, dan estimasi tidak dibandingkan satu sama lain untuk mendeteksi deviasi (riset awvd menyarankan peringatan bila rata-rata melebihi sekitar 100 ms); belum diimplementasi. Satu-satunya pelindung terhadap ASR yang meleset adalah skor penyelarasan teks.
 
 ## Changelog
+
+### 2026-12-18 - v1.5.0
+
+- Karakter suara bawaan `karakterBawaan` di `suara.json` (bawaan awvd: Nusa untuk `id`): penutur `sherpa-onnx` tanpa `karakter` memakainya, `karakter` eksplisit tetap menang, bahasa tanpa bawaan tetap galat; keputusan pemilik 2026-12-18 (#209).
 
 ### 2026-12-07 - v1.4.0
 

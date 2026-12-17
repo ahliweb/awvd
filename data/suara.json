@@ -1,9 +1,12 @@
 {
   "versi": 1,
-  "catatan": "Katalog mesin dan karakter suara TTS lokal untuk bun run narasi (docs/narasi-caption.md). awvd tidak membundel biner maupun model: pengguna memasangnya sendiri dan menunjuknya lewat AWVD_SHERPA_BIN dan AWVD_MODEL_<ID MESIN> (atau kunci biner dan model di tiap mesin). Nama karakter fiktif; preset suara bukan suara orang tertentu. Berkas ini boleh disalin ke proyek (suara.json di samping naskah.json, atau suara.konfigurasi) dan diubah.",
+  "catatan": "Katalog mesin dan karakter suara TTS lokal untuk bun run narasi (docs/narasi-caption.md). awvd tidak membundel biner maupun model: pengguna memasangnya sendiri dan menunjuknya lewat AWVD_SHERPA_BIN dan AWVD_MODEL_<ID MESIN> (atau kunci biner dan model di tiap mesin). Nama karakter fiktif; preset suara bukan suara orang tertentu. karakterBawaan menunjuk karakter narator bawaan per bahasa (id: nusa, keputusan pemilik 2026-12-18); penutur tanpa karakter memakainya. Berkas ini boleh disalin ke proyek (suara.json di samping naskah.json, atau suara.konfigurasi) dan diubah.",
   "kenyaringanTargetLUFS": -16,
   "puncakMaksDBTP": -1.5,
   "kamus": {},
+  "karakterBawaan": {
+    "id": "nusa"
+  },
   "mesin": {
     "supertonic3": {
       "perintah": [

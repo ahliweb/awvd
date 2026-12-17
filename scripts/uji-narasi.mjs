@@ -701,6 +701,39 @@ const KALIMAT_TTS = [
   "Silakan siapkan berkas persyaratan sebelum datang.",
 ];
 
+tes("karakter bawaan: katalog bawaan menunjuk Nusa, penutur tanpa karakter memakainya, eksplisit menang, bahasa tanpa bawaan tetap galat, bawaan tak sah ditolak", () => {
+  siapkanTts();
+  // katalog bawaan awvd: Nusa (Supertonic 3, speaker 0, kecepatan 1.0, id) adalah bawaan bahasa id
+  samaDengan(bawaan.data.karakterBawaan, { id: "nusa" }, "karakterBawaan katalog bawaan");
+  const nusa = bawaan.data.karakter.nusa;
+  samaDengan([nusa.mesin, nusa.speaker, nusa.kecepatan, nusa.bahasa], ["supertonic3", 0, 1, "id"], "Nusa: mesin, speaker, kecepatan, bahasa");
+  // katalog uji dengan bawaan (id: ani); katalog uji biasa tidak punya bawaan
+  const asli = JSON.parse(readFileSync(j("tts", "suara.json"), "utf8"));
+  writeFileSync(j("tts", "suara-bawaan.json"), JSON.stringify({ ...asli, karakterBawaan: { id: "ani" } }));
+  const denganBawaan = (o, penutur) => validasiNaskah({ ...naskahTts(["Halo."], {}, penutur), ...o, suara: { ...naskahTts(["Halo."]).suara, konfigurasi: "suara-bawaan.json" } }, tmp + "/tts");
+  // tanpa karakter: bawaan bahasa naskah dipakai
+  let r = denganBawaan({}, { narator: { nama: "N" } });
+  samaDengan(r.galat, [], "penutur tanpa karakter memakai bawaan");
+  samaDengan(r.naskah.penutur.narator.karakter, "ani", "karakter bawaan terpasang di naskah");
+  // eksplisit menang
+  r = denganBawaan({}, { narator: { nama: "N", karakter: "budi" } });
+  samaDengan([r.galat, r.naskah.penutur.narator.karakter], [[], "budi"], "karakter eksplisit menang atas bawaan");
+  // bahasa tanpa bawaan: pesan galat lama tetap
+  r = denganBawaan({ bahasa: "en" }, { narator: { nama: "N" } });
+  tegas(r.galat.some((x) => x.includes('penutur "narator": karakter wajib')), `bahasa tanpa bawaan: ${r.galat}`);
+  // katalog tanpa karakterBawaan: perilaku lama
+  r = validasiNaskah(naskahTts(["Halo."], {}, { narator: { nama: "N" } }), tmp + "/tts");
+  tegas(r.galat.some((x) => x.includes('karakter wajib')), `tanpa bawaan di katalog: ${r.galat}`);
+  // validasi katalog: bawaan harus menunjuk karakter ada yang berbahasa sama
+  const dasar = () => salin({ ...asli, karakterBawaan: { id: "ani" } });
+  samaDengan(validasiSuara(dasar(), j("tts")).galat, [], "bawaan sah");
+  const coba = (ubah, potongan) => { const o = dasar(); ubah(o); const hasil = validasiSuara(o, j("tts")); tegas(hasil.data === null && hasil.galat.some((x) => x.includes(potongan)), `harus menolak (${potongan}): ${JSON.stringify(hasil.galat)}`); };
+  coba((o) => { o.karakterBawaan.id = "tidak-ada"; }, 'karakterBawaan.id: karakter "tidak-ada" tidak ada');
+  coba((o) => { o.karakterBawaan.id = "eva"; }, 'berbahasa "en", bukan "id"');
+  coba((o) => { o.karakterBawaan.id = 7; }, "karakterBawaan.id harus teks");
+  coba((o) => { o.karakterBawaan = ["ani"]; }, "karakterBawaan harus objek");
+});
+
 tes("naskah TTS: karakter wajib, jenis konten medis, daring ditolak untuk internal, angka dinormalkan menjadi bacaan", () => {
   siapkanTts();
   const dir = tts;
