@@ -123,8 +123,22 @@ export function validasiSuara(obj, dir = ".") {
       };
     }
   }
+  // karakterBawaan: { <bahasa>: <id karakter> }; dipakai penutur tanpa `karakter` (keputusan pemilik 2026-12-18)
+  const karakterBawaan = {};
+  if (obj.karakterBawaan !== undefined) {
+    if (!adalahObjek(obj.karakterBawaan)) g("karakterBawaan harus objek { bahasa: id karakter }");
+    else {
+      for (const [bhs, id] of Object.entries(obj.karakterBawaan)) {
+        const p = `karakterBawaan.${bhs}`;
+        if (!teksIsi(id)) g(`${p} harus teks (id karakter)`);
+        else if (!Object.hasOwn(karakter, id)) g(`${p}: karakter "${id}" tidak ada di karakter (pilihan: ${Object.keys(karakter).join(", ")})`);
+        else if (karakter[id].bahasa !== bhs) g(`${p}: karakter "${id}" berbahasa "${karakter[id].bahasa}", bukan "${bhs}"`);
+        else karakterBawaan[bhs] = id;
+      }
+    }
+  }
   if (galat.length) return { galat, data: null };
-  return { galat, data: { versi: 1, dir, targetLufs: target, puncakDb: puncak, kamus, mesin, karakter } };
+  return { galat, data: { versi: 1, dir, targetLufs: target, puncakDb: puncak, kamus, mesin, karakter, karakterBawaan } };
 }
 
 /** Membaca dan memvalidasi suara.json. Mengembalikan { galat[], data }. */
@@ -417,6 +431,9 @@ function siapkan(n, { dir, penutur, jenisKonten, klasifikasi, konfigurasi }) {
     }
   }
   const tersedia = Object.keys(data.karakter).join(", ");
+  // penutur tanpa karakter eksplisit memakai karakter bawaan bahasa naskah; yang eksplisit tetap menang
+  const bawaanBahasa = data.karakterBawaan[n.bahasa ?? "id"];
+  if (bawaanBahasa) for (const p of Object.values(penutur)) if (!p.karakter) p.karakter = bawaanBahasa;
   for (const [id, p] of Object.entries(penutur)) {
     if (!p.karakter) { if (dipakai.includes(id)) galat.push(`penutur "${id}": karakter wajib untuk mesin sherpa-onnx (pilihan di ${jalur}: ${tersedia})`); continue; }
     if (!Object.hasOwn(data.karakter, p.karakter)) galat.push(`penutur "${id}": karakter "${p.karakter}" tidak ada di suara.json (pilihan: ${tersedia})`);

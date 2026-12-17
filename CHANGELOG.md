@@ -4,6 +4,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ## [Unreleased]
 
+### Ditambahkan
+
+- Narator TTS bawaan **Nusa** (keputusan pemilik 2026-12-18, #209; **memengaruhi repo proyek secara aditif: kunci opsional `karakterBawaan` di `data/suara.json` dan perilaku `scripts/narasi-tts.mjs`; naskah yang sudah menulis `karakter` tidak berubah, kunci cache tidak berubah**): penutur `sherpa-onnx` tanpa `karakter` memakai karakter bawaan menurut `bahasa` naskah (`id` ke `nusa`: Supertonic 3, speaker 0, kecepatan 1,0) alih-alih galat "karakter wajib"; `karakter` eksplisit tetap menang; bahasa tanpa bawaan tetap galat. Katalog memvalidasi `karakterBawaan` (harus karakter ada dan berbahasa sama). Naskah tanpa `karakter` yang dulu ditolak kini lolos dan memakai suara Nusa.
+
 ### Diperbaiki
 
 - `periksa --subtitle` tidak lagi menolak cue berdurasi tepat batas minimum (5/6 s, 25 frame pada 30 fps) akibat pembulatan milidetik stempel VTT/SRT (#198, KP-148; **memengaruhi repo proyek: perilaku `scripts/periksa.mjs` saja, tanpa flag baru, tanpa perubahan protokol runtime**): durasi minimum dan maksimum cue dinilai dengan toleransi 1 ms; 24 frame (0,800 s) tetap gagal.
