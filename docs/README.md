@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.65.0`
-- Last updated: `2026-12-18`
-- Changeset: `Kolom Versi narasi-caption.md menjadi v1.5.0 (karakter suara bawaan Nusa, #209). Sebelumnya: Mendaftarkan standar-validasi-sanitasi-masukan.md v1.0.0 di tabel indeks; baris README.md (indeks ini) v1.64.0. Sebelumnya: Mendaftarkan ai-quality-adoption.md v1.0.0 (panduan kualitas keluaran AI, usulan) dan menambahkannya ke peta dokumen; baris README.md (indeks ini) v1.63.0. Sebelumnya: Kolom Versi lint-komposisi.md v1.1.0 (salinan modul tervendor, #200), log-keputusan.md v1.72.0 (KP-150), dan baris README.md (indeks ini) v1.62.0. Sebelumnya: Kolom Versi cek-komposisi.md v1.3.0 dan transisi-animasi.md v1.2.0 (penanda peralihan cek --sapu, #199), log-keputusan.md v1.71.0 (KP-149), dan baris README.md (indeks ini) v1.61.0.`
+- Version: `v1.66.0`
+- Last updated: `2026-12-24`
+- Changeset: `Kolom Versi tokoh.md v1.2.0 dan log-keputusan.md v1.74.0 (avatar bawaan Nusa, #215). Sebelumnya: Kolom Versi narasi-caption.md menjadi v1.5.0 (karakter suara bawaan Nusa, #209). Sebelumnya: Mendaftarkan standar-validasi-sanitasi-masukan.md v1.0.0 di tabel indeks; baris README.md (indeks ini) v1.64.0. Sebelumnya: Mendaftarkan ai-quality-adoption.md v1.0.0 (panduan kualitas keluaran AI, usulan) dan menambahkannya ke peta dokumen; baris README.md (indeks ini) v1.63.0. Sebelumnya: Kolom Versi lint-komposisi.md v1.1.0 (salinan modul tervendor, #200), log-keputusan.md v1.72.0 (KP-150), dan baris README.md (indeks ini) v1.62.0. Sebelumnya: Kolom Versi cek-komposisi.md v1.3.0 dan transisi-animasi.md v1.2.0 (penanda peralihan cek --sapu, #199), log-keputusan.md v1.71.0 (KP-149), dan baris README.md (indeks ini) v1.61.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -29,13 +29,13 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [visual-audiens.md](visual-audiens.md) | Profil audiens, ukuran teks, buta warna dan jarak warna, ketajaman (garis 2 px, 4:2:0, supersampling), efek dekoratif | `v1.1.0` |
 | [transisi-animasi.md](transisi-animasi.md) | Modul `scripts/transisi.js`: 21 transisi, 13 animasi elemen, kustomisasi, profil dan `kurangiGerak`, biaya kompresi | `v1.2.0` |
 | [kamera-kontinu.md](kamera-kontinu.md) | Modul `scripts/kamera.js` (`window.Kamera`): kamera dunia 2D kontinu (jalur, keLayar, keDunia, bingkaiKe, getar ber-seed, periksaLaju), `kurangiGerak`, hubungan dengan `kenBurns`, `Transisi.kamera`, dan `kameraSasaran`, templat `kanvas-kontinu` | `v1.0.0` |
-| [tokoh.md](tokoh.md) | Modul `scripts/tokoh.js` (`window.Tokoh`): rig tokoh generik (kerangka, 8 pose, 12 emosi, urutan kunci dengan antisipasi dan take, kedip dan napas ber-seed, helper wajah), `kurangiGerak`, membawa tokoh sendiri | `v1.1.0` |
+| [tokoh.md](tokoh.md) | Modul `scripts/tokoh.js` (`window.Tokoh`): rig tokoh generik (kerangka, 8 pose, 12 emosi, urutan kunci dengan antisipasi dan take, kedip dan napas ber-seed, helper wajah), `kurangiGerak`, membawa tokoh sendiri; avatar bawaan Nusa dan sinkron bibir (`bun run lip-sync`) | `v1.2.0` |
 | [aksesibilitas.md](aksesibilitas.md) | Subtitle, kontras, kilatan, kontrol pratinjau, gerak, teks alternatif aset, peta fitur aksesibilitas | `v1.13.0` |
 | [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.16.0` |
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.10.0` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.3.1` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F10 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.32.0` |
-| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.73.0` |
+| [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.74.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.5.0` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [analisis-audio.md](analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.1` |
@@ -56,7 +56,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [docker.md](docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian `docker build`/`docker run`, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
 | [ai-quality-adoption.md](ai-quality-adoption.md) | Usulan panduan kualitas keluaran AI berbasis bukti per jenis tugas dan adopsi konsep eksternal (hanya konsep, tanpa impor kode); melengkapi riset-rujukan-eksternal.md | `v1.0.0` |
 | [standar-validasi-sanitasi-masukan.md](standar-validasi-sanitasi-masukan.md) | Standar validasi dan sanitasi masukan tidak tepercaya: validasi sisi server dengan daftar putih, normalisasi Unicode, penyandian per konteks keluaran, kueri berparameter, uji negatif, checklist review | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.64.0` |
+| [README.md](README.md) | Indeks ini | `v1.66.0` |
 
 ## Peta dokumen
 
@@ -139,6 +139,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-24 - v1.66.0
+
+- Kolom Versi `tokoh.md` v1.2.0 (avatar bawaan Nusa dan sinkron bibir, #215), `log-keputusan.md` v1.74.0 (KP-152), dan baris `README.md` (indeks ini) v1.66.0.
 
 ### 2026-12-18 - v1.65.0
 

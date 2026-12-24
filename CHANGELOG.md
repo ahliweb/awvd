@@ -6,6 +6,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ### Ditambahkan
 
+- Avatar pemandu bawaan **Nusa** `scripts/avatar-nusa.js` (`window.AvatarNusa`), perintah `bun run lip-sync` (`scripts/lip-sync.mjs`) untuk bukaan dan bentuk mulut per frame dari keluaran `narasi`, dan templat `templates/avatar-nusa/` (#215, KP-152; aditif: tidak mengubah protokol runtime maupun skema data yang ada).
 - Narator TTS bawaan **Nusa** (keputusan pemilik 2026-12-18, #209; **memengaruhi repo proyek secara aditif: kunci opsional `karakterBawaan` di `data/suara.json` dan perilaku `scripts/narasi-tts.mjs`; naskah yang sudah menulis `karakter` tidak berubah, kunci cache tidak berubah**): penutur `sherpa-onnx` tanpa `karakter` memakai karakter bawaan menurut `bahasa` naskah (`id` ke `nusa`: Supertonic 3, speaker 0, kecepatan 1,0) alih-alih galat "karakter wajib"; `karakter` eksplisit tetap menang; bahasa tanpa bawaan tetap galat. Katalog memvalidasi `karakterBawaan` (harus karakter ada dan berbahasa sama). Naskah tanpa `karakter` yang dulu ditolak kini lolos dan memakai suara Nusa.
 
 ### Diperbaiki

@@ -2,13 +2,13 @@
 
 ## Metadata
 
-- Version: `v1.1.0`
-- Last updated: `2026-12-06`
-- Changeset: `Bagian Templat contoh: templates/tokoh-contoh (tokoh "Bidak" karya asli, F10/03, #171, KP-139) dan uji ringannya; Batas tidak lagi menyebut templat sebagai tugas terpisah. Sebelumnya: Dokumen baru modul scripts/tokoh.js (F10/02, #170, KP-138).`
+- Version: `v1.2.0`
+- Last updated: `2026-12-24`
+- Changeset: `Avatar pemandu bawaan Nusa (scripts/avatar-nusa.js), sinkron bibir (bun run lip-sync), dan templat avatar-nusa (#215, KP-152); pernyataan tanpa maskot dan Batas diperbarui. Sebelumnya: Bagian Templat contoh: templates/tokoh-contoh (tokoh "Bidak" karya asli, F10/03, #171, KP-139) dan uji ringannya; Batas tidak lagi menyebut templat sebagai tugas terpisah. Sebelumnya: Dokumen baru modul scripts/tokoh.js (F10/02, #170, KP-138).`
 
 Referensi modul `scripts/tokoh.js`, yang menyediakan `window.Tokoh`: rig tokoh generik yang menghitung keadaan tokoh (pose tubuh, emosi wajah, antisipasi, *take*, kedip, napas) per nomor frame dari data. Modul dimuat setelah `runtime.js` ([api-runtime.md](api-runtime.md)) dan memakai `easing`, `benihDidih`, `acak`, dan `tahan` dari sana. Aturan determinisme: [arsitektur.md](arsitektur.md#aturan-determinisme).
 
-**awvd tidak membawa maskot.** Modul hanya menyediakan kerangka, data pose dan emosi, serta rumus geraknya; bagian SVG tokoh (badan, lengan, kepala, wajah) dibawa dan digambar oleh proyek yang memakainya, lalu dipetakan ke sendi ([Membawa tokoh sendiri](#membawa-tokoh-sendiri)). Rancangan asli repo ini; tidak ada karakter, nama, atau tabel proyek lain yang dipakai. Keputusan di KP-138.
+**Rignya generik.** Modul hanya menyediakan kerangka, data pose dan emosi, serta rumus geraknya, tanpa gambar tokoh. Untuk video yang memakai pemandu, awvd membawa satu avatar bawaan, Nusa ([Avatar bawaan Nusa](#avatar-bawaan-nusa), KP-152). Proyek tetap boleh membawa tokoh sendiri: bagian SVG (badan, lengan, kepala, wajah) digambar proyek lalu dipetakan ke sendi ([Membawa tokoh sendiri](#membawa-tokoh-sendiri)). Rancangan asli repo ini; tidak ada karakter, nama, atau tabel proyek lain yang dipakai. Keputusan di KP-138 dan KP-152.
 
 ## Model
 
@@ -79,6 +79,70 @@ const k = Tokoh.keadaan(frame, urutan, { fps: 30, kunci: "pemandu" });
 - Bila kunci berikutnya tiba sebelum jendela selesai, transisi baru mulai dari nilai saat itu (kontinu, tanpa lonjakan).
 - Nilai dihitung tanpa status dari urutan, jadi `keadaan(f, ...)` sama untuk `f` yang sama berapa pun urutan pemanggilannya (penting untuk render paralel dan `--blur-gerak`).
 
+## Avatar bawaan Nusa
+
+`scripts/avatar-nusa.js` menyediakan `window.AvatarNusa`: pemandu bawaan untuk video yang memakai avatar (KP-152). Nusa adalah gambar SVG datar karya asli repo ini, bukan orang nyata, tanpa lambang resmi, digambar dari paha ke atas. Modul dimuat setelah `runtime.js` dan `tokoh.js`, dan semua fungsinya murni.
+
+```mermaid
+flowchart LR
+    N[naskah.json + WAV] --> R[bun run narasi<br/>kata.json, rencana-audio.json]
+    R --> L[bun run lip-sync<br/>mouth.json]
+    U[urutan kunci<br/>pose, emosi] --> K[AvatarNusa.keadaan]
+    L --> K
+    K --> G[AvatarNusa.gambar<br/>string SVG]
+    O[tampilan, palet] --> G
+```
+
+### Cara pakai
+
+```html
+<svg width="1280" height="720" viewBox="0 0 1280 720"><g id="nusa" transform="translate(1000 590) scale(0.86)"></g></svg>
+<script src="../../scripts/runtime.js"></script>
+<script src="../../scripts/tokoh.js"></script>
+<script src="../../scripts/avatar-nusa.js"></script>
+<script>
+  // di render(frame), MOUTH = isi mouth.json yang dikirim lewat props:
+  var state = AvatarNusa.keadaan(frame, [
+    { pada: 0, pose: "idle", emosi: "friendly" },
+    { pada: 30, pose: "wave", emosi: "excited", transisi: { durasi: 14 } },
+  ], { fps: 30, mouth: MOUTH, kurangiGerak: props.kurangiGerak === true });
+  document.getElementById("nusa").innerHTML = AvatarNusa.gambar(state, { tampilan: props.tampilan });
+</script>
+```
+
+Titik asal ada di pinggul, sumbu y ke bawah; gambar membentang kira-kira y -605 sampai 320 pada skala 1. Posisi dan ukuran diatur grup luar.
+
+| Fungsi atau data | Isi |
+| --- | --- |
+| `keadaan(frame, urutan, opsi)` | `Tokoh.keadaan` dengan pose dan emosi Nusa, ditambah `tangan` (`[kiri, kanan]`) dan `mulut` (`{ w, h, smile }`). `opsi` sama dengan `Tokoh.keadaan` ditambah `mouth`; `kunci` bawaan `"nusa"`. |
+| `mulutPada(mouth, frame)` | Bentuk mulut di frame itu dari `{ open: 0..100[], shape }`. Tanpa data atau di luar rentang: diam. |
+| `gambar(state, { tampilan, palet })` | String SVG (`<defs>` pola seragam dan grup tokoh). |
+| `POSES` | `idle`, `explain`, `invite`, `point` (tangan kiri layar ke arah kiri), `wave`, `greet`, `open`. Pose bawaan rig dan `opsi.pustaka` tetap bisa dipakai. |
+| `MOODS` | `friendly`, `looking` (mata ke kiri), `excited`. Hanya alis dan mata; mulut mengikuti suara, bukan emosi. |
+| `HANDS`, `PIVOT`, `PALETTE` | Tangan tiap pose (`relaxed`, `open`, `point`), titik sendi gambar, dan warna bawaan. |
+
+- `tampilan`: `"hijab"` (bawaan) atau `"rambut"`.
+- `palet`: ganti sebagian warna, mis. `{ vest: "#1d4ed8" }`. Kunci: `skin`, `skinShade`, `cheek`, `hair`, `hairLight`, `ink`, `vest`, `vestDark`, `vestLight`, `cream`, `batik`, `batikDark`, `hijab`, `hijabDark`, `hijabInner`, `lanyard`, `card`, `cardLine`, `lip`, `mouth`, `tongue`, `tooth`. Nilai `#rgb` atau `#rrggbb`.
+- Tampilan, kunci palet, tangan, atau opsi yang tak dikenal melempar galat berawalan `avatar-nusa.js:`; pose atau emosi tak dikenal ditolak `tokoh.js`.
+- Tangan berganti 6 frame setelah kunci pose; dengan `kurangiGerak`, tepat di frame kunci.
+- `kurangiGerak`: tanpa napas, kedip, antisipasi, take, dan transisi ([Aksesibilitas](#aksesibilitas)). Mulut tetap mengikuti suara karena itu informasi.
+
+### Sinkron bibir
+
+```bash
+bun run narasi naskah.json --out out/narasi
+bun run lip-sync out/narasi            # menulis out/narasi/mouth.json
+bun run lip-sync out/narasi --audio out/mix.wav --out out/mouth.json
+```
+
+`lip-sync` membaca `kata.json` dan WAV segmen di `rencana-audio.json` (atau satu WAV atau mix yang mulai di frame 0 lewat `--audio`), lalu menulis `{ version, fps, open, shape }`, satu nilai per frame. Bukaan mengikuti kenyaringan suara per kalimat; bentuk mengikuti huruf kata (`a i u e o`, `m` untuk m/b/p yang menutup bibir, `f` untuk f/v). `--language en` mengubah cara angka dibaca (bawaan `id`). Ini pendekatan ejaan Indonesia, bukan penyelarasan fonem. Dengan `--audio`, musik di dalam mix ikut menggerakkan mulut, jadi pakai mix narasi saja. Kunci tak dikenal di masukan ditolak; kode keluar 2 untuk argumen atau masukan salah.
+
+### Templat dan penggantian
+
+`templates/avatar-nusa/` (300 frame, 30 fps, 1280x720, data fiktif) memperagakan lima pose, dengan props `kurangiGerak`, `tampilan`, dan opsional `mouth`. Data mulut bawaannya beku di `mouth.js` (dibuat `make-mouth.mjs` dari kurva sintetis), jadi templat jalan tanpa mesin suara dan tidak bersuara ([ASET.md](../templates/avatar-nusa/ASET.md)).
+
+Mengganti Nusa: ubah warna lewat `palet`, atau bawa gambar sendiri menurut [Membawa tokoh sendiri](#membawa-tokoh-sendiri) (rig tidak bergantung pada Nusa). `mouth.json` bisa dipakai tokoh lain: `open` per frame dapat menggerakkan mulutnya sendiri.
+
 ## Membawa tokoh sendiri
 
 Langkah untuk proyek (dan untuk templat contoh):
@@ -116,7 +180,7 @@ Langkah untuk proyek (dan untuk templat contoh):
 
 ## Templat contoh
 
-`templates/tokoh-contoh/` (240 frame, 30 fps, 1280x720) memakai satu tokoh geometris asli, "Bidak": kapsul oranye sebagai badan, kepala bulat, lengan dan kaki berupa garis berujung bulat, dan wajah dari `Tokoh.wajah`. Gambarnya karya asli repo ini ([ASET.md](../templates/tokoh-contoh/ASET.md)), bukan maskot atau tiruan karakter mana pun. Ini satu-satunya tokoh di awvd (KP-139); tokoh produksi tetap dibawa repo proyek.
+`templates/tokoh-contoh/` (240 frame, 30 fps, 1280x720) memakai satu tokoh geometris asli, "Bidak": kapsul oranye sebagai badan, kepala bulat, lengan dan kaki berupa garis berujung bulat, dan wajah dari `Tokoh.wajah`. Gambarnya karya asli repo ini ([ASET.md](../templates/tokoh-contoh/ASET.md)), bukan maskot atau tiruan karakter mana pun. Bidak hanya contoh rig; pemandu bawaan untuk video adalah Nusa (KP-152), dan repo proyek boleh membawa tokoh produksinya sendiri.
 
 ```mermaid
 flowchart LR
@@ -162,18 +226,25 @@ Semua masukan yang tidak sah melempar galat berawalan `tokoh.js:` (fail-closed):
 - path wajah, `susun`, dan `gambarWajah` lolos `periksaSvg` dan `bersihkanSvg` tanpa ada yang dibuang;
 - helper DOM dengan dokumen tiruan.
 
+`bun run test:avatar-nusa` (`scripts/test-avatar-nusa.mjs`) menguji modul Nusa: mulut, tampilan dan palet, `kurangiGerak`, tak bergantung urutan frame, dan SVG lolos daftar izin. `bun run test:lip-sync` (`scripts/test-lip-sync.mjs`, butuh ffmpeg) menguji bentuk dan bukaan mulut serta CLI. `bun run test:avatar-nusa-template` (`scripts/test-avatar-nusa-template.mjs`, butuh Chromium) menguji templat: `mouth.js` cocok dengan pembuatnya, still identik byte, dan segmen berbeda. Ketiganya ikut `bun run uji`.
+
 `bun run uji:tokoh-contoh` (`scripts/uji-tokoh-contoh.mjs`, sekitar 7 detik, butuh Chromium, ikut `bun run uji`) menguji templat contoh: dua still frame yang sama identik byte, tiap segmen urutan menghasilkan gambar berbeda, idle hidup tanpa dan mati dengan `kurangiGerak`, durasi 240 frame, dan `ASET.md` menyatakan karya asli bertanggal.
 
 ## Batas
 
-- Hanya satu tokoh contoh ([Templat contoh](#templat-contoh)); tidak ada galeri tokoh.
-- Tidak ada sinkron bibir dari audio atau `kata.json` (kemungkinan lanjutan: `mulut.bukaan` per frame dari analisis audio, [analisis-audio.md](analisis-audio.md)).
+- Satu avatar bawaan ([Nusa](#avatar-bawaan-nusa)) dan satu tokoh contoh rig ([Templat contoh](#templat-contoh)); tidak ada galeri tokoh.
+- Avatar Nusa tampak depan, dari paha ke atas, tanpa kaki; bibirnya pendekatan dari huruf dan kenyaringan, dan belum diuji terhadap penilaian pemirsa.
+- Sinkron bibir hanya tersedia untuk mulut Nusa dan data `mouth.json` ([Sinkron bibir](#sinkron-bibir)); rig `Tokoh` sendiri tidak membaca audio, dan `mulut.bukaan` emosi tidak diisi darinya.
 - Tidak ada gerak berjalan berlintasan (siklus langkah dan perpindahan di dunia); `berjalan` hanya satu fase kontak yang dapat dipakai sebagai kunci.
 - Rig 2D tampak depan dengan sendi berengsel; tidak ada kinematika terbalik, rambut atau kain bersimulasi, atau pembengkokan bagian.
 - Overshoot membuat lengan dapat menembus badan sesaat; sesuaikan `kuatTake` atau `take` bila terlihat.
 - Biaya render sama dengan komposisi SVG biasa; satu tokoh menambah belasan atribut `transform` per frame.
 
 ## Changelog
+
+### 2026-12-24 - v1.2.0
+
+- Bagian baru Avatar bawaan Nusa (API, sinkron bibir, templat, penggantian); pembuka, Templat contoh, Batas, dan Uji diperbarui (#215, KP-152).
 
 ### 2026-12-06 - v1.1.0
 
