@@ -87,10 +87,10 @@ const k = Tokoh.keadaan(frame, urutan, { fps: 30, kunci: "pemandu" });
 flowchart LR
     N[naskah.json + WAV] --> R[bun run narasi<br/>kata.json, rencana-audio.json]
     R --> L[bun run lip-sync<br/>mouth.json]
-    U[urutan kunci<br/>pose, emosi] --> K[AvatarNusa.keadaan]
+    U[urutan kunci<br/>pose, emosi] --> K[AvatarNusa.stateAt]
     L --> K
-    K --> G[AvatarNusa.gambar<br/>string SVG]
-    O[tampilan, palet] --> G
+    K --> G[AvatarNusa.draw<br/>string SVG]
+    O[look, palette] --> G
 ```
 
 ### Cara pakai
@@ -102,11 +102,11 @@ flowchart LR
 <script src="../../scripts/avatar-nusa.js"></script>
 <script>
   // di render(frame), MOUTH = isi mouth.json yang dikirim lewat props:
-  var state = AvatarNusa.keadaan(frame, [
+  var state = AvatarNusa.stateAt(frame, [
     { pada: 0, pose: "idle", emosi: "friendly" },
     { pada: 30, pose: "wave", emosi: "excited", transisi: { durasi: 14 } },
   ], { fps: 30, mouth: MOUTH, kurangiGerak: props.kurangiGerak === true });
-  document.getElementById("nusa").innerHTML = AvatarNusa.gambar(state, { tampilan: props.tampilan });
+  document.getElementById("nusa").innerHTML = AvatarNusa.draw(state, { look: props.look });
 </script>
 ```
 
@@ -114,16 +114,16 @@ Titik asal ada di pinggul, sumbu y ke bawah; gambar membentang kira-kira y -605 
 
 | Fungsi atau data | Isi |
 | --- | --- |
-| `keadaan(frame, urutan, opsi)` | `Tokoh.keadaan` dengan pose dan emosi Nusa, ditambah `tangan` (`[kiri, kanan]`) dan `mulut` (`{ w, h, smile }`). `opsi` sama dengan `Tokoh.keadaan` ditambah `mouth`; `kunci` bawaan `"nusa"`. |
-| `mulutPada(mouth, frame)` | Bentuk mulut di frame itu dari `{ open: 0..100[], shape }`. Tanpa data atau di luar rentang: diam. |
-| `gambar(state, { tampilan, palet })` | String SVG (`<defs>` pola seragam dan grup tokoh). |
-| `POSES` | `idle`, `explain`, `invite`, `point` (tangan kiri layar ke arah kiri), `wave`, `greet`, `open`. Pose bawaan rig dan `opsi.pustaka` tetap bisa dipakai. |
+| `stateAt(frame, sequence, options)` | `Tokoh.keadaan` dengan pose dan emosi Nusa, ditambah `hands` (`[kiri, kanan]`) dan `mouth` (`{ w, h, smile }`). `options` sama dengan `Tokoh.keadaan` ditambah `mouth`; `kunci` bawaan `"nusa"`. |
+| `mouthAt(mouth, frame)` | Bentuk mulut di frame itu dari `{ open: 0..100[], shape }`. Tanpa data atau di luar rentang: diam. |
+| `draw(state, { look, palette })` | String SVG (`<defs>` pola seragam dan grup tokoh). |
+| `POSES` | `idle`, `explain`, `invite`, `point` (tangan kiri layar ke arah kiri), `wave`, `greet`, `open`. Pose bawaan rig dan `options.pustaka` tetap bisa dipakai. |
 | `MOODS` | `friendly`, `looking` (mata ke kiri), `excited`. Hanya alis dan mata; mulut mengikuti suara, bukan emosi. |
 | `HANDS`, `PIVOT`, `PALETTE` | Tangan tiap pose (`relaxed`, `open`, `point`), titik sendi gambar, dan warna bawaan. |
 
-- `tampilan`: `"hijab"` (bawaan) atau `"rambut"`.
-- `palet`: ganti sebagian warna, mis. `{ vest: "#1d4ed8" }`. Kunci: `skin`, `skinShade`, `cheek`, `hair`, `hairLight`, `ink`, `vest`, `vestDark`, `vestLight`, `cream`, `batik`, `batikDark`, `hijab`, `hijabDark`, `hijabInner`, `lanyard`, `card`, `cardLine`, `lip`, `mouth`, `tongue`, `tooth`. Nilai `#rgb` atau `#rrggbb`.
-- Tampilan, kunci palet, tangan, atau opsi yang tak dikenal melempar galat berawalan `avatar-nusa.js:`; pose atau emosi tak dikenal ditolak `tokoh.js`.
+- `look`: `"hijab"` (bawaan) atau `"hair"`.
+- `palette`: ganti sebagian warna, mis. `{ vest: "#1d4ed8" }`. Kunci: `skin`, `skinShade`, `cheek`, `hair`, `hairLight`, `ink`, `vest`, `vestDark`, `vestLight`, `cream`, `batik`, `batikDark`, `hijab`, `hijabDark`, `hijabInner`, `lanyard`, `card`, `cardLine`, `lip`, `mouth`, `tongue`, `tooth`. Nilai `#rgb` atau `#rrggbb`.
+- Nilai `look`, kunci `palette`, tangan, atau opsi yang tak dikenal melempar galat berawalan `avatar-nusa.js:`; pose atau emosi tak dikenal ditolak `tokoh.js`.
 - Tangan berganti 6 frame setelah kunci pose; dengan `kurangiGerak`, tepat di frame kunci.
 - `kurangiGerak`: tanpa napas, kedip, antisipasi, take, dan transisi ([Aksesibilitas](#aksesibilitas)). Mulut tetap mengikuti suara karena itu informasi.
 
@@ -139,9 +139,9 @@ bun run lip-sync out/narasi --audio out/mix.wav --out out/mouth.json
 
 ### Templat dan penggantian
 
-`templates/avatar-nusa/` (300 frame, 30 fps, 1280x720, data fiktif) memperagakan lima pose, dengan props `kurangiGerak`, `tampilan`, dan opsional `mouth`. Data mulut bawaannya beku di `mouth.js` (dibuat `make-mouth.mjs` dari kurva sintetis), jadi templat jalan tanpa mesin suara dan tidak bersuara ([ASET.md](../templates/avatar-nusa/ASET.md)).
+`templates/avatar-nusa/` (300 frame, 30 fps, 1280x720, data fiktif) memperagakan lima pose, dengan props `kurangiGerak`, `look`, dan opsional `mouth`. Data mulut bawaannya beku di `mouth.js` (dibuat `make-mouth.mjs` dari kurva sintetis), jadi templat jalan tanpa mesin suara dan tidak bersuara ([ASET.md](../templates/avatar-nusa/ASET.md)).
 
-Mengganti Nusa: ubah warna lewat `palet`, atau bawa gambar sendiri menurut [Membawa tokoh sendiri](#membawa-tokoh-sendiri) (rig tidak bergantung pada Nusa). `mouth.json` bisa dipakai tokoh lain: `open` per frame dapat menggerakkan mulutnya sendiri.
+Mengganti Nusa: ubah warna lewat `palette`, atau bawa gambar sendiri menurut [Membawa tokoh sendiri](#membawa-tokoh-sendiri) (rig tidak bergantung pada Nusa). `mouth.json` bisa dipakai tokoh lain: `open` per frame dapat menggerakkan mulutnya sendiri.
 
 ## Membawa tokoh sendiri
 

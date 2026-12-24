@@ -7,7 +7,7 @@
  * Reads kata.json (word timing) in <narration-dir> and the sound: by default the WAV segments listed in
  * rencana-audio.json, or with --audio one WAV or mix that starts at frame 0 of the video (narration only:
  * music in a mix also moves the mouth). Writes { version, fps, open: 0..100[], shape } to mouth.json,
- * one entry and one letter per frame, for composition props (AvatarNusa.mulutPada, docs/tokoh.md).
+ * one entry and one letter per frame, for composition props (AvatarNusa.mouthAt, docs/tokoh.md).
  * The mouth is how loud the voice is; the shape comes from the letters of the words, so it is an
  * approximation, not phoneme alignment. No network. Exit 0 done, 2 bad arguments or input, 1 failure.
  * Original work of this repo (KP-152).
