@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.5.0`
-- Last updated: `2026-12-18`
-- Changeset: `Karakter suara bawaan: Nusa (Supertonic 3, speaker 0, kecepatan 1,0) menjadi narator bawaan bahasa Indonesia lewat kunci karakterBawaan di suara.json; penutur tanpa karakter memakainya, karakter eksplisit tetap menang (keputusan pemilik 2026-12-18, #209). Sebelumnya: Opsi caption.pinjamMaks: peminjaman waktu terbatas antar-cue sekalimat menutup kegagalan cps marginal (peringatan mulai-bergeser, KP-146). Sebelumnya: perpanjangan cue demi batas cps dibulatkan ke atas ke frame utuh.`
+- Version: `v1.5.1`
+- Last updated: `2026-12-24`
+- Changeset: `Rujukan ke bun run lip-sync dan avatar bawaan Nusa di Keluaran dan Narator bawaan (#215). Sebelumnya: Karakter suara bawaan: Nusa (Supertonic 3, speaker 0, kecepatan 1,0) menjadi narator bawaan bahasa Indonesia lewat kunci karakterBawaan di suara.json; penutur tanpa karakter memakainya, karakter eksplisit tetap menang (keputusan pemilik 2026-12-18, #209). Sebelumnya: Opsi caption.pinjamMaks: peminjaman waktu terbatas antar-cue sekalimat menutup kegagalan cps marginal (peringatan mulai-bergeser, KP-146). Sebelumnya: perpanjangan cue demi batas cps dibulatkan ke atas ke frame utuh.`
 
 `bun run narasi` mengubah naskah narasi (`naskah.json`) dan berkas WAV narasinya menjadi caption yang sinkron dengan ucapan: cue WebVTT dan SRT, stempel waktu tiap kata, dan rencana audio untuk [`bun run audio`](video-tertanam-audio.md#timeline-audio). Keputusannya tercatat di [log-keputusan.md](log-keputusan.md) (KP-036 sampai KP-039 sementara; nomor tetap diberikan saat merge).
 
@@ -136,6 +136,8 @@ Semua di `--out` dan deterministik (tanpa cap waktu; angka dibulatkan ke milidet
 
 Hash WAV dicatat agar perubahan audio terlihat di tinjauan PR. Verifikasi hash saat render belum ada (render tidak menyentuh keluaran ini).
 
+Untuk video dengan pemandu, `bun run lip-sync <folder keluaran>` membaca `kata.json` dan WAV di `rencana-audio.json`, lalu menulis bukaan dan bentuk mulut tiap frame ke `mouth.json` ([Sinkron bibir](tokoh.md#sinkron-bibir)).
+
 ## Mesin suara
 
 Mesin adalah objek `{ daring, butuhBerkas, sintesis(segmen, konteks) }` yang didaftarkan lewat `daftarkanMesin(nama, deskriptor)` di `scripts/narasi.mjs`. `sintesis` mengembalikan `{ berkas, penanda? }`: jalur WAV dan, bila mesin memberikannya, penanda kata `[{ teks, mulai, durasi }]` (detik, relatif ke awal berkas). Penanda dipakai sebagai sumber waktu `penanda-tts` bila jumlahnya sama dengan jumlah kata; selain itu jatuh ke estimasi dengan peringatan. Urutan sumber waktu per segmen: penanda mesin TTS, lalu whisper (bila `--selaras whisper` dan skor penyelarasan lolos), lalu estimasi berjangkar jeda. Mesin `daring: true` ditolak untuk `klasifikasi: "internal"` (konten internal tidak dikirim ke layanan daring; TTS daring hanya untuk konten publik).
@@ -202,7 +204,7 @@ bun run narasi naskah.json --out out/narasi
 
 ### Narator bawaan: Nusa
 
-Keputusan pemilik 2026-12-18: suara narator video bawaan awvd adalah **Nusa** (preset Supertonic 3 speaker 0, kecepatan 1,0, bahasa `id`; suara sintetis fiktif, bukan suara orang tertentu). `data/suara.json` menyatakannya lewat `karakterBawaan: { "id": "nusa" }`. Penutur `sherpa-onnx` yang tidak menulis `karakter` memakai bawaan menurut `bahasa` naskah (bawaan `id`); `karakter` eksplisit selalu menang; bila katalog tidak punya bawaan untuk bahasa itu (mis. naskah `en`), pesan galat lama tetap: karakter wajib. Karakter lain tidak berubah. Kunci cache tidak memuat nama karakter, jadi memakai bawaan tidak menggandakan cache bagi suara yang sama.
+Keputusan pemilik 2026-12-18: suara narator video bawaan awvd adalah **Nusa** (preset Supertonic 3 speaker 0, kecepatan 1,0, bahasa `id`; suara sintetis fiktif, bukan suara orang tertentu). `data/suara.json` menyatakannya lewat `karakterBawaan: { "id": "nusa" }`. Penutur `sherpa-onnx` yang tidak menulis `karakter` memakai bawaan menurut `bahasa` naskah (bawaan `id`); `karakter` eksplisit selalu menang; bila katalog tidak punya bawaan untuk bahasa itu (mis. naskah `en`), pesan galat lama tetap: karakter wajib. Karakter lain tidak berubah. Kunci cache tidak memuat nama karakter, jadi memakai bawaan tidak menggandakan cache bagi suara yang sama. Pasangan gambarnya adalah [avatar bawaan Nusa](tokoh.md#avatar-bawaan-nusa) (KP-152).
 
 `orangNyata` wajib diisi. `true` (suara meniru atau dilatih dari orang nyata) mewajibkan `izinBerkas` (rujukan izin tertulis pemilik suara) dan menghasilkan peringatan; karakter bawaan semuanya `false`. Mesin kustom (CLI lain yang menulis WAV) cukup didaftarkan dengan `perintah` baru.
 
@@ -475,6 +477,10 @@ Uji: `bun run uji:caption` ([scripts/uji-caption.mjs](../scripts/uji-caption.mjs
 - Penanda mesin, whisper, dan estimasi tidak dibandingkan satu sama lain untuk mendeteksi deviasi (riset awvd menyarankan peringatan bila rata-rata melebihi sekitar 100 ms); belum diimplementasi. Satu-satunya pelindung terhadap ASR yang meleset adalah skor penyelarasan teks.
 
 ## Changelog
+
+### 2026-12-24 - v1.5.1
+
+- Keluaran menyebut `bun run lip-sync` (`mouth.json`), dan Narator bawaan merujuk avatar bawaan Nusa (#215).
 
 ### 2026-12-18 - v1.5.0
 

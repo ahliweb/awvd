@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.66.0`
+- Version: `v1.66.1`
 - Last updated: `2026-12-24`
-- Changeset: `Kolom Versi tokoh.md v1.2.0, roadmap.md v1.33.0, dan log-keputusan.md v1.74.0 (avatar bawaan Nusa, #215). Sebelumnya: Kolom Versi narasi-caption.md menjadi v1.5.0 (karakter suara bawaan Nusa, #209). Sebelumnya: Mendaftarkan standar-validasi-sanitasi-masukan.md v1.0.0 di tabel indeks; baris README.md (indeks ini) v1.64.0. Sebelumnya: Mendaftarkan ai-quality-adoption.md v1.0.0 (panduan kualitas keluaran AI, usulan) dan menambahkannya ke peta dokumen; baris README.md (indeks ini) v1.63.0. Sebelumnya: Kolom Versi lint-komposisi.md v1.1.0 (salinan modul tervendor, #200), log-keputusan.md v1.72.0 (KP-150), dan baris README.md (indeks ini) v1.62.0. Sebelumnya: Kolom Versi cek-komposisi.md v1.3.0 dan transisi-animasi.md v1.2.0 (penanda peralihan cek --sapu, #199), log-keputusan.md v1.71.0 (KP-149), dan baris README.md (indeks ini) v1.61.0.`
+- Changeset: `Kolom Versi narasi-caption.md v1.5.1 (rujukan sinkron bibir, #215). Sebelumnya: Kolom Versi tokoh.md v1.2.0, roadmap.md v1.33.0, dan log-keputusan.md v1.74.0 (avatar bawaan Nusa, #215). Sebelumnya: Kolom Versi narasi-caption.md menjadi v1.5.0 (karakter suara bawaan Nusa, #209). Sebelumnya: Mendaftarkan standar-validasi-sanitasi-masukan.md v1.0.0 di tabel indeks; baris README.md (indeks ini) v1.64.0. Sebelumnya: Mendaftarkan ai-quality-adoption.md v1.0.0 (panduan kualitas keluaran AI, usulan) dan menambahkannya ke peta dokumen; baris README.md (indeks ini) v1.63.0. Sebelumnya: Kolom Versi lint-komposisi.md v1.1.0 (salinan modul tervendor, #200), log-keputusan.md v1.72.0 (KP-150), dan baris README.md (indeks ini) v1.62.0. Sebelumnya: Kolom Versi cek-komposisi.md v1.3.0 dan transisi-animasi.md v1.2.0 (penanda peralihan cek --sapu, #199), log-keputusan.md v1.71.0 (KP-149), dan baris README.md (indeks ini) v1.61.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -36,7 +36,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.3.1` |
 | [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F10 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.33.0` |
 | [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.74.0` |
-| [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.5.0` |
+| [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.5.1` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [analisis-audio.md](analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.1` |
 | [potong-senyap.md](potong-senyap.md) | `bun run potong-senyap`: rencana potong jeda senyap berbilangan bulat dari analisis audio, parameter bawaan, penerapan ke satu butir klip video di `timeline.json` (pecah, geser, validasi ketat, sumber tak ditimpa), batas bukti | `v1.1.0` |
@@ -56,7 +56,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [docker.md](docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian `docker build`/`docker run`, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
 | [ai-quality-adoption.md](ai-quality-adoption.md) | Usulan panduan kualitas keluaran AI berbasis bukti per jenis tugas dan adopsi konsep eksternal (hanya konsep, tanpa impor kode); melengkapi riset-rujukan-eksternal.md | `v1.0.0` |
 | [standar-validasi-sanitasi-masukan.md](standar-validasi-sanitasi-masukan.md) | Standar validasi dan sanitasi masukan tidak tepercaya: validasi sisi server dengan daftar putih, normalisasi Unicode, penyandian per konteks keluaran, kueri berparameter, uji negatif, checklist review | `v1.0.0` |
-| [README.md](README.md) | Indeks ini | `v1.66.0` |
+| [README.md](README.md) | Indeks ini | `v1.66.1` |
 
 ## Peta dokumen
 
@@ -139,6 +139,10 @@ flowchart TD
 - Dokumen berbahasa Indonesia dan tidak menyebut nama, path, atau tautan repo internal AhliWeb yang privat.
 
 ## Changelog
+
+### 2026-12-24 - v1.66.1
+
+- Kolom Versi `narasi-caption.md` v1.5.1 (rujukan `bun run lip-sync` dan avatar Nusa, #215) dan baris `README.md` (indeks ini) v1.66.1.
 
 ### 2026-12-24 - v1.66.0
 
