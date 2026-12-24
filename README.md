@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.80.0`
-- Last updated: `2026-12-22`
-- Changeset: `Indeks dokumentasi: AGENTS.md v1.17.0 (Pedoman Eksekusi Wajib disamakan dengan template v1.19.0).`
+- Version: `v2.81.0`
+- Last updated: `2026-12-24`
+- Changeset: `Avatar pemandu bawaan Nusa dan bun run lip-sync (#215, KP-152).`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -72,6 +72,7 @@ Server statis apa pun juga bisa dipakai. Satu frame saja: `?frame=60`. Props pra
 - Trim, speed (konstan dan ramp), reverse, dan freeze klip di komposisi: helper runtime `petaWaktuKlip`, `frameSumber`, dan opsi `waktu`, `durasi`, `dari` pada `indeksFrameKlip` memetakan frame lokal ke frame sumber dengan aritmetika bilangan bulat (permil), tanpa interpolasi gerak ([docs/api-runtime.md](docs/api-runtime.md#pemetaan-waktu-klip)).
 - Kamera kanvas kontinu ("satu pengambilan"): muat `scripts/kamera.js` setelah `runtime.js` (`window.Kamera`: `jalur`, `keLayar`, `keDunia`, `bingkaiKe`, `getar` ber-seed, `periksaLaju`; `kurangiGerak` = potong lalu tahan); contoh di `templates/kanvas-kontinu/` ([docs/kamera-kontinu.md](docs/kamera-kontinu.md)). Uji: `bun run uji:kamera` (ikut `bun run uji`).
 - Rig tokoh generik (pose dan emosi dari data): muat `scripts/tokoh.js` setelah `runtime.js` (`window.Tokoh`: `keadaan`, `siapkan`, `susun`, `wajah`, `gambarWajah`, `cerminkan`, `kedip`, `napas`, helper DOM `pasang`/`terapkan`; 8 pose, 12 emosi, kerangka 10 sendi; `kurangiGerak` = tanpa idle, take, dan antisipasi); awvd tidak membawa maskot, proyek membawa tokohnya ([docs/tokoh.md](docs/tokoh.md)). Uji: `bun run uji:tokoh` (ikut `bun run uji`). Contoh yang bisa dirender: `templates/tokoh-contoh/` (satu tokoh geometris asli, 8 detik, `kurangiGerak`); uji `bun run uji:tokoh-contoh` (ikut `bun run uji`).
+- Avatar pemandu bawaan Nusa: muat `scripts/avatar-nusa.js` setelah `tokoh.js` (`window.AvatarNusa`: `stateAt`, `mouthAt`, `draw`; `look` `hijab` bawaan atau `hair`, `palette`). `bun run lip-sync <folder-narasi>` membuat bukaan dan bentuk mulut per frame dari keluaran `bun run narasi`. Contoh: `templates/avatar-nusa/`; uji `bun run test:avatar-nusa`, `test:lip-sync`, `test:avatar-nusa-template` ([docs/tokoh.md](docs/tokoh.md#avatar-bawaan-nusa)).
 - Video panduan langkah demi langkah: templat generik `templates/panduan-langkah/` (layar fiktif, `manifest.json` koordinat per label, naskah bab dan langkah). `bun templates/panduan-langkah/bangun.mjs --out DIR` membuat `props.json`, `caption.vtt`, dan `pemutar.html` (halaman pemutar statis dengan bab, transkrip, dan caption dari data tertanam), lalu `bun run render templates/panduan-langkah/index.html --props-file DIR/props.json --out ...`; label `fokus` yang tidak ada di manifest menghentikan pembangunan dengan daftar label yang tersedia. Teknik visual (zoom, peredupan, sorotan dan lencana langkah, kursor dan riak, panel langkah) dan distribusi MP4 dengan `Range` 206 ada di [docs/pedoman-produksi.md](docs/pedoman-produksi.md#8-video-panduan-langkah-demi-langkah). Uji: `bun run uji:panduan` (ikut `bun run uji`).
 - `bun run props periksa <props.json> [--skema F] [--json] [--out F]` dan `render.mjs --skema-props F`: skema props bertipe `props.skema.json` (jenis `teks`, `angka`, `boolean`, `warna`, `pilihan`, `daftar`, `objek`, dengan `bawaan` dan `label`): `render.mjs` (juga `--still`) memvalidasi props **sebelum Chromium diluncurkan** (kode keluar 2 dengan jalur kunci, fail-closed, kunci tak dikenal ditolak) dan menerapkan nilai bawaan ke props yang disuntikkan dan ke kunci cache segmen; tanpa berkas skema tidak ada yang berubah. Skema contoh: `templates/contoh-dasar/` dan `templates/transisi-galeri/` ([docs/props-skema.md](docs/props-skema.md)). Uji: `bun run uji:props-skema` (ikut `bun run uji`).
 - `bun run render-massal <komposisi> --daftar daftar.json --out-dir DIR [--skema-props F] [--lanjut] [--serentak N] [--crf N] [--skala X] [--paralel N] [--cache-segmen]`: render banyak variasi dari satu komposisi, satu MP4 per butir `{ id, props }` (larik JSON atau JSONL); semua butir divalidasi lebih dulu (bentuk, `id` unik dan aman untuk nama berkas, props terhadap skema) dan satu galat membatalkan seluruh batch (kode keluar 2, jalur `butir[i].kunci`, tanpa MP4); tiap MP4 dihasilkan oleh `render.mjs` sebagai subproses sehingga byte-identik dengan render langsung; `manifest.json` deterministik (urut id, sha256, kunci butir, tanpa waktu); `--lanjut` melewati butir yang MP4-nya cocok manifest; kode keluar 1 bila ada butir gagal render ([docs/render-massal.md](docs/render-massal.md)). Uji: `bun run uji:render-massal` (ikut `bun run uji`).
@@ -89,7 +90,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.63.0` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.66.0` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.10.0` |
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.9.0` |
 | [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.20.0` |
@@ -105,13 +106,13 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/visual-audiens.md](docs/visual-audiens.md) | Profil audiens, ukuran teks, buta warna, ketajaman, efek dekoratif | `v1.1.0` |
 | [docs/transisi-animasi.md](docs/transisi-animasi.md) | Modul `scripts/transisi.js`: 21 transisi, 13 animasi elemen, `kurangiGerak`, biaya kompresi | `v1.2.0` |
 | [docs/kamera-kontinu.md](docs/kamera-kontinu.md) | Modul `scripts/kamera.js`: kamera dunia 2D kontinu, `kurangiGerak`, hubungan dengan `kenBurns`/`Transisi.kamera`/`kameraSasaran`, templat `kanvas-kontinu` | `v1.0.0` |
-| [docs/tokoh.md](docs/tokoh.md) | Modul `scripts/tokoh.js` (`window.Tokoh`): rig tokoh generik (kerangka, 8 pose, 12 emosi, urutan kunci dengan antisipasi dan take, kedip dan napas ber-seed, helper wajah), `kurangiGerak`, membawa tokoh sendiri | `v1.1.0` |
+| [docs/tokoh.md](docs/tokoh.md) | Modul `scripts/tokoh.js` (`window.Tokoh`): rig tokoh generik (kerangka, 8 pose, 12 emosi, urutan kunci dengan antisipasi dan take, kedip dan napas ber-seed, helper wajah), `kurangiGerak`, membawa tokoh sendiri; avatar bawaan Nusa dan sinkron bibir | `v1.2.0` |
 | [docs/aksesibilitas.md](docs/aksesibilitas.md) | Subtitle, kontras, kilatan, gerak, teks alternatif aset, peta fitur aksesibilitas | `v1.13.0` |
 | [docs/batasan.md](docs/batasan.md) | Batasan yang diketahui | `v1.16.0` |
 | [docs/lisensi-kepatuhan.md](docs/lisensi-kepatuhan.md) | Lisensi, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga | `v1.10.0` |
 | [docs/pedoman-produksi.md](docs/pedoman-produksi.md) | Pedoman produksi berbasis riset dan checklist | `v1.3.1` |
-| [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F10, paritas fitur, kandidat ditunda, label dan milestone | `v1.32.0` |
-| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.73.0` |
+| [docs/roadmap.md](docs/roadmap.md) | Roadmap fase F1–F10, paritas fitur, kandidat ditunda, label dan milestone | `v1.33.0` |
+| [docs/log-keputusan.md](docs/log-keputusan.md) | Log keputusan awvd (KP-001 dst.) | `v1.74.0` |
 | [docs/narasi-caption.md](docs/narasi-caption.md) | `bun run narasi`: `naskah.json`, estimasi berjangkar jeda, cue VTT/SRT dengan lint cps, rencana audio, mode dan posisi caption | `v1.5.0` |
 | [docs/ketukan.md](docs/ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
 | [docs/analisis-audio.md](docs/analisis-audio.md) | `bun run analisis-audio`: level RMS, energi pita logaritmik, dan interval senyap per frame berbilangan bulat, `analisis-audio.json`, helper `window.AnalisisAudio`, contoh pemakaian, batas bukti | `v1.0.1` |
@@ -179,6 +180,9 @@ scripts/gaya.js         modul gaya prosedural (window.Gaya: halftone, kertas, po
 scripts/gaya-visual.js  gaya visual sebagai data tervalidasi (window.GayaVisual: periksa, validasi, variabelCss), dimuat setelah runtime.js; gaya-visual.mjs: CLI bun run gaya-visual (daftar, periksa, terapkan)
 scripts/kamera.js       kamera kanvas kontinu (window.Kamera), dimuat setelah runtime.js
 scripts/tokoh.js        rig tokoh generik (window.Tokoh: kerangka, pose, emosi, urutan kunci), dimuat setelah runtime.js
+scripts/avatar-nusa.js  avatar pemandu bawaan (window.AvatarNusa), dimuat setelah tokoh.js
+scripts/lip-sync.mjs    bukaan dan bentuk mulut per frame dari keluaran narasi
+scripts/test-*.mjs      uji avatar Nusa, sinkron bibir, dan templatnya
 scripts/lottie.js       adaptor Lottie opsional (window.Lottie; lottie-web, berkas lokal), dimuat setelah runtime.js
 scripts/uji*.mjs        uji otomatis (runtime, periksa, sop, klip, audio, konsep, visual, transisi, aset, pelajari, narasi, caption, ketukan, analisis-audio, potong-senyap, potong-kata, timeline, reframe, audio-timeline, audio-waktu, render-paralel, templat-timeline, penyunting, segmentasi, panduan, gaya, kamera, tokoh, tokoh-contoh, lembar, sfx, cek, independensi-frame, props-skema, lottie, kunci-keluaran, render-massal, format-keluaran, blur-gerak, renderer)
 templates/<nama>/       komposisi contoh generik + ASET.md (catatan aset pihak ketiga):
@@ -189,6 +193,7 @@ templates/<nama>/       komposisi contoh generik + ASET.md (catatan aset pihak k
                         reframe-contoh (reframe 16:9 ke 9:16: reframe.json, data fiktif),
                         kanvas-kontinu (satu pengambilan: kanvas besar empat panel fiktif, kamera Kamera.jalur antar-ketukan, props kurangiGerak dan getar; menyatakan subFrame: true untuk --blur-gerak),
                         tokoh-contoh (satu tokoh geometris asli "Bidak" di atas window.Tokoh: index.html, props.json kurangiGerak; karya asli repo),
+                        avatar-nusa (pemandu bawaan Nusa: index.html, mouth.js beku, make-mouth.mjs),
                         panduan-langkah (video panduan langkah demi langkah: index.html, panduan.js, naskah.json, manifest.json, dua layar fiktif PNG, bangun.mjs, pemutar.template.html)
 docs/                   dokumentasi rinci (indeks: docs/README.md)
 .github/                workflow CI uji (uji.yml), workflow Docker (docker.yml: bangun citra referensi dan bukti dua render md5; bukan check wajib), dan template pull request
@@ -216,6 +221,10 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 **Peringatan hukum: video pihak ketiga.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya); fitur sumber hanya menerima berkas yang sah Anda miliki, dengan manifest dan atribusi. Kutipan untuk video reaction dan ulasan diperiksa terhadap kebijakan internal yang terukur dan gerbang tinjauan hukum, bukan jaminan kutipan sah. Dokumentasi ini bukan nasihat hukum; rincian di [docs/pelajari-reaction.md](docs/pelajari-reaction.md).
 
 ## Changelog
+
+### 2026-12-24 - v2.81.0
+
+- §Perintah utama: avatar pemandu bawaan Nusa (`scripts/avatar-nusa.js`, `templates/avatar-nusa/`) dan `bun run lip-sync` (#215). §Struktur repo mencantumkannya. Indeks dokumentasi: `docs/tokoh.md` v1.2.0, `docs/roadmap.md` v1.33.0, dan `log-keputusan.md` v1.74.0.
 
 ### 2026-12-22 - v2.80.0
 

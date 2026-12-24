@@ -6,7 +6,8 @@
  * Semua fungsi MURNI dari nomor frame (kecuali pasang/terapkan, helper DOM opsional): tanpa
  * Date.now(), Math.random(), timer, CSS animation. Karya asli repo ini: kerangka, pustaka pose,
  * pustaka emosi, dan model gerak ditulis sendiri; tidak meniru tokoh, nama, atau tabel proyek lain.
- * awvd TIDAK membawa maskot: proyek membawa bagian SVG tokohnya sendiri dan memetakannya ke sendi.
+ * The rig draws no character: a project maps its own SVG parts to the joints, or uses the built-in
+ * presenter avatar in avatar-nusa.js (KP-152).
  *
  * MODEL
  *   Kerangka humanoid sederhana (11 sendi bernama, berinduk). Pivot sendi dalam KOORDINAT SVG pose

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Avatar pemandu Nusa</title>
+<meta name="viewport" content="width=1280">
+<style>
+  html, body { margin: 0; background: #f1f5f9; }
+  #stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #f1f5f9; color: #0f172a;
+    font-family: system-ui, "Segoe UI", Roboto, "DejaVu Sans", sans-serif; }
+  #figure { position: absolute; left: 0; top: 0; }
+  #panel { position: absolute; left: 80px; top: 90px; width: 500px; padding: 32px 36px; background: #fff;
+    border: 2px solid #cbd5e1; border-radius: 20px; }
+  #panel h1 { margin: 0 0 20px; font-size: 36px; }
+  #panel div { font-size: 28px; padding: 14px 0; border-top: 2px solid #e2e8f0; }
+  #caption { position: absolute; left: 80px; top: 540px; width: 572px; box-sizing: border-box; padding: 18px 24px;
+    background: #0f172a; color: #fff; border-radius: 16px; font-size: 32px; font-weight: 600; line-height: 1.3; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="panel">
+    <h1>Toko Contoh</h1>
+    <div>Pesanan baru: 3</div>
+    <div>Sedang dikemas: 2</div>
+    <div>Sudah dikirim: 8</div>
+  </div>
+  <svg id="figure" width="1280" height="720" viewBox="0 0 1280 720"><g id="nusa" transform="translate(1000 590) scale(0.86)"></g></svg>
+  <div id="caption"></div>
+</div>
+<script src="../../scripts/runtime.js"></script>
+<script src="../../scripts/tokoh.js"></script>
+<script src="../../scripts/avatar-nusa.js"></script>
+<script src="./mouth.js"></script>
+<script>
+// Example video of 10 s (fictional data): the built-in presenter Nusa on top of window.Tokoh. Props:
+//   kurangiGerak (true: no breathing, blinking, anticipation, or transitions; the mouth still follows the
+//   sound data), look ("hijab" by default, or "hair"), mouth (optional: output of bun run lip-sync).
+// The default mouth data is frozen in mouth.js, so the template runs without a voice engine. See docs/tokoh.md.
+(function () {
+  var FPS = 30, FRAMES = 300;
+  function readProps() {
+    if (window.videoProps) return window.videoProps;
+    try { var q = new URLSearchParams(window.location.search); if (q.has("props")) return JSON.parse(q.get("props")); } catch (e) {}
+    return {};
+  }
+  var P = readProps(), EXAMPLE = window.NUSA_EXAMPLE;
+  var MOUTH = P.mouth || EXAMPLE.mouth;
+  var LOOK = P.look || "hijab";
+  var SEQUENCE = [
+    { pada: 0, pose: "idle", emosi: "friendly" },
+    { pada: 14, pose: "wave", emosi: "excited", transisi: { durasi: 14 } },
+    { pada: 100, pose: "explain", emosi: "friendly", transisi: { durasi: 14 } },
+    { pada: 172, pose: "point", emosi: "looking", transisi: { durasi: 14 } },
+    { pada: 240, pose: "greet", emosi: "friendly", transisi: { durasi: 14 } }
+  ];
+  var figure = document.getElementById("nusa"), caption = document.getElementById("caption");
+
+  defineVideo({
+    width: 1280, height: 720, fps: FPS, durationInFrames: FRAMES,
+    render: function (frame) {
+      var state = AvatarNusa.stateAt(frame, SEQUENCE, { fps: FPS, kurangiGerak: P.kurangiGerak === true, mouth: MOUTH });
+      figure.innerHTML = AvatarNusa.draw(state, { look: LOOK });
+      var text = "";
+      EXAMPLE.sentences.forEach(function (s, i) {
+        var next = EXAMPLE.sentences[i + 1];
+        if (frame >= s.from && frame < (next ? next.from : FRAMES)) text = s.text;
+      });
+      caption.textContent = text;
+      caption.style.visibility = text ? "visible" : "hidden";
+    },
+  });
+})();
+</script>
+</body>
+</html>
