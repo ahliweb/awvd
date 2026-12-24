@@ -34,7 +34,8 @@
     "potong-senyap": "bun scripts/potong-senyap.mjs",
     "gaya-visual": "bun scripts/gaya-visual.mjs",
     "potong-kata": "bun scripts/potong-kata.mjs",
-    "uji": "bun scripts/uji-runtime.mjs && bun scripts/uji-periksa.mjs && bun scripts/uji-sop.mjs && bun scripts/uji-klip.mjs && bun scripts/uji-audio.mjs && bun scripts/uji-konsep.mjs && bun scripts/uji-konsep-artefak.mjs && bun scripts/uji-visual.mjs && bun scripts/uji-transisi.mjs && bun scripts/uji-aset.mjs && bun scripts/uji-pelajari.mjs && bun scripts/uji-narasi.mjs && bun scripts/uji-caption.mjs && bun scripts/uji-ketukan.mjs && bun scripts/uji-timeline.mjs && bun scripts/uji-reframe.mjs && bun scripts/uji-audio-timeline.mjs && bun scripts/uji-audio-waktu.mjs && bun scripts/uji-render-paralel.mjs && bun scripts/uji-templat-timeline.mjs && bun scripts/uji-penyunting.mjs && bun scripts/uji-segmentasi.mjs && bun scripts/uji-panduan.mjs && bun scripts/uji-gaya.mjs && bun scripts/uji-kamera.mjs && bun scripts/uji-lembar.mjs && bun scripts/uji-lint-komposisi.mjs && bun scripts/uji-sfx.mjs && bun scripts/uji-analisis-audio.mjs && bun scripts/uji-potong-senyap.mjs && bun scripts/uji-cek.mjs && bun scripts/uji-independensi-frame.mjs && bun scripts/uji-props-skema.mjs && bun scripts/uji-lottie.mjs && bun scripts/uji-render-massal.mjs && bun scripts/uji-kunci-keluaran.mjs && bun scripts/uji-format-keluaran.mjs && bun scripts/uji-blur-gerak.mjs && bun scripts/uji-tokoh.mjs && bun scripts/uji-potong-kata.mjs && bun scripts/uji-gaya-visual.mjs && bun scripts/uji-tokoh-contoh.mjs && bun scripts/uji.mjs",
+    "lip-sync": "bun scripts/lip-sync.mjs",
+    "uji": "bun scripts/uji-runtime.mjs && bun scripts/uji-periksa.mjs && bun scripts/uji-sop.mjs && bun scripts/uji-klip.mjs && bun scripts/uji-audio.mjs && bun scripts/uji-konsep.mjs && bun scripts/uji-konsep-artefak.mjs && bun scripts/uji-visual.mjs && bun scripts/uji-transisi.mjs && bun scripts/uji-aset.mjs && bun scripts/uji-pelajari.mjs && bun scripts/uji-narasi.mjs && bun scripts/uji-caption.mjs && bun scripts/uji-ketukan.mjs && bun scripts/uji-timeline.mjs && bun scripts/uji-reframe.mjs && bun scripts/uji-audio-timeline.mjs && bun scripts/uji-audio-waktu.mjs && bun scripts/uji-render-paralel.mjs && bun scripts/uji-templat-timeline.mjs && bun scripts/uji-penyunting.mjs && bun scripts/uji-segmentasi.mjs && bun scripts/uji-panduan.mjs && bun scripts/uji-gaya.mjs && bun scripts/uji-kamera.mjs && bun scripts/uji-lembar.mjs && bun scripts/uji-lint-komposisi.mjs && bun scripts/uji-sfx.mjs && bun scripts/uji-analisis-audio.mjs && bun scripts/uji-potong-senyap.mjs && bun scripts/uji-cek.mjs && bun scripts/uji-independensi-frame.mjs && bun scripts/uji-props-skema.mjs && bun scripts/uji-lottie.mjs && bun scripts/uji-render-massal.mjs && bun scripts/uji-kunci-keluaran.mjs && bun scripts/uji-format-keluaran.mjs && bun scripts/uji-blur-gerak.mjs && bun scripts/uji-tokoh.mjs && bun scripts/uji-potong-kata.mjs && bun scripts/uji-gaya-visual.mjs && bun scripts/uji-tokoh-contoh.mjs && bun scripts/test-avatar-nusa.mjs && bun scripts/test-lip-sync.mjs && bun scripts/test-avatar-nusa-template.mjs && bun scripts/uji.mjs",
     "uji:runtime": "bun scripts/uji-runtime.mjs",
     "uji:periksa": "bun scripts/uji-periksa.mjs",
     "uji:sop": "bun scripts/uji-sop.mjs",
@@ -76,6 +77,9 @@
     "uji:kamera": "bun scripts/uji-kamera.mjs",
     "uji:gaya": "bun scripts/uji-gaya.mjs",
     "uji:tokoh": "bun scripts/uji-tokoh.mjs",
-    "uji:tokoh-contoh": "bun scripts/uji-tokoh-contoh.mjs"
+    "uji:tokoh-contoh": "bun scripts/uji-tokoh-contoh.mjs",
+    "test:avatar-nusa": "bun scripts/test-avatar-nusa.mjs",
+    "test:lip-sync": "bun scripts/test-lip-sync.mjs",
+    "test:avatar-nusa-template": "bun scripts/test-avatar-nusa-template.mjs"
   }
 }
