@@ -4,7 +4,7 @@
 
 - Version: `v1.66.0`
 - Last updated: `2026-12-24`
-- Changeset: `Kolom Versi tokoh.md v1.2.0 dan log-keputusan.md v1.74.0 (avatar bawaan Nusa, #215). Sebelumnya: Kolom Versi narasi-caption.md menjadi v1.5.0 (karakter suara bawaan Nusa, #209). Sebelumnya: Mendaftarkan standar-validasi-sanitasi-masukan.md v1.0.0 di tabel indeks; baris README.md (indeks ini) v1.64.0. Sebelumnya: Mendaftarkan ai-quality-adoption.md v1.0.0 (panduan kualitas keluaran AI, usulan) dan menambahkannya ke peta dokumen; baris README.md (indeks ini) v1.63.0. Sebelumnya: Kolom Versi lint-komposisi.md v1.1.0 (salinan modul tervendor, #200), log-keputusan.md v1.72.0 (KP-150), dan baris README.md (indeks ini) v1.62.0. Sebelumnya: Kolom Versi cek-komposisi.md v1.3.0 dan transisi-animasi.md v1.2.0 (penanda peralihan cek --sapu, #199), log-keputusan.md v1.71.0 (KP-149), dan baris README.md (indeks ini) v1.61.0.`
+- Changeset: `Kolom Versi tokoh.md v1.2.0, roadmap.md v1.33.0, dan log-keputusan.md v1.74.0 (avatar bawaan Nusa, #215). Sebelumnya: Kolom Versi narasi-caption.md menjadi v1.5.0 (karakter suara bawaan Nusa, #209). Sebelumnya: Mendaftarkan standar-validasi-sanitasi-masukan.md v1.0.0 di tabel indeks; baris README.md (indeks ini) v1.64.0. Sebelumnya: Mendaftarkan ai-quality-adoption.md v1.0.0 (panduan kualitas keluaran AI, usulan) dan menambahkannya ke peta dokumen; baris README.md (indeks ini) v1.63.0. Sebelumnya: Kolom Versi lint-komposisi.md v1.1.0 (salinan modul tervendor, #200), log-keputusan.md v1.72.0 (KP-150), dan baris README.md (indeks ini) v1.62.0. Sebelumnya: Kolom Versi cek-komposisi.md v1.3.0 dan transisi-animasi.md v1.2.0 (penanda peralihan cek --sapu, #199), log-keputusan.md v1.71.0 (KP-149), dan baris README.md (indeks ini) v1.61.0.`
 
 Pintu masuk ke seluruh dokumentasi rinci awvd. Ringkasan proyek, mulai cepat, dan perintah utama ada di [README akar](../README.md); aturan kerja kontributor dan AI agent ada di [AGENTS.md](../AGENTS.md); riwayat perubahan software ada di [CHANGELOG.md](../CHANGELOG.md).
 
@@ -34,7 +34,7 @@ Kolom Versi adalah versi dokumen (bukan versi software); nilainya harus sama den
 | [batasan.md](batasan.md) | Batasan yang diketahui dan penunjuk ke batasan per fitur | `v1.16.0` |
 | [lisensi-kepatuhan.md](lisensi-kepatuhan.md) | Lisensi MIT, asal kode, pihak ketiga, model TTS dan OpenRAIL-M, tanggung jawab atas aset, matriks lisensi aset, matriks model segmentasi, video pihak ketiga dan kutipan wajar | `v1.10.0` |
 | [pedoman-produksi.md](pedoman-produksi.md) | Pedoman produksi berbasis riset, dipetakan ke fitur awvd, video panduan langkah demi langkah (templat, pemutar, distribusi CDN), checklist, rencana | `v1.3.1` |
-| [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F10 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.32.0` |
+| [roadmap.md](roadmap.md) | Roadmap: visi, fase F1–F10 dan kriteria keluarnya, paritas fitur, kandidat ditunda, label dan milestone GitHub | `v1.33.0` |
 | [log-keputusan.md](log-keputusan.md) | Log keputusan awvd (KP-001 dst.) beserta alasan dan rujukan PR | `v1.74.0` |
 | [narasi-caption.md](narasi-caption.md) | `bun run narasi`: skema `naskah.json`, estimasi timing berjangkar jeda, cue VTT/SRT dengan lint cps profil audiens, rencana audio, mode dan posisi caption, mesin suara pluggable, TTS dan ASR lokal opsional | `v1.5.0` |
 | [ketukan.md](ketukan.md) | `bun run ketukan`: onset fluks spektral, tempo autokorelasi, ketukan berselaras grid, skema `ketukan.json`, helper `window.Ketukan`, audit potongan timeline terhadap ketukan, batas bukti | `v1.1.0` |
@@ -142,7 +142,7 @@ flowchart TD
 
 ### 2026-12-24 - v1.66.0
 
-- Kolom Versi `tokoh.md` v1.2.0 (avatar bawaan Nusa dan sinkron bibir, #215), `log-keputusan.md` v1.74.0 (KP-152), dan baris `README.md` (indeks ini) v1.66.0.
+- Kolom Versi `tokoh.md` v1.2.0 (avatar bawaan Nusa dan sinkron bibir, #215), `roadmap.md` v1.33.0, `log-keputusan.md` v1.74.0 (KP-152), dan baris `README.md` (indeks ini) v1.66.0.
 
 ### 2026-12-18 - v1.65.0
 

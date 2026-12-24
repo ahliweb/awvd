@@ -12,10 +12,10 @@
  *
  * API
  *   POSES, MOODS, HANDS, PIVOT, PALETTE     built-in data (frozen)
- *   keadaan(frame, urutan, options)         Tokoh.keadaan with Nusa's poses and moods, plus `tangan`
- *                                           ([left, right]) and `mulut` ({ w, h, smile })
- *   mulutPada(mouth, frame)                 mouth of a frame; mouth = { open: 0..100[], shape: string }
- *   gambar(state, { tampilan, palet })      SVG string; tampilan "hijab" (default) or "rambut"
+ *   stateAt(frame, sequence, options)       Tokoh.keadaan with Nusa's poses and moods, plus `hands`
+ *                                           ([left, right]) and `mouth` ({ w, h, smile })
+ *   mouthAt(mouth, frame)                   mouth of a frame; mouth = { open: 0..100[], shape: string }
+ *   draw(state, { look, palette })          SVG string; look "hijab" (default) or "hair"
  */
 (function (root) {
   "use strict";
@@ -41,7 +41,7 @@
     lanyard: "#f59e0b", card: "#ffffff", cardLine: "#cbd5e1",
     lip: "#b04b3c", mouth: "#5f1d1d", tongue: "#d8736b", tooth: "#ffffff",
   });
-  var LOOKS = ["hijab", "rambut"];
+  var LOOKS = ["hijab", "hair"];
 
   var PIVOT = deepFreeze({
     badan: { x: 0, y: 40 },
@@ -91,7 +91,7 @@
   var SOFTEN = [1, 2, 3, 2, 1];
 
   /** Width, height, and smile of the mouth at `frame`. No data and frames outside it are silent. */
-  function mulutPada(mouth, frame) {
+  function mouthAt(mouth, frame) {
     var open = [], shape = "";
     if (mouth != null) {
       checkKeys("mouth", mouth, ["version", "fps", "open", "shape"]);
@@ -146,7 +146,7 @@
     return '<ellipse cx="-45" cy="27" rx="15" ry="9.5" fill="' + C.cheek + '" opacity=".34"/><ellipse cx="45" cy="27" rx="15" ry="9.5" fill="' + C.cheek + '" opacity=".34"/>' +
       brow(-1) + brow(1) + eye(C, -33, look, s.kedip, w.mata.bukaan) + eye(C, 33, look, s.kedip, w.mata.bukaan) +
       '<path d="M -6 19 Q 1 26 8 18" fill="none" stroke="' + C.skinShade + '" stroke-width="3.6" stroke-linecap="round"/>' +
-      '<g transform="translate(0 46)">' + mouthSvg(C, s.mulut) + "</g>";
+      '<g transform="translate(0 46)">' + mouthSvg(C, s.mouth) + "</g>";
   }
 
   var FACE = "M -70 -486 C -72 -440 -60 -402 -31 -383 C -12 -372 12 -372 31 -383 C 60 -402 72 -440 70 -486 C 70 -544 40 -566 0 -566 C -40 -566 -70 -544 -70 -486 Z";
@@ -238,14 +238,14 @@
       }).join("") + "</pattern></defs>";
   }
 
-  function paletteOf(palet) {
+  function paletteOf(palette) {
     var C = {};
     Object.keys(PALETTE).forEach(function (k) { C[k] = PALETTE[k]; });
-    if (palet == null) return C;
-    checkKeys("palet", palet, Object.keys(PALETTE));
-    Object.keys(palet).forEach(function (k) {
-      if (typeof palet[k] !== "string" || !/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(palet[k])) fail("palet." + k + " must be #rgb or #rrggbb");
-      C[k] = palet[k];
+    if (palette == null) return C;
+    checkKeys("palette", palette, Object.keys(PALETTE));
+    Object.keys(palette).forEach(function (k) {
+      if (typeof palette[k] !== "string" || !/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(palette[k])) fail("palette." + k + " must be #rgb or #rrggbb");
+      C[k] = palette[k];
     });
     return C;
   }
@@ -256,8 +256,8 @@
   }
 
   /** The pair of hands at a frame: the pose key in force, changing a few frames into its move. */
-  function handsAt(frame, urutan, cut) {
-    var keys = urutan.filter(function (k) { return k.pose != null; });
+  function handsAt(frame, sequence, cut) {
+    var keys = sequence.filter(function (k) { return k.pose != null; });
     var at = 0;
     while (at + 1 < keys.length && keys[at + 1].pada <= frame) at++;
     if (!cut && at > 0 && frame - keys[at].pada < HAND_CHANGE) at--;
@@ -265,10 +265,10 @@
     return (typeof pose === "string" && HANDS[pose] ? HANDS[pose] : HANDS.idle).slice();
   }
 
-  function keadaan(frame, urutan, options) {
+  function stateAt(frame, sequence, options) {
     var o = {}, mouth = null;
     Object.keys(options || {}).forEach(function (k) { if (k === "mouth") mouth = options[k]; else o[k] = options[k]; });
-    if (!Array.isArray(urutan)) fail("urutan must be an array of keys");
+    if (!Array.isArray(sequence)) fail("sequence must be an array of keys");
     var extra = o.pustaka || {};
     var merge = function (base, more) {
       var out = {};
@@ -278,26 +278,26 @@
     };
     o.pustaka = { pose: merge(POSES, extra.pose), emosi: merge(MOODS, extra.emosi) };
     if (o.kunci == null) o.kunci = "nusa";
-    var state = rig().keadaan(frame, urutan, o);
-    state.tangan = handsAt(state.frame, urutan, state.kurangiGerak);
-    state.mulut = mulutPada(mouth, frame);
+    var state = rig().keadaan(frame, sequence, o);
+    state.hands = handsAt(state.frame, sequence, state.kurangiGerak);
+    state.mouth = mouthAt(mouth, frame);
     return state;
   }
 
   /** The whole figure as an SVG string (place and scale it with an outer <g transform>). */
-  function gambar(state, options) {
+  function draw(state, options) {
     var o = options == null ? {} : options;
-    checkKeys("options", o, ["tampilan", "palet"]);
-    var look = o.tampilan == null ? "hijab" : o.tampilan;
-    if (LOOKS.indexOf(look) < 0) fail("tampilan must be one of: " + LOOKS.join(", "));
-    var C = paletteOf(o.palet), hijab = look === "hijab";
-    var hands = state.tangan == null ? HANDS.idle : state.tangan;
+    checkKeys("options", o, ["look", "palette"]);
+    var look = o.look == null ? "hijab" : o.look;
+    if (LOOKS.indexOf(look) < 0) fail("look must be one of: " + LOOKS.join(", "));
+    var C = paletteOf(o.palette), hijab = look === "hijab";
+    var hands = state.hands == null ? HANDS.idle : state.hands;
     if (!Array.isArray(hands) || hands.length !== 2 || hands.some(function (h) { return HAND_NAMES.indexOf(h) < 0; }))
-      fail("tangan must be [left, right], each a hand: " + HAND_NAMES.join(", "));
-    var mouth = state.mulut == null ? SHAPES["-"] : state.mulut;
-    if (!(Number.isFinite(mouth.w) && Number.isFinite(mouth.h) && Number.isFinite(mouth.smile))) fail("mulut must be { w, h, smile }");
+      fail("hands must be [left, right], each a hand: " + HAND_NAMES.join(", "));
+    var mouth = state.mouth == null ? SHAPES["-"] : state.mouth;
+    if (!(Number.isFinite(mouth.w) && Number.isFinite(mouth.h) && Number.isFinite(mouth.smile))) fail("mouth must be { w, h, smile }");
     var placed = rig().susun(state, { pivot: PIVOT, alas: FLOOR_POINT }), j = placed.sendi;
-    var s = { wajah: state.wajah, kedip: state.kedip, mulut: mouth };
+    var s = { wajah: state.wajah, kedip: state.kedip, mouth: mouth };
     var pattern = "avatar-nusa-batik-" + [C.cream, C.batik, C.batikDark].join("-").replace(/#/g, "");
     return patternDefs(C, pattern) + '<g transform="' + placed.akar + '"><g transform="' + j.badan + '">' +
       (hijab ? "" : '<g transform="' + j.kepala + '">' + hairBack(C) + "</g>") +
@@ -306,6 +306,6 @@
       arm(C, pattern, "Kanan", hands[1], j) + arm(C, pattern, "Kiri", hands[0], j) + "</g></g>";
   }
 
-  var api = Object.freeze({ POSES: POSES, MOODS: MOODS, HANDS: HANDS, PIVOT: PIVOT, PALETTE: PALETTE, keadaan: keadaan, mulutPada: mulutPada, gambar: gambar });
+  var api = Object.freeze({ POSES: POSES, MOODS: MOODS, HANDS: HANDS, PIVOT: PIVOT, PALETTE: PALETTE, stateAt: stateAt, mouthAt: mouthAt, draw: draw });
   root.AvatarNusa = api;
 })(typeof window !== "undefined" ? window : globalThis);

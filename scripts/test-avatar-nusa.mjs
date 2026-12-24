@@ -34,38 +34,38 @@ const SEQUENCE = [
   { pada: 90, pose: "point", emosi: "looking", transisi: { durasi: 14 } },
 ];
 const MOUTH = { open: [0, 0, 0, 90, 90, 90, 90, 0, 0, 0, 0, 0], shape: "---aaaa-----" };
-const state = (frame, options) => A.keadaan(frame, SEQUENCE, { fps: FPS, mouth: MOUTH, ...options });
+const state = (frame, options) => A.stateAt(frame, SEQUENCE, { fps: FPS, mouth: MOUTH, ...options });
 const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-400 -700 800 1100">${inner}</svg>`;
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
 test("the mouth is closed in silence, open on a vowel, and changes gradually", () => {
-  assert(A.mulutPada(MOUTH, 0).h === 0 && A.mulutPada(MOUTH, 11).h === 0, "silence must be closed");
-  assert(A.mulutPada(MOUTH, 5).h > 12, "a vowel must open");
-  for (let f = 1; f < 12; f++) assert(Math.abs(A.mulutPada(MOUTH, f).h - A.mulutPada(MOUTH, f - 1).h) <= 8, `jump at frame ${f}`);
+  assert(A.mouthAt(MOUTH, 0).h === 0 && A.mouthAt(MOUTH, 11).h === 0, "silence must be closed");
+  assert(A.mouthAt(MOUTH, 5).h > 12, "a vowel must open");
+  for (let f = 1; f < 12; f++) assert(Math.abs(A.mouthAt(MOUTH, f).h - A.mouthAt(MOUTH, f - 1).h) <= 8, `jump at frame ${f}`);
 });
 test("m, b and p close the lips even between two loud vowels", () => {
   const m = { open: Array(9).fill(80), shape: "aaaamaaaa" };
-  assert(A.mulutPada(m, 4).h === 0, `lips must meet, h = ${A.mulutPada(m, 4).h}`);
-  assert(A.mulutPada(m, 2).h > 0, "the vowel before stays open");
+  assert(A.mouthAt(m, 4).h === 0, `lips must meet, h = ${A.mouthAt(m, 4).h}`);
+  assert(A.mouthAt(m, 2).h > 0, "the vowel before stays open");
 });
 test("frames outside the mouth data, and no data at all, are silent", () => {
   const loud = { open: [90, 90], shape: "aa" };
-  assert(A.mulutPada(loud, 500).h === 0, "past the end must be closed");
-  assert(A.mulutPada(undefined, 3).h === 0, "no data must be closed");
+  assert(A.mouthAt(loud, 500).h === 0, "past the end must be closed");
+  assert(A.mouthAt(undefined, 3).h === 0, "no data must be closed");
 });
 test("mouth data is validated", () => {
-  throws(() => A.mulutPada({ open: [1, 2], shape: "a" }, 0), /same length/, "length");
-  throws(() => A.mulutPada({ open: [101], shape: "a" }, 0), /0\.\.100/, "range");
-  throws(() => A.mulutPada({ open: [1], shape: "a", extra: 1 }, 0), /unknown key/, "key");
+  throws(() => A.mouthAt({ open: [1, 2], shape: "a" }, 0), /same length/, "length");
+  throws(() => A.mouthAt({ open: [101], shape: "a" }, 0), /0\.\.100/, "range");
+  throws(() => A.mouthAt({ open: [1], shape: "a", extra: 1 }, 0), /unknown key/, "key");
 });
 test("the hijab is the default look, hair is the option, and both pass the SVG allow-list", () => {
   const s = state(60);
-  const hijab = A.gambar(s), hair = A.gambar(s, { tampilan: "rambut" });
-  assert(hijab === A.gambar(s, { tampilan: "hijab" }), "default must be hijab");
+  const hijab = A.draw(s), hair = A.draw(s, { look: "hair" });
+  assert(hijab === A.draw(s, { look: "hijab" }), "default must be hijab");
   assert(hijab !== hair && hijab.includes(A.PALETTE.hijab) && !hair.includes(A.PALETTE.hijab), "looks must differ");
-  for (const [name, out] of [["hijab", hijab], ["rambut", hair]]) {
+  for (const [name, out] of [["hijab", hijab], ["hair", hair]]) {
     const check = periksaSvg(svg(out));
     assert(check.galat.length === 0, `${name}: ${check.galat.join("; ")}`);
     const clean = bersihkanSvg(svg(out));
@@ -75,43 +75,43 @@ test("the hijab is the default look, hair is the option, and both pass the SVG a
 });
 test("a palette key replaces a color; two palettes do not share a pattern id", () => {
   const s = state(60);
-  const red = A.gambar(s, { palet: { vest: "#aa0000", batik: "#123456" } });
+  const red = A.draw(s, { palette: { vest: "#aa0000", batik: "#123456" } });
   assert(red.includes("#aa0000") && !red.includes(A.PALETTE.vest), "vest color not replaced");
   const id = (out) => /<pattern id="([^"]+)"/.exec(out)[1];
-  assert(id(red) !== id(A.gambar(s)), "pattern id must depend on the pattern colors");
+  assert(id(red) !== id(A.draw(s)), "pattern id must depend on the pattern colors");
 });
 test("unknown look, palette key, option, color, pose and hand are refused", () => {
   const s = state(0);
-  throws(() => A.gambar(s, { tampilan: "cap" }), /tampilan/, "look");
-  throws(() => A.gambar(s, { palet: { shoe: "#000000" } }), /palet/, "palette key");
-  throws(() => A.gambar(s, { palet: { vest: 'red" onload="x' } }), /#rgb/, "color");
-  throws(() => A.gambar(s, { look: "hijab" }), /unknown key/, "option");
-  throws(() => A.gambar({ ...s, tangan: ["fist", "open"] }), /hand/, "hand");
+  throws(() => A.draw(s, { look: "cap" }), /look/, "look");
+  throws(() => A.draw(s, { palette: { shoe: "#000000" } }), /palette/, "palette key");
+  throws(() => A.draw(s, { palette: { vest: 'red" onload="x' } }), /#rgb/, "color");
+  throws(() => A.draw(s, { tone: "dark" }), /unknown key/, "option");
+  throws(() => A.draw({ ...s, hands: ["fist", "open"] }), /hand/, "hand");
   let message = "";
-  try { A.keadaan(0, [{ pada: 0, pose: "fly" }], { fps: FPS }); } catch (e) { message = e.message; }
+  try { A.stateAt(0, [{ pada: 0, pose: "fly" }], { fps: FPS }); } catch (e) { message = e.message; }
   assert(/^tokoh\.js: .*fly/.test(message), `unknown pose must be refused by the rig: ${message}`);
 });
 test("poses move the arms and the hands follow the pose", () => {
   assert(Object.keys(A.POSES).every((p) => A.HANDS[p] && A.HANDS[p].length === 2), "every pose needs two hands");
-  assert(state(20).tangan.join() === "relaxed,relaxed", "idle hands");
-  assert(state(70).tangan.join() === "relaxed,open", "wave hands");
-  assert(state(120).tangan.join() === "point,relaxed", "point hands");
-  assert(state(42).tangan.join() === "relaxed,relaxed" && state(46).tangan.join() === "relaxed,open", "hand changes a few frames into the move");
-  assert(A.gambar(state(20)) !== A.gambar(state(70)), "poses must look different");
+  assert(state(20).hands.join() === "relaxed,relaxed", "idle hands");
+  assert(state(70).hands.join() === "relaxed,open", "wave hands");
+  assert(state(120).hands.join() === "point,relaxed", "point hands");
+  assert(state(42).hands.join() === "relaxed,relaxed" && state(46).hands.join() === "relaxed,open", "hand changes a few frames into the move");
+  assert(A.draw(state(20)) !== A.draw(state(70)), "poses must look different");
 });
 test("kurangiGerak removes blink, breath and transitions, and keeps the mouth", () => {
   const still = (f) => state(f, { kurangiGerak: true, mouth: undefined });
-  assert(A.gambar(still(5)) === A.gambar(still(30)), "no idle motion");
+  assert(A.draw(still(5)) === A.draw(still(30)), "no idle motion");
   for (let f = 0; f < 120; f++) assert(still(f).kedip === 0 && still(f).napas === 0, `blink or breath at ${f}`);
-  assert(still(40).tangan.join() === "relaxed,open", "cut: hands change on the key frame");
-  assert(A.gambar(state(5)) !== A.gambar(state(30)), "idle motion is there without kurangiGerak");
+  assert(still(40).hands.join() === "relaxed,open", "cut: hands change on the key frame");
+  assert(A.draw(state(5)) !== A.draw(state(30)), "idle motion is there without kurangiGerak");
   const talking = state(5, { kurangiGerak: true });
-  assert(talking.mulut.h > 0, "the mouth still follows the voice");
+  assert(talking.mouth.h > 0, "the mouth still follows the voice");
 });
 test("the same input gives the same picture whatever was drawn before", () => {
   const frames = [0, 5, 41, 46, 95, 120];
-  const first = new Map(frames.map((f) => [f, A.gambar(state(f))]));
-  for (const f of [...frames].reverse()) assert(A.gambar(state(f)) === first.get(f), `frame ${f} differs`);
+  const first = new Map(frames.map((f) => [f, A.draw(state(f))]));
+  for (const f of [...frames].reverse()) assert(A.draw(state(f)) === first.get(f), `frame ${f} differs`);
 });
 
 let failed = 0;

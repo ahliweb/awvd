@@ -35,7 +35,7 @@
 <script>
 // Example video of 10 s (fictional data): the built-in presenter Nusa on top of window.Tokoh. Props:
 //   kurangiGerak (true: no breathing, blinking, anticipation, or transitions; the mouth still follows the
-//   sound data), tampilan ("hijab" by default, or "rambut"), mouth (optional: output of bun run lip-sync).
+//   sound data), look ("hijab" by default, or "hair"), mouth (optional: output of bun run lip-sync).
 // The default mouth data is frozen in mouth.js, so the template runs without a voice engine. See docs/tokoh.md.
 (function () {
   var FPS = 30, FRAMES = 300;
@@ -46,7 +46,7 @@
   }
   var P = readProps(), EXAMPLE = window.NUSA_EXAMPLE;
   var MOUTH = P.mouth || EXAMPLE.mouth;
-  var LOOK = P.tampilan || "hijab";
+  var LOOK = P.look || "hijab";
   var SEQUENCE = [
     { pada: 0, pose: "idle", emosi: "friendly" },
     { pada: 14, pose: "wave", emosi: "excited", transisi: { durasi: 14 } },
@@ -59,8 +59,8 @@
   defineVideo({
     width: 1280, height: 720, fps: FPS, durationInFrames: FRAMES,
     render: function (frame) {
-      var state = AvatarNusa.keadaan(frame, SEQUENCE, { fps: FPS, kurangiGerak: P.kurangiGerak === true, mouth: MOUTH });
-      figure.innerHTML = AvatarNusa.gambar(state, { tampilan: LOOK });
+      var state = AvatarNusa.stateAt(frame, SEQUENCE, { fps: FPS, kurangiGerak: P.kurangiGerak === true, mouth: MOUTH });
+      figure.innerHTML = AvatarNusa.draw(state, { look: LOOK });
       var text = "";
       EXAMPLE.sentences.forEach(function (s, i) {
         var next = EXAMPLE.sentences[i + 1];

@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.32.0`
-- Last updated: `2026-12-07`
-- Changeset: `F10 selesai (F10/01–F10/06); paritas fitur memuat potong per kata, tokoh beranimasi, gaya visual konsisten, perlakuan dan lembar fakta, serta kontinuitas elemen antar-potongan. Sebelumnya: Fase baru F10 Penyutradaraan terstruktur (epik #168, KP-136) dari empat kandidat ditunda terakhir dengan cakupan pilihan pemilik; Kandidat ditunda kini memuat bagian di luar cakupan F10; milestone F1 sampai F10.`
+- Version: `v1.33.0`
+- Last updated: `2026-12-24`
+- Changeset: `Paritas tokoh memuat avatar bawaan Nusa dan bun run lip-sync; kandidat lip-sync dipersempit ke penyelarasan fonem (#215, KP-152). Sebelumnya: F10 selesai (F10/01–F10/06); paritas fitur memuat potong per kata, tokoh beranimasi, gaya visual konsisten, perlakuan dan lembar fakta, serta kontinuitas elemen antar-potongan. Sebelumnya: Fase baru F10 Penyutradaraan terstruktur (epik #168, KP-136) dari empat kandidat ditunda terakhir dengan cakupan pilihan pemilik; Kandidat ditunda kini memuat bagian di luar cakupan F10; milestone F1 sampai F10.`
 
 ## Visi
 
@@ -126,7 +126,7 @@ Peta kesiapan awvd terhadap kelompok fitur penyunting video konsumen. Status men
 | Potong jeda senyap dan per kata | ada: `bun run potong-senyap` membuat rencana potong deterministik dan menerapkannya ke satu butir klip ([potong-senyap.md](potong-senyap.md)); `bun run potong-kata` memotong pengisi ucapan dan kata pilihan dari stempel kata `kata.json` dalam format rencana yang sama, wajib ditinjau manusia sebelum diterapkan ([potong-kata.md](potong-kata.md)); hanya diuji dengan transkrip sintetis, mutu stempel ASR pada suara manusia belum diukur | F9/03, F10/01 (selesai) |
 | Persetujuan bertahap B-roll ringkas | ada: alur `broll-ringkas` dengan gerbang metafora, still, dan render berhash di `bun run konsep` ([konsep-jenis-alur.md](konsep-jenis-alur.md)) | F9/04 (selesai) |
 | Reproduksibilitas lintas mesin | ada: Dockerfile render referensi terpin dengan workflow bukti dua render identik ([docker.md](docker.md)); citra tidak dipublikasikan | F9/06 (selesai) |
-| Tokoh beranimasi (pose dan emosi) | ada: rig generik `window.Tokoh` dengan 8 pose dan 12 emosi sebagai data, antisipasi dan take, kedip dan napas ber-seed, serta `kurangiGerak` ([tokoh.md](tokoh.md)); satu tokoh contoh asli di `templates/tokoh-contoh/`; tokoh produksi dibawa repo proyek; lip-sync belum | F10/02, F10/03 (selesai) |
+| Tokoh beranimasi (pose dan emosi) | ada: rig generik `window.Tokoh` dengan 8 pose dan 12 emosi sebagai data, antisipasi dan take, kedip dan napas ber-seed, serta `kurangiGerak` ([tokoh.md](tokoh.md)); satu tokoh contoh asli di `templates/tokoh-contoh/`; avatar pemandu bawaan Nusa (`templates/avatar-nusa/`, KP-152) dengan sinkron bibir pendekatan lewat `bun run lip-sync` (hanya diuji dengan nada sintetis); tokoh produksi boleh dibawa repo proyek | F10/02, F10/03 (selesai), [#215](https://github.com/ahliweb/awvd/issues/215) |
 | Gaya visual konsisten (tema) | ada: `gaya-visual.json` tervalidasi fail-closed (kontras, palet buta warna, font lokal) dengan enam gaya generik asli, `bun run gaya-visual`, `Gaya.dariData`, dan templat `gaya-galeri` ([gaya-visual.md](gaya-visual.md)); rujukan gaya dari `konsep.json` belum | F10/04 (selesai) |
 | Perlakuan dan lembar fakta | ada sebagai opt-in di `bun run konsep`: `perlakuan.json` divalidasi terhadap durasi target dan batas baca, `fakta.json` dengan sumber dan pencocokan angka naskah berformat Indonesia ([konsep-jenis-alur.md](konsep-jenis-alur.md)); pencocokan angka di layar belum | F10/05 (selesai) |
 | Kontinuitas elemen antar-potongan | ada sebagai validator: `elemen` dan `bawa` di `timeline.json` dengan aturan R18, W10, dan W11; pecahan potong membawa elemen butirnya ([timeline.md](timeline.md#elemen-terbawa-per-batas)); pemeriksaan posisi di browser belum | F10/06 (selesai) |
@@ -147,7 +147,7 @@ Bagian yang sengaja tidak masuk cakupan F10 tetap ditunda sampai ada kebutuhan k
 | Kandidat | Alasan ditunda |
 | --- | --- |
 | Pengukuran mutu stempel kata ASR pada suara manusia | Butuh korpus suara berlisensi dan model yang tidak dibundel; tidak dapat berjalan di CI |
-| Lip-sync tokoh dari audio atau `kata.json` | Menunggu rig tokoh (F10/02) dipakai di produksi |
+| Penyelarasan fonem untuk lip-sync, dan pengisian `mulut` rig tokoh proyek dari audio (`bun run lip-sync` hanya pendekatan dari kenyaringan dan huruf) | Menunggu avatar Nusa dipakai di produksi |
 | Pemeriksaan posisi elemen terbawa di browser | Validator data (F10/06) dinilai cukup sampai ada kebutuhan; akan menyentuh `bun run cek` |
 | Pencocokan angka di layar dengan lembar fakta | F10/05 mencocokkan angka naskah saja; pencocokan layar butuh ekstraksi teks lewat `bun run cek` dan rawan positif palsu pada angka dekoratif |
 | Rujukan gaya visual dari `konsep.json` | Integrasi konsep dan gaya menunggu kedua fitur F10 ter-merge |
@@ -168,6 +168,10 @@ Bagian yang sengaja tidak masuk cakupan F10 tetap ditunda sampai ada kebutuhan k
 - **Formulir issue** ada di [`.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/): tugas, bug, riset, dan epik.
 
 ## Changelog
+
+### 2026-12-24 - v1.33.0
+
+- Paritas "Tokoh beranimasi" memuat avatar bawaan Nusa dan sinkron bibir pendekatan; baris ditunda lip-sync dipersempit (#215, KP-152).
 
 ### 2026-12-07 - v1.32.0
 

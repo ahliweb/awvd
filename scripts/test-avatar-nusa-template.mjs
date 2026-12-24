@@ -36,7 +36,7 @@ const test = (name, fn) => tests.push([name, fn]);
 
 test("props.json, ASET.md, and frozen mouth data that matches its generator", async () => {
   const p = JSON.parse(readFileSync(props, "utf8"));
-  assert(p.kurangiGerak === false && p.tampilan === "hijab", "default props");
+  assert(p.kurangiGerak === false && p.look === "hijab", "default props");
   const notes = readFileSync(join(template, "ASET.md"), "utf8");
   assert(/karya asli/i.test(notes) && notes.includes("2026-12-24") && /suara sintetis/i.test(notes), "ASET.md");
   const r = await run(["bun", join(template, "make-mouth.mjs"), "--out", j("mouth.js")]);
@@ -57,7 +57,7 @@ test("segments differ from each other", async () => {
   assert(seen.size === 5, `expected five different pictures, got ${seen.size}`);
 });
 test("looks differ, and kurangiGerak removes idle motion", async () => {
-  writeFileSync(j("hair.json"), JSON.stringify({ tampilan: "rambut" }));
+  writeFileSync(j("hair.json"), JSON.stringify({ look: "hair" }));
   writeFileSync(j("reduced.json"), JSON.stringify({ kurangiGerak: true }));
   assert((await still(60, "h.png")) !== (await still(60, "r.png", j("hair.json"))), "looks");
   assert((await still(1, "n1.png")) !== (await still(12, "n2.png")), "idle motion without kurangiGerak");
