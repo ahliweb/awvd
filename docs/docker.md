@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v1.0.0`
-- Last updated: `2026-12-06`
-- Changeset: `Dokumen baru (F9/06, #155, KP-133): Dockerfile render referensi terpin (basis Ubuntu 24.04 dengan digest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian, workflow pembuktian, lisensi, batasan.`
+- Version: `v1.0.1`
+- Last updated: `2026-12-28`
+- Changeset: `Versi Bun di citra naik 1.4.5 ke 1.5.0 (sha256 zip rilis resmi diperbarui); tanpa perubahan lain.`
 
 `Dockerfile` di akar repo membangun lingkungan render yang sama untuk siapa pun yang menjalankannya. Keluaran awvd byte-identik di satu mesin, tetapi versi Chromium, ffmpeg/libx264, dan font sistem berbeda antar-mesin dan semuanya masuk kunci cache segmen ([cli.md](cli.md#cache-segmen)). Citra ini menetapkan semuanya. Ini bukan mekanisme wajib: renderer tetap berjalan langsung di mesin biasa, dan tidak ada perubahan perilaku di luar kontainer.
 
@@ -25,7 +25,7 @@ flowchart LR
 | Komponen | Pin | Catatan |
 | --- | --- | --- |
 | Basis | `ubuntu:24.04@sha256:168a88cc...c391` (digest indeks multi-arsitektur, 2026-12-06) | Digest, bukan tag bergerak. |
-| Bun | `1.4.5` (sama dengan `.github/workflows/uji.yml`), zip rilis resmi diverifikasi sha256 | Dipasang di `/usr/local/bin`. |
+| Bun | `1.5.0` (sama dengan `.github/workflows/uji.yml`), zip rilis resmi diverifikasi sha256 | Dipasang di `/usr/local/bin`. |
 | ffmpeg | `7:6.1.1-3ubuntu5` (paket Ubuntu noble) | Pustaka ffmpeg mengikuti versi sumber yang sama. |
 | libx264 | `libx264-164` `2:0.164.3108+git31e19f9-1` | Pembuat aliran H.264; versinya ikut kunci cache segmen. |
 | Chromium | Chromium headless shell dari `bunx playwright-core install chromium-headless-shell`, versi mengikuti `playwright-core` `1.65.0` di `package.json` dan `bun.lock` | Pada pembuktian 2026-12-06: Chrome for Testing 158.0.8127.18. Disimpan di `/opt/ms-playwright` (`PLAYWRIGHT_BROWSERS_PATH`), ditemukan `scripts/browser.js`. |
@@ -99,6 +99,10 @@ Font pada daftar ini hanya dipakai untuk merender teks di video dan tidak ikut t
 - Pengguna uid 1000: mount yang tidak dapat ditulisi uid itu membuat render gagal menulis keluaran.
 
 ## Changelog
+
+### 2026-12-28 - v1.0.1
+
+- Versi Bun di citra naik 1.4.5 ke 1.5.0 (sha256 zip rilis resmi diperbarui).
 
 ### 2026-12-06 - v1.0.0
 
