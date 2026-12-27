@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Version: `v2.81.1`
-- Last updated: `2026-12-24`
-- Changeset: `Indeks dokumentasi: narasi-caption.md v1.5.1 merujuk bun run lip-sync (#215).`
+- Version: `v2.81.2`
+- Last updated: `2026-12-28`
+- Changeset: `Indeks dokumentasi: `docker.md` v1.0.1 (Bun 1.5.0 di citra) dan `docs/README.md` v1.66.2.`
 
 Video MP4 dari kode web (HTML/CSS/JS) yang digambar per nomor frame, untuk dibuat dan dirawat oleh manusia maupun AI agent. awvd adalah renderer sendiri berbasis Chromium headless dan ffmpeg: sebuah komposisi adalah halaman web yang menggambar ulang dirinya untuk setiap nomor frame, sehingga hasilnya deterministik dan bisa ditinjau sebagai kode.
 
@@ -90,7 +90,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 
 | Dokumen | Isi | Versi |
 | --- | --- | --- |
-| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.66.1` |
+| [docs/README.md](docs/README.md) | Indeks dokumen, peta dokumen, aturan menambah dokumen | `v1.66.2` |
 | [docs/arsitektur.md](docs/arsitektur.md) | Alur render, konsep komposisi, protokol `window.video`, pemblokiran jaringan, determinisme, peran upstream | `v1.10.0` |
 | [docs/api-runtime.md](docs/api-runtime.md) | Referensi API `scripts/runtime.js` | `v1.9.0` |
 | [docs/cli.md](docs/cli.md) | Flag `render.mjs`, kode keluar, jaringan dan font, encode, kenyaringan | `v1.20.0` |
@@ -130,7 +130,7 @@ Dokumentasi rinci ada di folder [`docs/`](docs/README.md); tabel di bawah menyal
 | [docs/render-massal.md](docs/render-massal.md) | `bun run render-massal`: satu MP4 per butir daftar props, validasi semua butir sebelum render, manifest deterministik, `--lanjut`, `--serentak`, kode keluar, batasan | `v1.0.0` |
 | [docs/lembar-kontak.md](docs/lembar-kontak.md) | `bun run lembar`: lembar kontak banyak frame dalam satu PNG dari satu sesi browser, pemilih frame, manifest, sel identik piksel dengan `--still` | `v1.0.0` |
 | [docs/riset-rujukan-eksternal.md](docs/riset-rujukan-eksternal.md) | Riset lima repo rujukan: lisensi dan batas pemakaian, ide yang diadopsi (F7 sampai F10), yang tidak diambil | `v1.3.1` |
-| [docs/docker.md](docs/docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.0` |
+| [docs/docker.md](docs/docker.md) | Citra render referensi: `Dockerfile` terpin (basis berdigest, Bun, ffmpeg/libx264, Chromium headless shell, font OFL), pemakaian, workflow pembuktian dua render md5, lisensi, batasan | `v1.0.1` |
 | [docs/ai-quality-adoption.md](docs/ai-quality-adoption.md) | Usulan panduan kualitas keluaran AI berbasis bukti per jenis tugas dan adopsi konsep eksternal (hanya konsep, tanpa impor kode) | `v1.0.0` |
 | [docs/standar-validasi-sanitasi-masukan.md](docs/standar-validasi-sanitasi-masukan.md) | Standar validasi dan sanitasi masukan tidak tepercaya: validasi sisi server dengan daftar putih, penyandian per konteks keluaran, kueri berparameter, uji negatif | `v1.0.0` |
 | [AGENTS.md](AGENTS.md) | Aturan kerja AI agent, git, rilis, dokumentasi | `v1.17.0` |
@@ -221,6 +221,10 @@ awvd berlisensi [MIT](LICENSE). Kode ditulis sendiri tanpa menyalin Remotion mau
 **Peringatan hukum: video pihak ketiga.** awvd tidak menyediakan dan tidak akan menyediakan pengunduh atau perekam video platform (YouTube, TikTok, Facebook, Instagram, X, dan sejenisnya); fitur sumber hanya menerima berkas yang sah Anda miliki, dengan manifest dan atribusi. Kutipan untuk video reaction dan ulasan diperiksa terhadap kebijakan internal yang terukur dan gerbang tinjauan hukum, bukan jaminan kutipan sah. Dokumentasi ini bukan nasihat hukum; rincian di [docs/pelajari-reaction.md](docs/pelajari-reaction.md).
 
 ## Changelog
+
+### 2026-12-28 - v2.81.2
+
+- Indeks dokumentasi: `docker.md` v1.0.1 (Bun 1.5.0 di citra) dan `docs/README.md` v1.66.2.
 
 ### 2026-12-24 - v2.81.1
 

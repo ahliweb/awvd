@@ -11,8 +11,8 @@
 FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 
 # Versi Bun sama dengan .github/workflows/uji.yml; sha256 dari SHASUMS256.txt rilis resminya.
-ARG BUN_VERSION=1.4.5
-ARG BUN_SHA256=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb
+ARG BUN_VERSION=1.5.0
+ARG BUN_SHA256=a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e
 # Paket distro terpin (arsip Ubuntu noble, 2026-12-06).
 ARG FFMPEG_VERSION=7:6.1.1-3ubuntu5
 ARG LIBX264_VERSION=2:0.164.3108+git31e19f9-1

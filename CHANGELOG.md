@@ -9,6 +9,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Avatar pemandu bawaan **Nusa** `scripts/avatar-nusa.js` (`window.AvatarNusa`), perintah `bun run lip-sync` (`scripts/lip-sync.mjs`) untuk bukaan dan bentuk mulut per frame dari keluaran `narasi`, dan templat `templates/avatar-nusa/` (#215, KP-152; aditif: tidak mengubah protokol runtime maupun skema data yang ada).
 - Narator TTS bawaan **Nusa** (keputusan pemilik 2026-12-18, #209; **memengaruhi repo proyek secara aditif: kunci opsional `karakterBawaan` di `data/suara.json` dan perilaku `scripts/narasi-tts.mjs`; naskah yang sudah menulis `karakter` tidak berubah, kunci cache tidak berubah**): penutur `sherpa-onnx` tanpa `karakter` memakai karakter bawaan menurut `bahasa` naskah (`id` ke `nusa`: Supertonic 3, speaker 0, kecepatan 1,0) alih-alih galat "karakter wajib"; `karakter` eksplisit tetap menang; bahasa tanpa bawaan tetap galat. Katalog memvalidasi `karakterBawaan` (harus karakter ada dan berbahasa sama). Naskah tanpa `karakter` yang dulu ditolak kini lolos dan memakai suara Nusa.
 
+### Diubah
+
+- Bun di CI (`.github/workflows/uji.yml`) dan citra render (`Dockerfile`, beserta sha256 zip rilis resmi) naik 1.4.5 -> 1.5.0 (rilis stabil terbaru). Tanpa perubahan kode, jalur `scripts/`, protokol runtime, atau `bun.lock`; repo proyek tidak terdampak.
+
 ### Diperbaiki
 
 - `periksa --subtitle` tidak lagi menolak cue berdurasi tepat batas minimum (5/6 s, 25 frame pada 30 fps) akibat pembulatan milidetik stempel VTT/SRT (#198, KP-148; **memengaruhi repo proyek: perilaku `scripts/periksa.mjs` saja, tanpa flag baru, tanpa perubahan protokol runtime**): durasi minimum dan maksimum cue dinilai dengan toleransi 1 ms; 24 frame (0,800 s) tetap gagal.
